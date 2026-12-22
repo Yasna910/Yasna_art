@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yasna_art | طراحی سیاه‌قلم</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{--blue:#367fa2;--ink:#263f4c;--sky:#dff4ff;--pale:#eff9fd;--line:#d5eaf3;--white:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ink);background:linear-gradient(180deg,#bce7fb 0,#eaf8ff 390px,#f5fbfe 100%);min-height:100vh}
+header{padding:42px 16px 34px;text-align:center;color:var(--blue)}
+h1{font-size:clamp(36px,8vw,54px);margin:0 0 12px;font-weight:800;letter-spacing:.2px}
+.tagline{font-size:clamp(17px,4vw,24px);margin:0 0 28px}
+nav{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+nav a{background:#fff;color:#4e8ba6;text-decoration:none;border-radius:40px;padding:13px 23px;box-shadow:0 3px 14px #8db9cb22}
+main{width:min(900px,calc(100% - 28px));margin:8px auto 50px}
+.panel{background:#ffffffdc;border:1px solid var(--line);border-radius:30px;padding:26px;margin:24px 0;box-shadow:0 8px 25px #6e9db010}
+h2{color:var(--blue);font-size:clamp(21px,4vw,29px);margin:0 0 22px}
+.intro{text-align:center;padding:38px 24px}.intro p{font-size:19px;line-height:2;margin:0}
+.prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.price{background:#eff9fd;border:1px solid #d9edf5;border-radius:24px;text-align:center;padding:22px 10px}
+.price b{display:block;color:var(--blue);font-size:29px;margin-bottom:8px}.price span{font-size:20px}
+.note{font-size:14px;color:#607987;line-height:2;margin:16px 4px 0}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}
+label{font-weight:600;color:#477e98}
+input,select,textarea{width:100%;border:1px solid #cfe5ef;background:#f7fcff;border-radius:15px;padding:13px 14px;font:inherit;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:#6eabc5;box-shadow:0 0 0 3px #9bd3eb33}
+input[type=file]{padding:10px}
+button{border:0;border-radius:30px;padding:13px 24px;background:var(--blue);color:#fff;font:600 16px Vazirmatn,Tahoma;cursor:pointer}
+button.secondary{background:#e8f5fb;color:var(--blue);border:1px solid var(--line)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.small{font-size:13px;color:#6c818c;line-height:1.9}
+.admin-login{display:flex;gap:10px;flex-wrap:wrap}
+.admin-login input{flex:1;min-width:180px}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
+th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{color:var(--blue);background:#eff9fd}
+.table-wrap{overflow:auto;border-radius:15px;border:1px solid var(--line)}
+.status{border-radius:20px;padding:4px 10px;background:#eaf6fc;color:#367fa2;white-space:nowrap}
+footer{text-align:center;color:#64889a;padding:12px 20px 35px}
+#message{margin-top:12px;color:#267b59;font-weight:600}
+@media(max-width:600px){header{padding-top:32px}.panel{padding:21px 17px;border-radius:25px}.prices{gap:10px}.price{padding:18px 6px}.price b{font-size:25px}.price span{font-size:17px}form{grid-template-columns:1fr}.field.full{grid-column:auto}.intro p{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Yasna_art</h1>
+  <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
+  <nav>
+    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#terms">شرایط سفارش</a><a href="#admin">مدیریت</a>
+  </nav>
+</header>
+<main>
+<section class="panel intro">
+  <h2>🦋 دنیای طراحی سیاه‌قلم خوش آمدید</h2>
+  <p>سفارش طراحی چهره و پرتره با توجه به عکس مرجع شما پذیرفته می‌شود.</p>
+</section>
+
+<section class="panel" id="prices">
+  <h2>📏 لیست قیمت بر اساس سایز</h2>
+  <div class="prices">
+    <div class="price"><b>A1</b><span>۲٬۵۰۰٬۰۰۰ تومان</span></div>
+    <div class="price"><b>A2</b><span>۲٬۰۰۰٬۰۰۰ تومان</span></div>
+    <div class="price"><b>A3</b><span>۱٬۵۰۰٬۰۰۰ تومان</span></div>
+    <div class="price"><b>A4</b><span>۱٬۰۰۰٬۰۰۰ تومان</span></div>
+    <div class="price"><b>A5</b><span>۵۰۰ تا ۸۰۰ هزار تومان</span></div>
+  </div>
+  <p class="note">📌 قیمت نهایی با توجه به مدل طرح، اندازه و میزان جزئیات ممکن است متفاوت باشد.</p>
+</section>
+
+<section class="panel" id="portfolio">
+  <h2>🦋 نمونه‌کارهای Yasna_art</h2>
+  <p>برای دیدن طراحی‌ها و نمونه‌کارهای بیشتر، به کانال رسمی ما سر بزنید:</p>
+  <div class="price" style="max-width:420px;margin:16px auto">
+    <b style="font-size:25px">Yasna_art</b>
+    <span>کانال رسمی نمونه‌کارها و اطلاع‌رسانی</span>
+  </div>
+  <p><a href="https://rubika.ir/yart678" target="_blank" rel="noopener">مشاهده کانال رسمی Yasna_art در روبیکا (@yart678)</a></p>
+</section>
+
+<section class="panel" id="order">
+  <h2>💌 ثبت درخواست سفارش</h2>
+  <p class="small">اطلاعات زیر را وارد کنید. عکس مرجع نیز می‌توانید در همین فرم انتخاب کنید.</p>
+  <form id="orderForm">
+    <div class="field"><label for="customer">نام و نام خانوادگی</label><input id="customer" required maxlength="80" placeholder="نام مشتری"></div>
+    <div class="field"><label for="phone">شماره تماس</label><input id="phone" required inputmode="tel" maxlength="20" placeholder="شماره تماس"></div>
+    <div class="field"><label for="size">سایز طراحی</label><select id="size" required><option value="">انتخاب سایز</option><option>A1</option><option>A2</option><option>A3</option><option>A4</option><option>A5</option></select></div>
+    <div class="field"><label for="detail">توضیحات سفارش</label><input id="detail" maxlength="300" placeholder="توضیحات یا جزئیات دلخواه"></div>
+    <div class="field full"><label for="photo">عکس مرجع طراحی</label><input id="photo" type="file" accept="image/*"><span class="small">عکس واضح و باکیفیت انتخاب کنید. در این پیش‌نمایش، فایل فقط در همین دستگاه انتخاب می‌شود و به مدیر ارسال نمی‌شود.</span></div>
+    <div class="field full" style="background:#f0f8ff;border:1px solid #b9dff5;border-radius:14px;padding:14px">
+      <b>تأیید نهایی سفارش</b>
+      <p class="small">لطفاً پیش از ثبت درخواست، از انتخاب طرح، سایز و هزینه توافق‌شده مطمئن شوید.</p>
+      <label style="display:flex;align-items:flex-start;gap:9px;line-height:1.9;font-weight:600">
+        <input id="commitment" type="checkbox" required style="width:auto;margin-top:7px;flex:0 0 auto">
+        از ثبت این سفارش اطمینان دارم. می‌دانم پس از تأیید نهایی سفارش و شروع طراحی، لغو به‌دلیل پشیمانی امکان‌پذیر نیست و شرایط پرداخت توافق‌شده را می‌پذیرم.
+      </label>
+    </div>
+    <div class="field full"><button type="submit">تأیید قوانین و ثبت درخواست</button><div id="message" role="status"></div></div>
+  </form>
+  <p class="small">برای هماهنگی مستقیم در روبیکا: <b dir="ltr">@Yasna_art405</b></p>
+  <p><a href="https://rubika.ir/Yasna_art405" target="_blank" rel="noopener">باز کردن صفحه روبیکا</a></p>
+</section>
+
+<section class="panel" id="terms">
+  <h2>🩵 شرایط سفارش</h2>
+  <p>▪️ ابتدای سفارش، ۵۰٪ مبلغ به‌عنوان بیعانه دریافت می‌شود.</p>
+  <p>▪️ پس از اتمام طراحی، ۵۰٪ باقی‌مانده پرداخت می‌شود.</p>
+  <p>▪️ عکس ارسالی بهتر است واضح، باکیفیت، بدون تاری و تا حد امکان بدون فیلتر باشد.</p>
+  <p>▪️ تمام توافقات مربوط به طرح، قیمت و پرداخت در چت روبیکا ثبت می‌شود.</p>
+  <p>▪️ هیچ هزینه اضافی بدون هماهنگی قبلی دریافت نخواهد شد.</p>
+  <p>▪️ عکس‌ها و اطلاعات شخصی مشتریان بدون اجازه آن‌ها منتشر نمی‌شود.</p>
+  <p>▪️ مشتری باید پیش از ثبت سفارش از انتخاب طرح، سایز و هزینه توافق‌شده اطمینان داشته باشد. پس از تأیید نهایی سفارش و شروع طراحی، لغو سفارش صرفاً به دلیل پشیمانی امکان‌پذیر نیست و مشتری متعهد به پرداخت مبلغ توافق‌شده طبق شرایط پرداخت است. اگر طراح نتواند سفارش را انجام دهد یا شرایط دیگری پیش بیاید، موضوع با توافق طرفین تعیین تکلیف می‌شود.</p>
+  <p>📍 محل فعالیت: اردبیل</p>
+  <p>تحویل سفارش‌ها فقط به‌صورت حضوری در اردبیل انجام می‌شود و فعلاً ارسال پستی به سایر شهرها نداریم.</p>
+  <p class="small">حفظ کیفیت و سلامت آثار هنری تا زمان تحویل، اولویت ماست.</p>
+</section>
+
+<section class="panel" id="admin">
+  <h2>🔐 پنل مدیریت سفارش‌ها</h2>
+  <p class="small">این قسمت در فایل نمایشی فقط روی همین مرورگر کار می‌کند. برای استفاده واقعی و امن، باید پنل به سرور و ورود مدیر متصل شود.</p>
+  <div class="admin-login" id="loginBox">
+    <input id="adminPass" type="password" placeholder="رمز نمایشی مدیر">
+    <button id="loginBtn" type="button">ورود</button>
+  </div>
+  <div id="adminArea" class="hidden">
+    <p class="small">در این نسخه آزمایشی، سفارش‌های ثبت‌شده روی همین دستگاه نمایش داده می‌شوند. تاریخ ثبت به‌صورت خودکار ثبت می‌شود؛ تاریخ تحویل را مدیر وارد می‌کند.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>نوبت</th><th>مشتری</th><th>شماره تماس</th><th>تاریخ سفارش</th><th>تاریخ تحویل (شمسی)</th><th>سایز</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+      <tbody id="ordersBody"></tbody>
+    </table></div>
+    <button class="secondary" id="logoutBtn" type="button" style="margin-top:14px">خروج از پنل</button>
+  </div>
+</section>
+</main>
+<footer>🦋 Yasna_art | هنر در ظرافت جزئیات 🖤</footer>
+<script>
+const $=id=>document.getElementById(id);
+const key='yasna_art_demo_orders_v1';
+const getOrders=()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return []}};
+const saveOrders=o=>localStorage.setItem(key,JSON.stringify(o));
+function jalaliToday(){
+ const d=new Date();
+ try{return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d).replaceAll('٫','/').replaceAll('-','/')}
+ catch(e){return d.toLocaleDateString('fa-IR')}
+}
+$('orderForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const orders=getOrders();
+ orders.push({id:Date.now(),name:$('customer').value.trim(),phone:$('phone').value.trim(),size:$('size').value,detail:$('detail').value.trim(),ordered:jalaliToday(),delivery:'',status:'در انتظار بررسی'});
+ saveOrders(orders);
+ $('message').textContent='درخواست در نسخه آزمایشی روی همین دستگاه ثبت شد. برای نهایی‌کردن سفارش، لطفاً در روبیکا پیام بدهید.';
+ $('orderForm').reset();
+});
+$('loginBtn').addEventListener('click',()=>{
+ // Prototype-only gate; not secure authentication.
+ if(!$('adminPass').value){alert('برای ورود، رمز نمایشی وارد کنید.');return}
+ $('loginBox').classList.add('hidden');$('adminArea').classList.remove('hidden');render();
+});
+$('logoutBtn').addEventListener('click',()=>{$('adminArea').classList.add('hidden');$('loginBox').classList.remove('hidden');$('adminPass').value=''});
+function render(){
+ const body=$('ordersBody');body.innerHTML='';
+ getOrders().forEach((o,i)=>{
+ const tr=document.createElement('tr');
+ const vals=[String(i+1),o.name,o.phone,o.ordered,o.delivery||'—',o.size,o.status];
+ vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+ const td=document.createElement('td');
+ const date=document.createElement('input');date.placeholder='۱۴۰۵/۱۰/۰۱';date.setAttribute('aria-label','تاریخ تحویل شمسی');
+ date.value=o.delivery||'';date.style.minWidth='130px';
+ date.addEventListener('change',()=>{const all=getOrders();all[i].delivery=date.value;saveOrders(all)});
+ const status=document.createElement('select');['در انتظار بررسی','در حال طراحی','تکمیل‌شده','تحویل‌شده'].forEach(s=>{const op=document.createElement('option');op.textContent=s;status.appendChild(op)});status.value=o.status;
+ status.addEventListener('change',()=>{const all=getOrders();all[i].status=status.value;saveOrders(all)});
+ td.append(date,status);tr.appendChild(td);body.appendChild(tr);
+ });
+ if(!getOrders().length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.textContent='هنوز سفارشی در این مرورگر ثبت نشده است.';tr.appendChild(td);body.appendChild(tr)}
+}
+</script>
+</body></html>
