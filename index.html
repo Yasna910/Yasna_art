@@ -163,8 +163,8 @@ const money = value => Number(value).toLocaleString("fa-IR") + " تومان";
 function updatePricePreview() {
   const total = sizePrices[$("size").value];
   $("totalPreview").textContent = "مبلغ کل: " + (total ? money(total) : "—");
-  $("depositPreview").textContent = "بیعانه ۵۰٪: " + (total ? money(total / 2) : "—");
-  $("remainingPreview").textContent = "مانده ۵۰٪: " + (total ? money(total / 2) : "—");
+  $("depositPreview").textContent = "بیعانه: پس از انتخاب بله/خیر توسط مدیر محاسبه می‌شود";
+  $("remainingPreview").textContent = "مانده: پس از انتخاب مدیر محاسبه می‌شود";
 }
 $("size").addEventListener("change", updatePricePreview);
 updatePricePreview();
@@ -222,7 +222,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","وضعیت تسویه","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","وضعیت تسویه","بیعانه دریافت شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -241,6 +241,14 @@ async function loadOrders() {
       payment.appendChild(option);
     });
     paymentCell.appendChild(payment); tr.appendChild(paymentCell);
+    const depositCell = document.createElement("td");
+    const depositChoice = document.createElement("select");
+    [["no","خیر"],["yes","بله"]].forEach(([value,label]) => {
+      const option = document.createElement("option"); option.value=value; option.textContent=label;
+      if ((Number(order.deposit || 0) > 0 ? "yes" : "no") === value) option.selected=true;
+      depositChoice.appendChild(option);
+    });
+    depositCell.appendChild(depositChoice); tr.appendChild(depositCell);
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
     addCell(tr, registeredAt);
     addCell(tr, order.size || order.order_type);
@@ -354,7 +362,10 @@ async function loadOrders() {
       save.disabled = true;
       const { error: updateError } = await supabase.from("orders").update({
         delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
-        payment_status: payment.value
+        payment_status: payment.value,
+        deposit: depositChoice.value === "yes" ? Number(order.total_price || 0) / 2 : 0,
+        remaining: depositChoice.value === "yes" ? Number(order.total_price || 0) / 2 : Number(order.total_price || 0),
+        deposit_status: depositChoice.value === "yes" ? "بیعانه پرداخت شده" : "بیعانه پرداخت نشده"
       }).eq("id", order.id);
       save.disabled = false;
       if (updateError) $("adminMessage").textContent = "ذخیره نشد؛ دسترسی مدیر را بررسی کنید.";
