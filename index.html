@@ -275,6 +275,7 @@ async function loadTrackedOrder(token) {
     ["مانده", money(order.remaining)],
     ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
     ["تاریخ ثبت", order.order_date || "—"],
+    ["تاریخ شروع سفارش", order.start_date || "—"],
     ["تاریخ و ساعت تحویل", order.delivery_date || "هنوز توسط مدیر تعیین نشده"],
     ["وضعیت سفارش", order.order_status || "در حال بررسی"]
   ];
@@ -327,7 +328,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -537,6 +538,41 @@ async function loadOrders() {
     monthSelect.addEventListener("change", refreshDays);
     refreshDays();
     if (savedDay) daySelect.value = String(savedDay);
+    const startDateCell = document.createElement("td");
+    const startDateWrap = document.createElement("div");
+    startDateWrap.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(58px,1fr));gap:5px;min-width:210px";
+    const savedStartDate = String(order.start_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    const startParts = savedStartDate.split(/[ T]/)[0].split(/[\\/-]/);
+    const startYearValue = Number(startParts[0]) || 0;
+    const startMonthValue = Number(startParts[1]) || 0;
+    const startDayValue = Number(startParts[2]) || 0;
+    function startDateSelect(label, values, selected) {
+      const wrap = document.createElement("label");
+      wrap.style.cssText = "font-size:11px;display:block";
+      wrap.append(document.createTextNode(label));
+      const select = document.createElement("select");
+      select.style.cssText = "padding:7px 4px;font-size:12px;min-width:0";
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = label; select.appendChild(empty);
+      values.forEach(([value, title]) => { const option = document.createElement("option"); option.value = String(value); option.textContent = title; if (Number(value) === selected) option.selected = true; select.appendChild(option); });
+      wrap.appendChild(select); startDateWrap.appendChild(wrap); return select;
+    }
+    const startYearSelect = startDateSelect("سال", Array.from({length:16}, (_,i)=>[1400+i, String(1400+i)]), startYearValue);
+    const startMonthSelect = startDateSelect("ماه", Array.from({length:12}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startMonthValue);
+    const startDaySelect = startDateSelect("روز", Array.from({length:31}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startDayValue);
+    function refreshStartDays() {
+      const month = Number(startMonthSelect.value);
+      const maxDay = month >= 1 && month <= 6 ? 31 : month >= 7 && month <= 11 ? 30 : month === 12 ? 30 : 31;
+      const previous = Number(startDaySelect.value);
+      startDaySelect.replaceChildren();
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = "روز"; startDaySelect.appendChild(empty);
+      for (let d=1; d<=maxDay; d++) { const option=document.createElement("option"); option.value=String(d); option.textContent=String(d).padStart(2,"0"); startDaySelect.appendChild(option); }
+      if (previous && previous <= maxDay) startDaySelect.value=String(previous);
+    }
+    startMonthSelect.addEventListener("change", refreshStartDays);
+    refreshStartDays();
+    if (startDayValue) startDaySelect.value = String(startDayValue);
+    startDateCell.appendChild(startDateWrap);
+    tr.appendChild(startDateCell);
     tr.appendChild(deliveryCell);
     deliveryCell.appendChild(deliveryWrap);
     addCell(tr, order.order_status || order.status || "جدید");
@@ -693,6 +729,7 @@ async function loadOrders() {
         }
         const finalRemaining = finalTotal - finalDeposit;
         const updatePayload = {
+          start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") : "",
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
           payment_status: payment.value,
           total_paid_status: totalPaidSelect.value === "yes" ? "بله" : "خیر",
@@ -710,6 +747,7 @@ async function loadOrders() {
         order.remaining = finalRemaining;
         order.payment_status = payment.value;
         order.total_paid_status = totalPaidSelect.value === "yes" ? "بله" : "خیر";
+        order.start_date = updatePayload.start_date;
         order.delivery_date = updatePayload.delivery_date;
         depositAmountCell.textContent = finalDeposit.toLocaleString("fa-IR") + " تومان";
         remainingAmountCell.textContent = finalRemaining.toLocaleString("fa-IR") + " تومان";
