@@ -340,30 +340,34 @@ async function loadOrders() {
         $("adminMessage").textContent = "برای پاک شدن نام و شماره تماس مشتری، یک‌بار دیگر روی تأیید نهایی بزنید.";
         return;
       }
-      const password = window.prompt("برای پاک کردن اطلاعات مشتری، رمز مدیر را وارد کنید:");
-      if (password === null) { clearArmed = false; clearButton.textContent = "پاک کردن اطلاعات"; clearButton.style.background = ""; clearButton.style.color = ""; return; }
-      if (!password) { $( "adminMessage" ).textContent = "رمز وارد نشد؛ اطلاعات پاک نشد."; clearArmed = false; clearButton.textContent = "پاک کردن اطلاعات"; clearButton.style.background = ""; clearButton.style.color = ""; return; }
+      const pin = window.prompt("رمز پنج‌رقمی پاک کردن اطلاعات مشتری را وارد کنید:");
+      if (pin === null) {
+        clearArmed = false;
+        clearButton.textContent = "پاک کردن اطلاعات";
+        clearButton.style.background = "";
+        clearButton.style.color = "";
+        return;
+      }
+      if (!/^\\d{5}$/.test(pin)) {
+        $("adminMessage").textContent = "رمز باید دقیقاً پنج رقم باشد؛ اطلاعات پاک نشد.";
+        clearArmed = false;
+        clearButton.textContent = "پاک کردن اطلاعات";
+        clearButton.style.background = "";
+        clearButton.style.color = "";
+        return;
+      }
       clearButton.disabled = true;
       clearButton.textContent = "در حال بررسی رمز…";
-      const { error: authError } = await supabase.auth.signInWithPassword({ email: "Yasnawindows91@gmail.com", password });
-      if (authError) {
+      const { data: clearResult, error: clearError } = await supabase.functions.invoke("clear-customer-info", {
+        body: { order_id: order.id, pin }
+      });
+      if (clearError || !clearResult?.ok) {
         clearButton.disabled = false;
         clearArmed = false;
         clearButton.textContent = "پاک کردن اطلاعات";
         clearButton.style.background = "";
         clearButton.style.color = "";
-        $("adminMessage").textContent = "رمز مدیر صحیح نیست؛ اطلاعات پاک نشد.";
-        return;
-      }
-      clearButton.textContent = "در حال پاک کردن…";
-      const { error: clearError } = await supabase.from("orders")
-        .update({ customer_name: null, phone: null })
-        .eq("id", order.id);
-      if (clearError) {
-        clearButton.disabled = false;
-        clearButton.textContent = "پاک کردن اطلاعات";
-        clearArmed = false;
-        $("adminMessage").textContent = "پاک کردن اطلاعات انجام نشد؛ دسترسی مدیر را بررسی کنید.";
+        $("adminMessage").textContent = clearResult?.error || "رمز تأیید نشد یا پاک کردن اطلاعات انجام نشد.";
         return;
       }
       customerNameCell.textContent = "پاک شد";
