@@ -323,7 +323,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه دریافت شده؟","تاریخ ثبت","سایز","قیمت A5 (انتخاب مدیر)","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","قیمت A5 (انتخاب مدیر)","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -385,8 +385,8 @@ async function loadOrders() {
     paymentCell.appendChild(payment); tr.appendChild(paymentCell);
     const depositCell = document.createElement("td");
     const depositPaidSelect = document.createElement("select");
-    depositPaidSelect.style.cssText = "min-width:100px;width:100px;padding:8px 6px;font-size:12px;margin-bottom:6px";
-    [["yes","بله، پرداخت شده"],["no","خیر، پرداخت نشده"]].forEach(([value,label]) => {
+    depositPaidSelect.style.cssText = "display:block;min-width:110px;width:110px;padding:9px 7px;font-size:13px;margin:4px auto 8px;text-align:center";
+    [["yes","بله"],["no","خیر"]].forEach(([value,label]) => {
       const option = document.createElement("option");
       option.value = value;
       option.textContent = label;
@@ -395,6 +395,10 @@ async function loadOrders() {
     const savedDepositStatus = String(order.deposit_status || "");
     depositPaidSelect.value = savedDepositStatus.includes("پرداخت نشده") || Number(order.deposit || 0) <= 0 ? "no" : "yes";
     depositCell.appendChild(depositPaidSelect);
+    const depositChoiceHint = document.createElement("div");
+    depositChoiceHint.textContent = "بیعانه واریز شده؟";
+    depositChoiceHint.style.cssText = "font-size:11px;font-weight:600;margin-bottom:4px;text-align:center";
+    depositCell.insertBefore(depositChoiceHint, depositPaidSelect);
     const depositInput = document.createElement("input");
     depositInput.type = "number";
     depositInput.min = "0";
