@@ -456,13 +456,21 @@ async function loadOrders() {
     tr.appendChild(clearCell);
     const saveCell = document.createElement("td");
     const save = document.createElement("button"); save.type = "button"; save.textContent = "ذخیره"; save.style.padding = "8px 12px";
+    const saveStatus = document.createElement("div");
+    saveStatus.setAttribute("role", "status");
+    saveStatus.setAttribute("aria-live", "polite");
+    saveStatus.style.cssText = "font-size:12px;line-height:1.8;min-width:145px;margin-top:7px;color:#267b59;font-weight:600";
     save.addEventListener("click", async () => {
       if (yearSelect.value && monthSelect.value && daySelect.value && !timeInput.value) {
+        saveStatus.style.color = "#a32929";
+        saveStatus.textContent = "لطفاً ساعت تحویل را هم انتخاب کنید.";
         $("adminMessage").textContent = "لطفاً ساعت تحویل را هم انتخاب کنید.";
         return;
       }
       save.disabled = true;
       save.textContent = "در حال ذخیره…";
+      saveStatus.style.color = "#367fa2";
+      saveStatus.textContent = "در حال ذخیره تغییرات…";
       $("adminMessage").textContent = "در حال ذخیره تغییرات سفارش " + order.id + "…";
       try {
         const finalTotal = isA5Order ? a5Price : Number(order.total_price || 0);
@@ -482,15 +490,21 @@ async function loadOrders() {
         remainingAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : finalTotal).toLocaleString("fa-IR") + " تومان";
         payment.title = "وضعیت تسویه ذخیره‌شده: " + payment.value;
         depositChoice.title = "بیعانه دریافت شده: " + (depositChoice.value === "yes" ? "بله" : "خیر");
+        saveStatus.style.color = "#267b59";
+        saveStatus.textContent = "✓ با موفقیت ذخیره شد";
         $("adminMessage").textContent = "تغییرات سفارش " + order.id + " با موفقیت ذخیره شد.";
       } catch (error) {
+        saveStatus.style.color = "#a32929";
+        saveStatus.textContent = "ذخیره نشد: " + (error?.message || String(error));
         $("adminMessage").textContent = "ذخیره انجام نشد: " + (error?.message || String(error));
       } finally {
         save.disabled = false;
         save.textContent = "ذخیره";
       }
     });
-        saveCell.appendChild(save); tr.appendChild(saveCell);
+        saveCell.appendChild(save);
+    saveCell.appendChild(saveStatus);
+    tr.appendChild(saveCell);
     tbody.appendChild(tr);
   }
   table.appendChild(tbody);
