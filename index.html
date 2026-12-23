@@ -92,7 +92,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
     <div class="field"><label for="phone">شماره تماس</label><input id="phone" required inputmode="tel" maxlength="20" placeholder="شماره تماس"></div>
     <div class="field"><label for="size">سایز طراحی</label><select id="size" required><option value="">انتخاب سایز</option><option>A1</option><option>A2</option><option>A3</option><option>A4</option><option>A5</option></select></div>
     <div class="field"><label for="detail">توضیحات سفارش</label><input id="detail" maxlength="300" placeholder="توضیحات یا جزئیات دلخواه"></div>
-    <div class="field"><label for="delivery">زمان تحویل پیشنهادی</label><input id="delivery" maxlength="80" placeholder="مثلاً هفته آینده"></div>
+    <div class="field"><span class="small">تاریخ تحویل پس از بررسی سفارش، توسط مدیریت تعیین و در پنل ثبت می‌شود.</span></div>
     <div class="field hidden" aria-hidden="true"><label for="website">وب‌سایت</label><input id="website" tabindex="-1" autocomplete="off"></div>
     <div class="field full"><label for="photo">عکس مرجع طراحی</label><input id="photo" type="file" accept="image/*"><span class="small">عکس واضح و باکیفیت انتخاب کنید. عکس در فضای خصوصی سایت ذخیره می‌شود و فقط مدیرِ واردشده به پنل به آن دسترسی دارد.</span></div>
     <div class="field full" style="background:#f0f8ff;border:1px solid #b9dff5;border-radius:14px;padding:14px">
@@ -165,7 +165,6 @@ $("orderForm").addEventListener("submit", async event => {
     body.append("phone", $("phone").value.trim());
     body.append("size", $("size").value);
     body.append("design_details", $("detail").value.trim());
-    body.append("delivery_date", $("delivery").value.trim());
     body.append("website", $("website").value.trim());
     const photo = $("photo").files?.[0];
     if (photo) body.append("photo", photo);
