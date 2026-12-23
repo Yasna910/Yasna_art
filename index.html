@@ -540,9 +540,9 @@ async function loadOrders() {
     if (savedDay) daySelect.value = String(savedDay);
     const startDateCell = document.createElement("td");
     const startDateWrap = document.createElement("div");
-    startDateWrap.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(58px,1fr));gap:5px;min-width:210px";
+    startDateWrap.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(65px,1fr));gap:5px;min-width:300px";
     const savedStartDate = String(order.start_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
-    const startParts = savedStartDate.split(/[ T]/)[0].split(/[\\/-]/);
+    const savedStartParts = savedStartDate.split(/[ T]/);\n    const startParts = (savedStartParts[0] || "").split(/[\\/-]/);\n    const savedStartTime = /^([0-2]?[0-9]):([0-5][0-9])/.test(savedStartParts[1] || "") ? savedStartParts[1].slice(0,5) : "";
     const startYearValue = Number(startParts[0]) || 0;
     const startMonthValue = Number(startParts[1]) || 0;
     const startDayValue = Number(startParts[2]) || 0;
@@ -558,7 +558,7 @@ async function loadOrders() {
     }
     const startYearSelect = startDateSelect("سال", Array.from({length:16}, (_,i)=>[1400+i, String(1400+i)]), startYearValue);
     const startMonthSelect = startDateSelect("ماه", Array.from({length:12}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startMonthValue);
-    const startDaySelect = startDateSelect("روز", Array.from({length:31}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startDayValue);
+    const startDaySelect = startDateSelect("روز", Array.from({length:31}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startDayValue);\n    const startTimeWrap = document.createElement("label"); startTimeWrap.style.cssText = "font-size:11px;display:block"; startTimeWrap.append(document.createTextNode("ساعت"));\n    const startTimeInput = document.createElement("input"); startTimeInput.type = "time"; startTimeInput.value = savedStartTime; startTimeInput.style.cssText = "padding:7px 4px;font-size:12px;min-width:0;width:100%"; startTimeWrap.appendChild(startTimeInput); startDateWrap.appendChild(startTimeWrap);
     function refreshStartDays() {
       const month = Number(startMonthSelect.value);
       const maxDay = month >= 1 && month <= 6 ? 31 : month >= 7 && month <= 11 ? 30 : month === 12 ? 30 : 31;
@@ -729,7 +729,7 @@ async function loadOrders() {
         }
         const finalRemaining = finalTotal - finalDeposit;
         const updatePayload = {
-          start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") : "",
+          start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value && startTimeInput.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") + " " + startTimeInput.value : "",
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
           payment_status: payment.value,
           total_paid_status: totalPaidSelect.value === "yes" ? "بله" : "خیر",
