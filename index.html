@@ -72,7 +72,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
     <div class="price"><b>A2</b><span>۲٬۰۰۰٬۰۰۰ تومان</span></div>
     <div class="price"><b>A3</b><span>۱٬۵۰۰٬۰۰۰ تومان</span></div>
     <div class="price"><b>A4</b><span>۱٬۰۰۰٬۰۰۰ تومان</span></div>
-    <div class="price"><b>A5</b><span>۵۰۰ تا ۸۰۰ هزار تومان</span></div>
+    <div class="price" id="a5PublicPrice" style="display:none"><b>A5</b><span>۵۰۰ تا ۸۰۰ هزار تومان</span></div>
   </div>
   <p class="note">📌 قیمت نهایی با توجه به مدل طرح، اندازه و میزان جزئیات ممکن است متفاوت باشد.</p>
 </section>
@@ -99,7 +99,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
       <div id="totalPreview">مبلغ کل: —</div>
       <div id="depositPreview">بیعانه ۵۰٪: —</div>
       <div id="remainingPreview">مانده ۵۰٪: —</div>
-      <span class="small">برای سایز A5، قیمت نهایی بین ۵۰۰ تا ۸۰۰ هزار تومان توسط مدیر در پنل تعیین می‌شود.</span>
+      <span class="small" id="a5PriceHint" style="display:none">برای سایز A5، قیمت نهایی بین ۵۰۰ تا ۸۰۰ هزار تومان توسط مدیر در پنل تعیین می‌شود.</span>
     </div>
     <div class="field"><label for="detail">توضیحات سفارش</label><input id="detail" maxlength="300" placeholder="توضیحات یا جزئیات دلخواه"></div>
     
@@ -186,8 +186,12 @@ window.addEventListener("hashchange", () => {
 const sizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500000 };
 const money = value => Number(value).toLocaleString("fa-IR") + " تومان";
 function updatePricePreview() {
-  const total = sizePrices[$("size").value];
-  $("totalPreview").textContent = $("size").value === "A5" ? "مبلغ کل: توسط مدیر بین ۵۰۰ تا ۸۰۰ هزار تومان تعیین می‌شود" : "مبلغ کل: " + (total ? money(total) : "—");
+  const selectedSize = $("size").value;
+  const total = sizePrices[selectedSize];
+  const isA5 = selectedSize === "A5";
+  $("a5PublicPrice").style.display = isA5 ? "" : "none";
+  $("a5PriceHint").style.display = isA5 ? "" : "none";
+  $("totalPreview").textContent = isA5 ? "مبلغ کل: توسط مدیر بین ۵۰۰ تا ۸۰۰ هزار تومان تعیین می‌شود" : "مبلغ کل: " + (total ? money(total) : "—");
   $("depositPreview").textContent = "بیعانه: پس از انتخاب بله/خیر توسط مدیر محاسبه می‌شود";
   $("remainingPreview").textContent = "مانده: پس از انتخاب مدیر محاسبه می‌شود";
 }
