@@ -334,16 +334,18 @@ async function loadOrders() {
     });
     paymentCell.appendChild(payment); tr.appendChild(paymentCell);
     const depositCell = document.createElement("td");
-    const depositChoice = document.createElement("select");
-    depositChoice.style.cssText = "min-width:112px;width:112px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
-    [["no","بدون بیعانه"],["yes","بیعانه ۵۰٪ خودکار"]].forEach(([value,label]) => {
-      const option = document.createElement("option"); option.value=value; option.textContent=label;
-      if ((Number(order.deposit || 0) > 0 ? "yes" : "no") === value) option.selected=true;
-      depositChoice.appendChild(option);
-    });
+    const depositInput = document.createElement("input");
+    depositInput.type = "number";
+    depositInput.min = "0";
+    depositInput.step = "1000";
+    depositInput.inputMode = "numeric";
+    depositInput.placeholder = "مبلغ بیعانه";
+    depositInput.value = String(Number(order.deposit || 0));
+    depositInput.style.cssText = "min-width:125px;width:125px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
+    depositInput.setAttribute("aria-label", "مبلغ بیعانه به تومان؛ فقط قابل ویرایش در پنل مدیر");
     const depositPreview = document.createElement("div");
     depositPreview.style.cssText = "font-size:11px;line-height:1.8;margin-top:6px;min-width:120px;color:#367fa2";
-    depositCell.append(depositChoice, depositPreview); tr.appendChild(depositCell);
+    depositCell.append(depositInput, depositPreview); tr.appendChild(depositCell);
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
     addCell(tr, registeredAt);
     const orderSize = String(order.size || order.order_type || "").trim().toUpperCase().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
@@ -353,11 +355,12 @@ async function loadOrders() {
     let a5Price = Number(order.total_price || 500000);
     function refreshDepositPreview() {
       const previewTotal = isA5Order ? a5Price : Number(order.total_price || 0);
-      const previewDeposit = depositChoice.value === "yes" ? Math.round(previewTotal / 2) : 0;
+      const typedDeposit = Number(depositInput.value || 0);
+      const previewDeposit = Number.isFinite(typedDeposit) ? typedDeposit : 0;
       const previewRemaining = previewTotal - previewDeposit;
       depositPreview.textContent = "بیعانه: " + previewDeposit.toLocaleString("fa-IR") + " | مانده: " + previewRemaining.toLocaleString("fa-IR");
     }
-    depositChoice.addEventListener("change", refreshDepositPreview);
+    depositInput.addEventListener("input", refreshDepositPreview);
     if (isA5Order) {
       const priceSelect = document.createElement("select");
       priceSelect.style.cssText = "min-width:125px;padding:7px;font-size:12px";
@@ -561,22 +564,27 @@ async function loadOrders() {
       $("adminMessage").textContent = "در حال ذخیره تغییرات سفارش " + order.id + "…";
       try {
         const finalTotal = isA5Order ? a5Price : Number(order.total_price || 0);
+        const finalDeposit = Number(depositInput.value || 0);
+        if (!Number.isFinite(finalDeposit) || finalDeposit < 0 || finalDeposit > finalTotal) {
+          throw new Error("مبلغ بیعانه باید عددی بین صفر و مبلغ کل سفارش باشد.");
+        }
+        const finalRemaining = finalTotal - finalDeposit;
         const updatePayload = {
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
           payment_status: payment.value,
           total_price: finalTotal,
-          deposit: depositChoice.value === "yes" ? finalTotal / 2 : 0,
-          remaining: depositChoice.value === "yes" ? finalTotal / 2 : finalTotal,
-          deposit_status: depositChoice.value === "yes" ? "بیعانه پرداخت شده" : "بیعانه پرداخت نشده"
+          deposit: finalDeposit,
+          remaining: finalRemaining,
+          deposit_status: finalDeposit > 0 ? "بیعانه پرداخت شده" : "بیعانه پرداخت نشده"
         };
         const { data: updatedOrder, error: updateError } = await supabase.from("orders").update(updatePayload).eq("id", order.id).select("id").maybeSingle();
         if (updateError) throw updateError;
         if (!updatedOrder) throw new Error("سفارشی با این شناسه و دسترسی مدیر پیدا نشد؛ احتمالاً نشست ورود یا مجوز دسترسی مشکل دارد.");
         totalCell.textContent = finalTotal.toLocaleString("fa-IR") + " تومان";
-        depositAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : 0).toLocaleString("fa-IR") + " تومان";
-        remainingAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : finalTotal).toLocaleString("fa-IR") + " تومان";
+        depositAmountCell.textContent = finalDeposit.toLocaleString("fa-IR") + " تومان";
+        remainingAmountCell.textContent = finalRemaining.toLocaleString("fa-IR") + " تومان";
         payment.title = "وضعیت تسویه ذخیره‌شده: " + payment.value;
-        depositChoice.title = "بیعانه دریافت شده: " + (depositChoice.value === "yes" ? "بله" : "خیر");
+        depositInput.title = "مبلغ بیعانه ثبت‌شده توسط مدیر: " + finalDeposit.toLocaleString("fa-IR") + " تومان";
         const previousDelivery = String(order.delivery_date || "");
         const deliveryChanged = Boolean(updatePayload.delivery_date) && updatePayload.delivery_date !== previousDelivery;
         let deliveryNotice = "";
