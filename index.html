@@ -690,7 +690,8 @@ async function loadOrders() {
         const finalRemaining = finalTotal - finalDeposit;
         const updatePayload = {
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
-          payment_status: payment.value,\n          total_paid_status: totalPaidSelect.value === "yes" ? "بله" : "خیر",
+          payment_status: payment.value,
+          total_paid_status: totalPaidSelect.value === "yes" ? "بله" : "خیر",
           total_price: finalTotal,
           deposit: finalDeposit,
           remaining: finalRemaining,
@@ -703,7 +704,8 @@ async function loadOrders() {
         order.total_price = finalTotal;
         order.deposit = finalDeposit;
         order.remaining = finalRemaining;
-        order.payment_status = payment.value;\n        order.total_paid_status = totalPaidSelect.value === "yes" ? "بله" : "خیر";
+        order.payment_status = payment.value;
+        order.total_paid_status = totalPaidSelect.value === "yes" ? "بله" : "خیر";
         order.delivery_date = updatePayload.delivery_date;
         depositAmountCell.textContent = finalDeposit.toLocaleString("fa-IR") + " تومان";
         remainingAmountCell.textContent = finalRemaining.toLocaleString("fa-IR") + " تومان";
