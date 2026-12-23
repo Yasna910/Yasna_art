@@ -205,7 +205,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","وضعیت تسویه","وضعیت بیعانه","عکس مرجع","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","وضعیت تسویه","عکس مرجع","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -262,20 +262,12 @@ async function loadOrders() {
     addCell(tr, order.order_status || order.status || "جدید");
     const paymentCell = document.createElement("td");
     const payment = document.createElement("select");
-    ["پرداخت نشده","پرداخت ناقص","پرداخت کامل"].forEach(value => {
+    ["تسویه شده","بیعانه تسویه شده","تسویه نشده"].forEach(value => {
       const option = document.createElement("option"); option.value = value; option.textContent = value;
-      if ((order.payment_status || "پرداخت نشده") === value) option.selected = true;
+      if ((order.payment_status || "تسویه نشده") === value) option.selected = true;
       payment.appendChild(option);
     });
-    paymentCell.appendChild(payment);
-    const depositCell = document.createElement("td");
-    const depositPayment = document.createElement("select");
-    ["بیعانه پرداخت نشده","بیعانه ناقص پرداخت شده","بیعانه کامل پرداخت شده"].forEach(value => {
-      const option = document.createElement("option"); option.value = value; option.textContent = value;
-      if ((order.deposit_status || "بیعانه پرداخت نشده") === value) option.selected = true;
-      depositPayment.appendChild(option);
-    });
-    depositCell.appendChild(depositPayment); tr.appendChild(paymentCell); tr.appendChild(depositCell);
+    paymentCell.appendChild(payment); tr.appendChild(paymentCell);
     const photoCell = document.createElement("td");
     if (order.photo_path) {
       const link = document.createElement("a"); link.href = "#"; link.textContent = "نمایش عکس";
@@ -295,8 +287,7 @@ async function loadOrders() {
       save.disabled = true;
       const { error: updateError } = await supabase.from("orders").update({
         delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
-        payment_status: payment.value,
-        deposit_status: depositPayment.value
+        payment_status: payment.value
       }).eq("id", order.id);
       save.disabled = false;
       if (updateError) $("adminMessage").textContent = "ذخیره نشد؛ دسترسی مدیر را بررسی کنید.";
