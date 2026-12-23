@@ -205,16 +205,25 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","وضعیت تسویه","عکس مرجع","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","وضعیت تسویه","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
   const tbody = document.createElement("tbody");
+  let displayOrderNumber = 0;
   for (const order of (data || [])) {
     const tr = document.createElement("tr");
-    addCell(tr, order.id);
+    addCell(tr, ++displayOrderNumber);
     addCell(tr, order.customer_name);
     addCell(tr, order.phone);
+    const paymentCell = document.createElement("td");
+    const payment = document.createElement("select");
+    ["تسویه شده","بیعانه تسویه شده","تسویه نشده"].forEach(value => {
+      const option = document.createElement("option"); option.value = value; option.textContent = value;
+      if ((order.payment_status || "تسویه نشده") === value) option.selected = true;
+      payment.appendChild(option);
+    });
+    paymentCell.appendChild(payment); tr.appendChild(paymentCell);
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
     addCell(tr, registeredAt);
     addCell(tr, order.size || order.order_type);
@@ -260,14 +269,6 @@ async function loadOrders() {
     tr.appendChild(deliveryCell);
     deliveryCell.appendChild(deliveryWrap);
     addCell(tr, order.order_status || order.status || "جدید");
-    const paymentCell = document.createElement("td");
-    const payment = document.createElement("select");
-    ["تسویه شده","بیعانه تسویه شده","تسویه نشده"].forEach(value => {
-      const option = document.createElement("option"); option.value = value; option.textContent = value;
-      if ((order.payment_status || "تسویه نشده") === value) option.selected = true;
-      payment.appendChild(option);
-    });
-    paymentCell.appendChild(payment); tr.appendChild(paymentCell);
     const photoCell = document.createElement("td");
     if (order.photo_path) {
       const link = document.createElement("a"); link.href = "#"; link.textContent = "نمایش عکس";
