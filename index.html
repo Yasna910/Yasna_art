@@ -407,7 +407,6 @@ async function loadOrders() {
     depositInput.inputMode = "numeric";
     depositInput.placeholder = "مبلغ را خودتان وارد کنید";
     depositInput.value = String(Number(order.deposit || 0));
-    depositInput.disabled = depositPaidSelect.value === "no";
     depositInput.style.cssText = "min-width:125px;width:125px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
     depositInput.setAttribute("aria-label", "مبلغ بیعانه به تومان؛ مدیر مبلغ را دستی وارد می‌کند");
     const depositPreview = document.createElement("div");
@@ -417,7 +416,6 @@ async function loadOrders() {
     depositInputHint.style.cssText = "font-size:10px;color:#666;margin:3px 0;text-align:center";
     depositCell.append(depositInput, depositInputHint, depositPreview); tr.appendChild(depositCell);
     depositPaidSelect.addEventListener("change", () => {
-      depositInput.disabled = depositPaidSelect.value === "no";
       refreshDepositPreview();
     });
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
