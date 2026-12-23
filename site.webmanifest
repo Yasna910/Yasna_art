@@ -1,7 +1,8 @@
 {
+  "id": "./?manager=1",
   "name": "مدیریت Yasna Art",
-  "short_name": "Yasna مدیریت",
-  "start_url": "./#admin",
+  "short_name": "مدیریت",
+  "start_url": "./?manager=1",
   "scope": "./",
   "display": "standalone",
   "background_color": "#b9ecff",
@@ -11,7 +12,7 @@
       "src": "./favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
