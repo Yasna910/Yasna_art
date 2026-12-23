@@ -337,21 +337,21 @@ async function loadOrders() {
         $("adminMessage").textContent = "شماره تماس این سفارش معتبر نیست؛ ابتدا شماره مشتری را بررسی کنید.";
         return;
       }
-      const total = Number(order.total_price || 0);
-      const deposit = Number(order.deposit || 0);
-      const remaining = Number(order.remaining ?? Math.max(0, total - deposit));
+      const total = Number(totalInput.value || order.total_price || 0);
+      const deposit = Number(depositInput.value || order.deposit || 0);
+      const remaining = Math.max(0, total - deposit);
       const size = order.size || order.order_type || "ثبت نشده";
       const delivery = order.delivery_date || "هنوز تعیین نشده";
       const message = [
         "Yasna_art - جزئیات سفارش",
-        "کد پیگیری: " + order.id,
+        "شماره سفارش: " + order.id,
         "نام: " + (order.customer_name || "—"),
         "سایز: " + size,
         "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
         "بیعانه: " + deposit.toLocaleString("fa-IR") + " تومان",
         "مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
-        "وضعیت پرداخت: " + (order.payment_status || "تسویه نشده"),
-        "زمان تحویل: " + delivery,
+        "وضعیت پرداخت: " + payment.value,
+        "زمان تحویل: " + (yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : delivery),
         "با سپاس - Yasna_art"
       ].join("\n");
       const smsLink = document.createElement("a");
@@ -393,30 +393,50 @@ async function loadOrders() {
     const isA5Order = orderSize === "A5" || orderSize === "A۵";
     addCell(tr, order.size || order.order_type);
     const priceCell = document.createElement("td");
-    let a5Price = Number(order.total_price || 500000);
+    const defaultPrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500000 };
+    const initialTotal = Number(order.total_price || defaultPrices[orderSize] || 0);
+    const totalInput = document.createElement("input");
+    totalInput.type = "number";
+    totalInput.min = "1";
+    totalInput.step = "1000";
+    totalInput.inputMode = "numeric";
+    totalInput.placeholder = "مبلغ کل را تایپ کنید";
+    totalInput.value = String(initialTotal);
+    totalInput.style.cssText = "min-width:145px;width:145px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
+    totalInput.setAttribute("aria-label", "مبلغ کل سفارش به تومان؛ قابل ویرایش توسط مدیر");
+    const totalHint = document.createElement("div");
+    totalHint.textContent = "مبلغ کل را به تومان وارد کنید";
+    totalHint.style.cssText = "font-size:11px;color:#367fa2;margin-top:5px";
+    priceCell.append(totalInput, totalHint);
+    if (isA5Order) {
+      const priceSelect = document.createElement("select");
+      priceSelect.style.cssText = "min-width:145px;width:145px;padding:7px;font-size:12px;margin-top:6px";
+      const pricePlaceholder = document.createElement("option");
+      pricePlaceholder.value = "";
+      pricePlaceholder.textContent = "قیمت پیشنهادی A5";
+      priceSelect.appendChild(pricePlaceholder);
+      for (let price = 500000; price <= 800000; price += 50000) {
+        const option = document.createElement("option");
+        option.value = String(price);
+        option.textContent = price.toLocaleString("fa-IR") + " تومان";
+        if (price === initialTotal) option.selected = true;
+        priceSelect.appendChild(option);
+      }
+      priceSelect.addEventListener("change", () => {
+        if (priceSelect.value) totalInput.value = priceSelect.value;
+        refreshDepositPreview();
+      });
+      priceCell.appendChild(priceSelect);
+    }
     function refreshDepositPreview() {
-      const previewTotal = isA5Order ? a5Price : Number(order.total_price || 0);
+      const previewTotal = Number(totalInput.value || 0);
       const typedDeposit = Number(depositInput.value || 0);
       const previewDeposit = Number.isFinite(typedDeposit) ? typedDeposit : 0;
       const previewRemaining = previewTotal - previewDeposit;
       depositPreview.textContent = "بیعانه: " + previewDeposit.toLocaleString("fa-IR") + " | مانده: " + previewRemaining.toLocaleString("fa-IR");
     }
     depositInput.addEventListener("input", refreshDepositPreview);
-    if (isA5Order) {
-      const priceSelect = document.createElement("select");
-      priceSelect.style.cssText = "min-width:125px;padding:7px;font-size:12px";
-      for (let price = 500000; price <= 800000; price += 50000) {
-        const option = document.createElement("option");
-        option.value = String(price);
-        option.textContent = price.toLocaleString("fa-IR") + " تومان";
-        if (price === a5Price) option.selected = true;
-        priceSelect.appendChild(option);
-      }
-      priceSelect.addEventListener("change", () => { a5Price = Number(priceSelect.value); refreshDepositPreview(); });
-      priceCell.appendChild(priceSelect);
-    } else {
-      priceCell.textContent = "—";
-    }
+    totalInput.addEventListener("input", refreshDepositPreview);
     tr.appendChild(priceCell);
     refreshDepositPreview();
     addCell(tr, order.design_details);
@@ -604,8 +624,11 @@ async function loadOrders() {
       saveStatus.textContent = "در حال ذخیره تغییرات…";
       $("adminMessage").textContent = "در حال ذخیره تغییرات سفارش " + order.id + "…";
       try {
-        const finalTotal = isA5Order ? a5Price : Number(order.total_price || 0);
+        const finalTotal = Number(totalInput.value || 0);
         const finalDeposit = Number(depositInput.value || 0);
+        if (!Number.isFinite(finalTotal) || finalTotal <= 0) {
+          throw new Error("لطفاً مبلغ کل سفارش را به تومان وارد کنید.");
+        }
         if (!Number.isFinite(finalDeposit) || finalDeposit < 0 || finalDeposit > 2000000 || finalDeposit > finalTotal) {
           throw new Error("مبلغ بیعانه باید حداکثر ۲٬۰۰۰٬۰۰۰ تومان و بیشتر از مبلغ کل سفارش نباشد.");
         }
@@ -622,6 +645,11 @@ async function loadOrders() {
         if (updateError) throw updateError;
         if (!updatedOrder) throw new Error("سفارشی با این شناسه و دسترسی مدیر پیدا نشد؛ احتمالاً نشست ورود یا مجوز دسترسی مشکل دارد.");
         totalCell.textContent = finalTotal.toLocaleString("fa-IR") + " تومان";
+        order.total_price = finalTotal;
+        order.deposit = finalDeposit;
+        order.remaining = finalRemaining;
+        order.payment_status = payment.value;
+        order.delivery_date = updatePayload.delivery_date;
         depositAmountCell.textContent = finalDeposit.toLocaleString("fa-IR") + " تومان";
         remainingAmountCell.textContent = finalRemaining.toLocaleString("fa-IR") + " تومان";
         payment.title = "وضعیت تسویه ذخیره‌شده: " + payment.value;
