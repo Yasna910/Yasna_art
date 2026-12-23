@@ -360,7 +360,7 @@ async function loadOrders() {
         "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
         "بیعانه: " + deposit.toLocaleString("fa-IR") + " تومان",
         "مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
-        "وضعیت پرداخت: " + payment.value,
+        "وضعیت پرداخت مبلغ کل: " + (payment.value === "تسویه شده" ? "بله" : "خیر"),
         "زمان تحویل: " + (yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : delivery),
         "با سپاس - Yasna_art"
       ].join("\n");
@@ -377,11 +377,16 @@ async function loadOrders() {
     const paymentCell = document.createElement("td");
     const payment = document.createElement("select");
     payment.style.cssText = "min-width:132px;width:132px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
-    ["تسویه شده","بیعانه تسویه شده","تسویه نشده"].forEach(value => {
-      const option = document.createElement("option"); option.value = value; option.textContent = value;
+    [["تسویه شده","بله"],["تسویه نشده","خیر"]].forEach(([value,label]) => {
+      const option = document.createElement("option"); option.value = value; option.textContent = label;
       if ((order.payment_status || "تسویه نشده") === value) option.selected = true;
       payment.appendChild(option);
     });
+    payment.setAttribute("aria-label", "مبلغ کل سفارش واریز شده؟");
+    const paymentHint = document.createElement("div");
+    paymentHint.textContent = "مبلغ کل واریز شده؟";
+    paymentHint.style.cssText = "font-size:11px;font-weight:600;margin-bottom:4px;text-align:center";
+    paymentCell.appendChild(paymentHint);
     paymentCell.appendChild(payment); tr.appendChild(paymentCell);
     const depositCell = document.createElement("td");
     const depositPaidSelect = document.createElement("select");
@@ -407,6 +412,8 @@ async function loadOrders() {
     depositInput.inputMode = "numeric";
     depositInput.placeholder = "مبلغ را خودتان وارد کنید";
     depositInput.value = String(Number(order.deposit || 0));
+    depositInput.disabled = false;
+    depositInput.readOnly = false;
     depositInput.style.cssText = "min-width:125px;width:125px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
     depositInput.setAttribute("aria-label", "مبلغ بیعانه به تومان؛ مدیر مبلغ را دستی وارد می‌کند");
     const depositPreview = document.createElement("div");
@@ -416,6 +423,8 @@ async function loadOrders() {
     depositInputHint.style.cssText = "font-size:10px;color:#666;margin:3px 0;text-align:center";
     depositCell.append(depositInput, depositInputHint, depositPreview); tr.appendChild(depositCell);
     depositPaidSelect.addEventListener("change", () => {
+      depositInput.disabled = false;
+      depositInput.readOnly = false;
       refreshDepositPreview();
     });
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
