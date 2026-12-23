@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="512x512" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#f8e8f1">
 <title>Yasna_art | طراحی سیاه‌قلم</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
@@ -119,13 +123,16 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 
 <section class="panel" id="admin">
   <h2>🔐 پنل مدیریت سفارش‌ها</h2>
-  <p class="small">این قسمت در فایل نمایشی فقط روی همین مرورگر کار می‌کند. برای استفاده واقعی و امن، باید پنل به سرور و ورود مدیر متصل شود.</p>
+  <p class="small">برای ورود مدیر، کد یک‌بارمصرف به ایمیل مدیر ارسال می‌شود. سفارش‌ها در پایگاه داده Supabase ذخیره می‌شوند.</p>
   <div class="admin-login" id="loginBox">
-    <input id="adminPass" type="password" placeholder="رمز نمایشی مدیر">
-    <button id="loginBtn" type="button">ورود</button>
+    <input id="adminEmail" type="email" value="yasnawindows91@gmail.com" placeholder="ایمیل مدیر" autocomplete="email">
+    <button id="loginBtn" type="button">ارسال لینک ورود</button>
+    <input id="adminOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد ورود ایمیلی">
+    <button class="secondary" id="verifyBtn" type="button">تأیید کد</button>
   </div>
+  <p class="small" id="authMessage" role="status"></p>
   <div id="adminArea" class="hidden">
-    <p class="small">در این نسخه آزمایشی، سفارش‌های ثبت‌شده روی همین دستگاه نمایش داده می‌شوند. تاریخ ثبت به‌صورت خودکار ثبت می‌شود؛ تاریخ تحویل را مدیر وارد می‌کند.</p>
+    <p class="small">سفارش‌ها از دیتابیس آنلاین خوانده می‌شوند. تاریخ تحویل و وضعیت را می‌توانی از همین‌جا به‌روزرسانی کنی.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>نوبت</th><th>مشتری</th><th>شماره تماس</th><th>تاریخ سفارش</th><th>تاریخ تحویل (شمسی)</th><th>سایز</th><th>وضعیت</th><th>عملیات</th></tr></thead>
       <tbody id="ordersBody"></tbody>
@@ -135,56 +142,146 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 </section>
 </main>
 <footer>🦋 Yasna_art | هنر در ظرافت جزئیات 🖤</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const $=id=>document.getElementById(id);
-const key='yasna_art_demo_orders_v1';
-const getOrders=()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return []}};
-const saveOrders=o=>localStorage.setItem(key,JSON.stringify(o));
-function jalaliToday(){
- const d=new Date();
- try{return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d).replaceAll('٫','/').replaceAll('-','/')}
- catch(e){return d.toLocaleDateString('fa-IR')}
+const $ = id => document.getElementById(id);
+const SUPABASE_URL = 'https://doxnrvpanvraqovrzell.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X';
+const ADMIN_EMAIL = 'yasnawindows91@gmail.com';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+function jalaliDate(value) {
+  if (!value) return '—';
+  try {
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      year:'numeric', month:'2-digit', day:'2-digit'
+    }).format(new Date(value));
+  } catch { return new Date(value).toLocaleDateString('fa-IR'); }
 }
-$('orderForm').addEventListener('submit',e=>{
- e.preventDefault();
- const orders=getOrders();
- orders.push({id:Date.now(),name:$('customer').value.trim(),phone:$('phone').value.trim(),size:$('size').value,detail:$('detail').value.trim(),ordered:jalaliToday(),delivery:'',status:'در انتظار بررسی'});
- saveOrders(orders);
- $('message').textContent='درخواست در نسخه آزمایشی روی همین دستگاه ثبت شد. برای نهایی‌کردن سفارش، لطفاً در روبیکا پیام بدهید.';
- $('orderForm').reset();
+
+$('orderForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const button = $('orderForm').querySelector('button[type="submit"]');
+  button.disabled = true;
+  $('message').textContent = 'در حال ثبت سفارش…';
+  const order = {
+    customer_name: $('customer').value.trim(),
+    phone: $('phone').value.trim(),
+    size: $('size').value,
+    details: $('detail').value.trim()
+  };
+  try {
+    const { error } = await supabase.from('orders').insert(order);
+    if (error) throw error;
+    $('message').textContent = 'درخواستت با موفقیت ثبت شد. برای هماهنگی نهایی در روبیکا پیام بده.';
+    $('orderForm').reset();
+  } catch (err) {
+    console.error(err);
+    $('message').textContent = 'ثبت سفارش انجام نشد. لطفاً اتصال اینترنت و تنظیمات دیتابیس را بررسی کن.';
+  } finally {
+    button.disabled = false;
+  }
 });
-const ADMIN_PASSWORD = 'Yasna@Art2026#91';
-function tryAdminLogin(){
- if($('adminPass').value !== ADMIN_PASSWORD){
-  alert('رمز عبور نادرست است.');
-  $('adminPass').value = '';
-  $('adminPass').focus();
-  return;
- }
- $('loginBox').classList.add('hidden');
- $('adminArea').classList.remove('hidden');
- render();
-}
-$('loginBtn').addEventListener('click', tryAdminLogin);
-$('adminPass').addEventListener('keydown',(event)=>{
- if(event.key === 'Enter') tryAdminLogin();
+
+$('loginBtn').addEventListener('click', async () => {
+  const email = $('adminEmail').value.trim().toLowerCase();
+  if (email !== ADMIN_EMAIL) {
+    $('authMessage').textContent = 'این ایمیل، ایمیل مدیر سایت نیست.';
+    return;
+  }
+  $('authMessage').textContent = 'در حال ارسال کد ورود…';
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true }
+  });
+  $('authMessage').textContent = error
+    ? 'ارسال کد ناموفق بود. تنظیمات ورود ایمیلی Supabase را بررسی کن.'
+    : 'کد ورود به ایمیلت ارسال شد. کد را در کادر پایین وارد کن.';
 });
-$('logoutBtn').addEventListener('click',()=>{$('adminArea').classList.add('hidden');$('loginBox').classList.remove('hidden');$('adminPass').value=''});
-function render(){
- const body=$('ordersBody');body.innerHTML='';
- getOrders().forEach((o,i)=>{
- const tr=document.createElement('tr');
- const vals=[String(i+1),o.name,o.phone,o.ordered,o.delivery||'—',o.size,o.status];
- vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
- const td=document.createElement('td');
- const date=document.createElement('input');date.placeholder='۱۴۰۵/۱۰/۰۱';date.setAttribute('aria-label','تاریخ تحویل شمسی');
- date.value=o.delivery||'';date.style.minWidth='130px';
- date.addEventListener('change',()=>{const all=getOrders();all[i].delivery=date.value;saveOrders(all)});
- const status=document.createElement('select');['در انتظار بررسی','در حال طراحی','تکمیل‌شده','تحویل‌شده'].forEach(s=>{const op=document.createElement('option');op.textContent=s;status.appendChild(op)});status.value=o.status;
- status.addEventListener('change',()=>{const all=getOrders();all[i].status=status.value;saveOrders(all)});
- td.append(date,status);tr.appendChild(td);body.appendChild(tr);
- });
- if(!getOrders().length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.textContent='هنوز سفارشی در این مرورگر ثبت نشده است.';tr.appendChild(td);body.appendChild(tr)}
+
+$('verifyBtn').addEventListener('click', async () => {
+  const email = $('adminEmail').value.trim().toLowerCase();
+  const token = $('adminOtp').value.trim();
+  if (email !== ADMIN_EMAIL || !token) {
+    $('authMessage').textContent = 'ایمیل مدیر و کد ورود را وارد کن.';
+    return;
+  }
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+  if (error) {
+    $('authMessage').textContent = 'کد تأیید نشد یا منقضی شده است. دوباره کد بگیر.';
+    return;
+  }
+  $('authMessage').textContent = 'ورود موفق بود.';
+  $('loginBox').classList.add('hidden');
+  $('adminArea').classList.remove('hidden');
+  await renderOrders();
+});
+
+async function renderOrders() {
+  const body = $('ordersBody');
+  body.innerHTML = '';
+  const { data, error } = await supabase.from('orders')
+    .select('*').order('created_at', { ascending: false });
+  if (error) {
+    $('authMessage').textContent = 'خواندن سفارش‌ها ناموفق بود. دسترسی مدیر را بررسی کن.';
+    return;
+  }
+  if (!data.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 8;
+    td.textContent = 'هنوز سفارشی ثبت نشده است.';
+    tr.appendChild(td);
+    body.appendChild(tr);
+    return;
+  }
+  data.forEach((o, i) => {
+    const tr = document.createElement('tr');
+    [String(data.length - i), o.customer_name, o.phone, jalaliDate(o.created_at),
+     o.delivery_date || '—', o.size, o.status].forEach(v => {
+      const td = document.createElement('td');
+      td.textContent = v ?? '';
+      tr.appendChild(td);
+    });
+    const td = document.createElement('td');
+    const date = document.createElement('input');
+    date.placeholder = '۱۴۰۵/۱۰/۰۱';
+    date.setAttribute('aria-label', 'تاریخ تحویل شمسی');
+    date.value = o.delivery_date || '';
+    date.style.minWidth = '130px';
+    const status = document.createElement('select');
+    ['در انتظار بررسی','در حال طراحی','تکمیل‌شده','تحویل‌شده'].forEach(s => {
+      const op = document.createElement('option');
+      op.textContent = s;
+      status.appendChild(op);
+    });
+    status.value = o.status || 'در انتظار بررسی';
+    const save = document.createElement('button');
+    save.textContent = 'ذخیره';
+    save.type = 'button';
+    save.addEventListener('click', async () => {
+      save.disabled = true;
+      const { error: updateError } = await supabase.from('orders')
+        .update({ delivery_date: date.value.trim(), status: status.value })
+        .eq('id', o.id);
+      save.disabled = false;
+      $('authMessage').textContent = updateError
+        ? 'ذخیره تغییرات انجام نشد.'
+        : 'تغییرات سفارش ذخیره شد.';
+      if (!updateError) await renderOrders();
+    });
+    td.append(date, status, save);
+    tr.appendChild(td);
+    body.appendChild(tr);
+  });
 }
+
+$('logoutBtn').addEventListener('click', async () => {
+  await supabase.auth.signOut();
+  $('adminArea').classList.add('hidden');
+  $('loginBox').classList.remove('hidden');
+  $('adminOtp').value = '';
+  $('authMessage').textContent = 'از پنل خارج شدی.';
+});
 </script>
 </body></html>
