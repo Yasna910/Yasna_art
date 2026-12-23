@@ -332,8 +332,8 @@ async function loadOrders() {
     smsButton.style.cssText = "padding:8px 10px;font-size:12px;white-space:nowrap";
     smsButton.title = "متن پیام آماده می‌شود؛ ارسال نهایی را خودتان در برنامه پیامک تأیید می‌کنید.";
     smsButton.addEventListener("click", () => {
-      const phone = String(order.phone || "").replace(/[\\s()-]/g, "");
-      if (!/^\\+?[0-9۰-۹]{10,15}$/.test(phone)) {
+      const phone = String(order.phone || "").replace(/[\s()-]/g, "");
+      if (!/^\+?[0-9۰-۹]{10,15}$/.test(phone)) {
         $("adminMessage").textContent = "شماره تماس این سفارش معتبر نیست؛ ابتدا شماره مشتری را بررسی کنید.";
         return;
       }
@@ -353,7 +353,7 @@ async function loadOrders() {
         "وضعیت پرداخت: " + (order.payment_status || "تسویه نشده"),
         "زمان تحویل: " + delivery,
         "با سپاس - Yasna_art"
-      ].join("\\n");
+      ].join("\n");
       const smsLink = document.createElement("a");
       smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
       smsLink.style.display = "none";
