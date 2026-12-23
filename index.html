@@ -402,7 +402,7 @@ async function loadOrders() {
         clearButton.textContent = "حذف کامل سفارش و اطلاعات";
         return;
       }
-      if (!/^\\d{5}$/.test(pin)) {
+      if (!/^\d{5}$/.test(pin)) {
         $("adminMessage").textContent = "رمز باید دقیقاً پنج رقم باشد؛ چیزی حذف نشد.";
         clearArmed = false;
         clearButton.textContent = "حذف کامل سفارش و اطلاعات";
