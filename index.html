@@ -261,10 +261,12 @@ async function loadOrders() {
     depositCell.appendChild(depositChoice); tr.appendChild(depositCell);
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
     addCell(tr, registeredAt);
+    const orderSize = String(order.size || order.order_type || "").trim().toUpperCase().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    const isA5Order = orderSize === "A5" || orderSize === "A۵";
     addCell(tr, order.size || order.order_type);
     const priceCell = document.createElement("td");
     let a5Price = Number(order.total_price || 500000);
-    if ((order.size || order.order_type) === "A5") {
+    if (isA5Order) {
       const priceSelect = document.createElement("select");
       priceSelect.style.cssText = "min-width:125px;padding:7px;font-size:12px";
       for (let price = 500000; price <= 800000; price += 50000) {
@@ -435,15 +437,15 @@ async function loadOrders() {
       const { error: updateError } = await supabase.from("orders").update({
         delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
         payment_status: payment.value,
-        total_price: (order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0),
-        deposit: depositChoice.value === "yes" ? ((order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0)) / 2 : 0,
-        remaining: depositChoice.value === "yes" ? ((order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0)) / 2 : ((order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0)),
+        total_price: isA5Order ? a5Price : Number(order.total_price || 0),
+        deposit: depositChoice.value === "yes" ? (isA5Order ? a5Price : Number(order.total_price || 0)) / 2 : 0,
+        remaining: depositChoice.value === "yes" ? (isA5Order ? a5Price : Number(order.total_price || 0)) / 2 : (isA5Order ? a5Price : Number(order.total_price || 0)),
         deposit_status: depositChoice.value === "yes" ? "بیعانه پرداخت شده" : "بیعانه پرداخت نشده"
       }).eq("id", order.id);
       save.disabled = false;
       if (updateError) $("adminMessage").textContent = "ذخیره نشد؛ دسترسی مدیر را بررسی کنید.";
       else {
-        const finalTotal = (order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0);
+        const finalTotal = isA5Order ? a5Price : Number(order.total_price || 0);
         totalCell.textContent = finalTotal.toLocaleString("fa-IR") + " تومان";
         depositAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : 0).toLocaleString("fa-IR") + " تومان";
         remainingAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : finalTotal).toLocaleString("fa-IR") + " تومان";
