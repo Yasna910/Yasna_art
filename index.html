@@ -53,7 +53,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
   <h1>Yasna_art</h1>
   <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
   <nav>
-    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#terms">شرایط سفارش</a><a href="#admin">مدیریت</a>
+    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارسال سفارش</a>
   </nav>
 </header>
 <main>
@@ -92,7 +92,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
     <div class="field"><label for="phone">شماره تماس</label><input id="phone" required inputmode="tel" maxlength="20" placeholder="شماره تماس"></div>
     <div class="field"><label for="size">سایز طراحی</label><select id="size" required><option value="">انتخاب سایز</option><option>A1</option><option>A2</option><option>A3</option><option>A4</option><option>A5</option></select></div>
     <div class="field"><label for="detail">توضیحات سفارش</label><input id="detail" maxlength="300" placeholder="توضیحات یا جزئیات دلخواه"></div>
-    <div class="field full"><label for="photo">عکس مرجع طراحی</label><input id="photo" type="file" accept="image/*"><span class="small">عکس واضح و باکیفیت انتخاب کنید. در این پیش‌نمایش، فایل فقط در همین دستگاه انتخاب می‌شود و به مدیر ارسال نمی‌شود.</span></div>
+    <div class="field full"><label for="photo">عکس مرجع طراحی</label><input id="photo" type="file" accept="image/*"><span class="small">عکس واضح و باکیفیت انتخاب کنید. در مرحله اشتراک‌گذاری می‌توانید عکس را همراه متن سفارش به روبیکا بفرستید.</span></div>
     <div class="field full" style="background:#f0f8ff;border:1px solid #b9dff5;border-radius:14px;padding:14px">
       <b>تأیید نهایی سفارش</b>
       <p class="small">لطفاً پیش از ثبت درخواست، از انتخاب طرح، سایز و هزینه توافق‌شده مطمئن شوید.</p>
@@ -121,167 +121,70 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
   <p class="small">حفظ کیفیت و سلامت آثار هنری تا زمان تحویل، اولویت ماست.</p>
 </section>
 
-<section class="panel" id="admin">
-  <h2>🔐 پنل مدیریت سفارش‌ها</h2>
-  <p class="small">برای ورود مدیر، کد یک‌بارمصرف به ایمیل مدیر ارسال می‌شود. سفارش‌ها در پایگاه داده Supabase ذخیره می‌شوند.</p>
-  <div class="admin-login" id="loginBox">
-    <input id="adminEmail" type="email" value="yasnawindows91@gmail.com" placeholder="ایمیل مدیر" autocomplete="email">
-    <button id="loginBtn" type="button">ارسال لینک ورود</button>
-    <input id="adminOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد ورود ایمیلی">
-    <button class="secondary" id="verifyBtn" type="button">تأیید کد</button>
-  </div>
-  <p class="small" id="authMessage" role="status"></p>
-  <div id="adminArea" class="hidden">
-    <p class="small">سفارش‌ها از دیتابیس آنلاین خوانده می‌شوند. تاریخ تحویل و وضعیت را می‌توانی از همین‌جا به‌روزرسانی کنی.</p>
-    <div class="table-wrap"><table>
-      <thead><tr><th>نوبت</th><th>مشتری</th><th>شماره تماس</th><th>تاریخ سفارش</th><th>تاریخ تحویل (شمسی)</th><th>سایز</th><th>وضعیت</th><th>عملیات</th></tr></thead>
-      <tbody id="ordersBody"></tbody>
-    </table></div>
-    <button class="secondary" id="logoutBtn" type="button" style="margin-top:14px">خروج از پنل</button>
-  </div>
+<section class="panel" id="contact">
+  <h2>📩 ارسال سفارش در روبیکا</h2>
+  <p>پس از تکمیل فرم، دکمه ثبت درخواست را بزنید و در پنجره اشتراک‌گذاری، روبیکا را انتخاب کنید. متن سفارش و در صورت پشتیبانی گوشی، عکس مرجع برای ارسال آماده می‌شود.</p>
+  <p class="small">سفارش‌ها در دیتابیس ذخیره نمی‌شوند. ارسال فقط پس از انتخاب روبیکا و زدن دکمه ارسال در خود روبیکا انجام می‌شود. لطفاً از ارسال موفق پیام مطمئن شوید.</p>
+  <p><a href="https://rubika.ir/Yasna_art405" target="_blank" rel="noopener">گفت‌وگو با مدیر در روبیکا (@Yasna_art405)</a></p>
 </section>
 </main>
 <footer>🦋 Yasna_art | هنر در ظرافت جزئیات 🖤</footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $ = id => document.getElementById(id);
-const SUPABASE_URL = 'https://doxnrvpanvraqovrzell.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X';
-const ADMIN_EMAIL = 'yasnawindows91@gmail.com';
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
-function jalaliDate(value) {
-  if (!value) return '—';
-  try {
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-      year:'numeric', month:'2-digit', day:'2-digit'
-    }).format(new Date(value));
-  } catch { return new Date(value).toLocaleDateString('fa-IR'); }
-}
 
 $('orderForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const button = $('orderForm').querySelector('button[type="submit"]');
+  const form = $('orderForm');
+  if (!form.reportValidity()) return;
+
+  const button = form.querySelector('button[type="submit"]');
+  const photo = $('photo').files && $('photo').files[0] ? $('photo').files[0] : null;
+  const orderText = [
+    '🦋 سفارش جدید از سایت Yasna_art',
+    '',
+    'نام و نام خانوادگی: ' + $('customer').value.trim(),
+    'شماره تماس: ' + $('phone').value.trim(),
+    'سایز طراحی: ' + $('size').value,
+    'توضیحات: ' + ($('detail').value.trim() || 'ندارد'),
+    '',
+    'لطفاً برای هماهنگی سفارش با مشتری تماس بگیرید.'
+  ].join('\n');
+
   button.disabled = true;
-  $('message').textContent = 'در حال ثبت سفارش…';
-  const order = {
-    customer_name: $('customer').value.trim(),
-    phone: $('phone').value.trim(),
-    size: $('size').value,
-    details: $('detail').value.trim()
-  };
+  $('message').textContent = 'در حال آماده‌سازی سفارش برای اشتراک‌گذاری…';
+
   try {
-    const { error } = await supabase.from('orders').insert(order);
-    if (error) throw error;
-    $('message').textContent = 'درخواستت با موفقیت ثبت شد. برای هماهنگی نهایی در روبیکا پیام بده.';
-    $('orderForm').reset();
+    if (navigator.share) {
+      const shareData = { title: 'سفارش جدید Yasna_art', text: orderText };
+      if (photo && navigator.canShare && navigator.canShare({ files: [photo] })) {
+        await navigator.share({ ...shareData, files: [photo] });
+      } else {
+        await navigator.share(shareData);
+        if (photo) {
+          $('message').textContent = 'متن سفارش آماده اشتراک‌گذاری شد. لطفاً عکس را جداگانه در روبیکا پیوست کنید.';
+          return;
+        }
+      }
+      $('message').textContent = 'پنجره اشتراک‌گذاری بسته شد. برای ثبت سفارش، روبیکا را انتخاب و ارسال پیام را تأیید کنید. اگر ارسال نکردید، سفارش ثبت نشده است.';
+    } else {
+      try {
+        await navigator.clipboard.writeText(orderText);
+        $('message').textContent = 'متن سفارش کپی شد. روبیکا باز می‌شود؛ متن را در گفت‌وگوی مدیر جای‌گذاری و ارسال کنید. عکس را جداگانه پیوست کنید.';
+      } catch {
+        $('message').textContent = 'اشتراک‌گذاری خودکار پشتیبانی نمی‌شود. لطفاً از طریق لینک روبیکا به مدیر پیام بدهید.';
+      }
+      window.open('https://rubika.ir/Yasna_art405', '_blank', 'noopener');
+    }
   } catch (err) {
-    console.error(err);
-    $('message').textContent = 'ثبت سفارش انجام نشد. لطفاً اتصال اینترنت و تنظیمات دیتابیس را بررسی کن.';
+    if (err && err.name === 'AbortError') {
+      $('message').textContent = 'اشتراک‌گذاری لغو شد؛ سفارشی ارسال نشده است. می‌توانید دوباره تلاش کنید.';
+    } else {
+      console.error(err);
+      $('message').textContent = 'اشتراک‌گذاری انجام نشد. لطفاً مستقیماً در روبیکا به مدیر پیام بدهید.';
+    }
   } finally {
     button.disabled = false;
   }
-});
-
-$('loginBtn').addEventListener('click', async () => {
-  const email = $('adminEmail').value.trim().toLowerCase();
-  if (email !== ADMIN_EMAIL) {
-    $('authMessage').textContent = 'این ایمیل، ایمیل مدیر سایت نیست.';
-    return;
-  }
-  $('authMessage').textContent = 'در حال ارسال کد ورود…';
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { shouldCreateUser: true }
-  });
-  $('authMessage').textContent = error
-    ? 'ارسال کد ناموفق بود. تنظیمات ورود ایمیلی Supabase را بررسی کن.'
-    : 'کد ورود به ایمیلت ارسال شد. کد را در کادر پایین وارد کن.';
-});
-
-$('verifyBtn').addEventListener('click', async () => {
-  const email = $('adminEmail').value.trim().toLowerCase();
-  const token = $('adminOtp').value.trim();
-  if (email !== ADMIN_EMAIL || !token) {
-    $('authMessage').textContent = 'ایمیل مدیر و کد ورود را وارد کن.';
-    return;
-  }
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
-  if (error) {
-    $('authMessage').textContent = 'کد تأیید نشد یا منقضی شده است. دوباره کد بگیر.';
-    return;
-  }
-  $('authMessage').textContent = 'ورود موفق بود.';
-  $('loginBox').classList.add('hidden');
-  $('adminArea').classList.remove('hidden');
-  await renderOrders();
-});
-
-async function renderOrders() {
-  const body = $('ordersBody');
-  body.innerHTML = '';
-  const { data, error } = await supabase.from('orders')
-    .select('*').order('created_at', { ascending: false });
-  if (error) {
-    $('authMessage').textContent = 'خواندن سفارش‌ها ناموفق بود. دسترسی مدیر را بررسی کن.';
-    return;
-  }
-  if (!data.length) {
-    const tr = document.createElement('tr');
-    const td = document.createElement('td');
-    td.colSpan = 8;
-    td.textContent = 'هنوز سفارشی ثبت نشده است.';
-    tr.appendChild(td);
-    body.appendChild(tr);
-    return;
-  }
-  data.forEach((o, i) => {
-    const tr = document.createElement('tr');
-    [String(data.length - i), o.customer_name, o.phone, jalaliDate(o.created_at),
-     o.delivery_date || '—', o.size, o.status].forEach(v => {
-      const td = document.createElement('td');
-      td.textContent = v ?? '';
-      tr.appendChild(td);
-    });
-    const td = document.createElement('td');
-    const date = document.createElement('input');
-    date.placeholder = '۱۴۰۵/۱۰/۰۱';
-    date.setAttribute('aria-label', 'تاریخ تحویل شمسی');
-    date.value = o.delivery_date || '';
-    date.style.minWidth = '130px';
-    const status = document.createElement('select');
-    ['در انتظار بررسی','در حال طراحی','تکمیل‌شده','تحویل‌شده'].forEach(s => {
-      const op = document.createElement('option');
-      op.textContent = s;
-      status.appendChild(op);
-    });
-    status.value = o.status || 'در انتظار بررسی';
-    const save = document.createElement('button');
-    save.textContent = 'ذخیره';
-    save.type = 'button';
-    save.addEventListener('click', async () => {
-      save.disabled = true;
-      const { error: updateError } = await supabase.from('orders')
-        .update({ delivery_date: date.value.trim(), status: status.value })
-        .eq('id', o.id);
-      save.disabled = false;
-      $('authMessage').textContent = updateError
-        ? 'ذخیره تغییرات انجام نشد.'
-        : 'تغییرات سفارش ذخیره شد.';
-      if (!updateError) await renderOrders();
-    });
-    td.append(date, status, save);
-    tr.appendChild(td);
-    body.appendChild(tr);
-  });
-}
-
-$('logoutBtn').addEventListener('click', async () => {
-  await supabase.auth.signOut();
-  $('adminArea').classList.add('hidden');
-  $('loginBox').classList.remove('hidden');
-  $('adminOtp').value = '';
-  $('authMessage').textContent = 'از پنل خارج شدی.';
 });
 </script>
 </body></html>
