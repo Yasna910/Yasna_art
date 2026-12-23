@@ -53,7 +53,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
   <h1>Yasna_art</h1>
   <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
   <nav>
-    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="#admin">پنل مدیریت</a>
+    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
   </nav>
 </header>
 <main>
@@ -412,6 +412,7 @@ $("adminLogin").addEventListener("submit", async e => {
   if (error) { $("adminMessage").textContent = "ورود انجام نشد؛ رمز را بررسی کنید یا حساب مدیر هنوز ساخته نشده است."; return; }
   $("adminLogin").classList.add("hidden");
   $("adminDashboard").classList.remove("hidden");
+  $("adminNavLink").classList.remove("hidden");
   await loadOrders();
 });
 $("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
@@ -419,13 +420,18 @@ $("adminLogout").addEventListener("click", async () => {
   await supabase.auth.signOut();
   $("adminDashboard").classList.add("hidden");
   $("adminLogin").classList.remove("hidden");
+  $("adminNavLink").classList.add("hidden");
   $("adminMessage").textContent = "از پنل خارج شدید.";
 });
 supabase.auth.getSession().then(async ({ data }) => {
-  if (data.session) {
+  const sessionEmail = data.session?.user?.email?.toLowerCase();
+  if (sessionEmail === "yasnawindows91@gmail.com") {
+    $("adminNavLink").classList.remove("hidden");
     $("adminLogin").classList.add("hidden");
     $("adminDashboard").classList.remove("hidden");
     await loadOrders();
+  } else {
+    $("adminNavLink").classList.add("hidden");
   }
 });
 </script>
