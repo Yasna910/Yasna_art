@@ -438,14 +438,14 @@ async function loadOrders() {
     const totalInput = document.createElement("input");
     totalInput.type = "number";
     totalInput.min = "1";
-    totalInput.step = "1000";
+    totalInput.step = "1";
     totalInput.inputMode = "numeric";
     totalInput.placeholder = "مبلغ کل را تایپ کنید";
     totalInput.value = String(initialTotal);
     totalInput.style.cssText = "min-width:145px;width:145px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
     totalInput.setAttribute("aria-label", "مبلغ کل سفارش به تومان؛ قابل ویرایش توسط مدیر");
     const totalHint = document.createElement("div");
-    totalHint.textContent = "مبلغ کل را به تومان وارد کنید";
+    totalHint.textContent = "مبلغ کل دلخواه را به تومان وارد کنید؛ محدودیت سقف ندارد";
     totalHint.style.cssText = "font-size:11px;color:#367fa2;margin-top:5px";
     priceCell.append(totalInput, totalHint);
     if (isA5Order) {
