@@ -96,7 +96,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
       <div id="totalPreview">مبلغ کل: —</div>
       <div id="depositPreview">بیعانه ۵۰٪: —</div>
       <div id="remainingPreview">مانده ۵۰٪: —</div>
-      <span class="small">مبلغ A5 بر اساس کف بازه قیمت، یعنی ۵۰۰٬۰۰۰ تومان محاسبه می‌شود.</span>
+      <span class="small">برای سایز A5، قیمت نهایی بین ۵۰۰ تا ۸۰۰ هزار تومان توسط مدیر در پنل تعیین می‌شود.</span>
     </div>
     <div class="field"><label for="detail">توضیحات سفارش</label><input id="detail" maxlength="300" placeholder="توضیحات یا جزئیات دلخواه"></div>
     
@@ -162,7 +162,7 @@ const sizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500
 const money = value => Number(value).toLocaleString("fa-IR") + " تومان";
 function updatePricePreview() {
   const total = sizePrices[$("size").value];
-  $("totalPreview").textContent = "مبلغ کل: " + (total ? money(total) : "—");
+  $("totalPreview").textContent = $("size").value === "A5" ? "مبلغ کل: توسط مدیر بین ۵۰۰ تا ۸۰۰ هزار تومان تعیین می‌شود" : "مبلغ کل: " + (total ? money(total) : "—");
   $("depositPreview").textContent = "بیعانه: پس از انتخاب بله/خیر توسط مدیر محاسبه می‌شود";
   $("remainingPreview").textContent = "مانده: پس از انتخاب مدیر محاسبه می‌شود";
 }
@@ -222,7 +222,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","وضعیت تسویه","بیعانه دریافت شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","وضعیت تسویه","بیعانه دریافت شده؟","تاریخ ثبت","سایز","قیمت A5 (انتخاب مدیر)","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -252,10 +252,28 @@ async function loadOrders() {
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
     addCell(tr, registeredAt);
     addCell(tr, order.size || order.order_type);
+    const priceCell = document.createElement("td");
+    let a5Price = Number(order.total_price || 500000);
+    if ((order.size || order.order_type) === "A5") {
+      const priceSelect = document.createElement("select");
+      priceSelect.style.cssText = "min-width:125px;padding:7px;font-size:12px";
+      for (let price = 500000; price <= 800000; price += 50000) {
+        const option = document.createElement("option");
+        option.value = String(price);
+        option.textContent = price.toLocaleString("fa-IR") + " تومان";
+        if (price === a5Price) option.selected = true;
+        priceSelect.appendChild(option);
+      }
+      priceSelect.addEventListener("change", () => { a5Price = Number(priceSelect.value); });
+      priceCell.appendChild(priceSelect);
+    } else {
+      priceCell.textContent = "—";
+    }
+    tr.appendChild(priceCell);
     addCell(tr, order.design_details);
-    addCell(tr, Number(order.total_price || 0).toLocaleString("fa-IR"));
-    addCell(tr, Number(order.deposit || 0).toLocaleString("fa-IR"));
-    addCell(tr, Number(order.remaining || 0).toLocaleString("fa-IR"));
+    const totalCell = addCell(tr, Number(order.total_price || 0).toLocaleString("fa-IR"));
+    const depositAmountCell = addCell(tr, Number(order.deposit || 0).toLocaleString("fa-IR"));
+    const remainingAmountCell = addCell(tr, Number(order.remaining || 0).toLocaleString("fa-IR"));
     const deliveryCell = document.createElement("td");
     const deliveryWrap = document.createElement("div");
     deliveryWrap.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(65px,1fr));gap:5px;min-width:300px";
@@ -363,13 +381,20 @@ async function loadOrders() {
       const { error: updateError } = await supabase.from("orders").update({
         delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
         payment_status: payment.value,
-        deposit: depositChoice.value === "yes" ? Number(order.total_price || 0) / 2 : 0,
-        remaining: depositChoice.value === "yes" ? Number(order.total_price || 0) / 2 : Number(order.total_price || 0),
+        total_price: (order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0),
+        deposit: depositChoice.value === "yes" ? ((order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0)) / 2 : 0,
+        remaining: depositChoice.value === "yes" ? ((order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0)) / 2 : ((order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0)),
         deposit_status: depositChoice.value === "yes" ? "بیعانه پرداخت شده" : "بیعانه پرداخت نشده"
       }).eq("id", order.id);
       save.disabled = false;
       if (updateError) $("adminMessage").textContent = "ذخیره نشد؛ دسترسی مدیر را بررسی کنید.";
-      else $("adminMessage").textContent = "تاریخ تحویل و وضعیت پرداخت سفارش " + order.id + " ذخیره شد.";
+      else {
+        const finalTotal = (order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0);
+        totalCell.textContent = finalTotal.toLocaleString("fa-IR");
+        depositAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : 0).toLocaleString("fa-IR");
+        remainingAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : finalTotal).toLocaleString("fa-IR");
+        $("adminMessage").textContent = "قیمت، بیعانه و تغییرات سفارش " + order.id + " ذخیره شد.";
+      }
     });
     saveCell.appendChild(save); tr.appendChild(saveCell);
     tbody.appendChild(tr);
