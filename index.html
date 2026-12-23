@@ -215,7 +215,17 @@ $("orderForm").addEventListener("submit", async event => {
     if (!response.ok || !result.ok) throw new Error(result.error || "ثبت سفارش انجام نشد.");
     $("message").replaceChildren();
     const successText = document.createElement("div");
-    successText.textContent = "سفارش شما با موفقیت ثبت شد. شماره سفارش: " + result.order_id;
+    successText.textContent = "سفارش شما با موفقیت ثبت شد. مدیر درباره جزئیات سفارش و هماهنگی‌های لازم از طریق پیامک با شما در ارتباط خواهد بود.";
+    const orderNumber = document.createElement("p");
+    orderNumber.textContent = "شماره سفارش: " + result.order_id;
+    orderNumber.style.cssText = "margin:8px 0;font-weight:600";
+    const trackingLabel = document.createElement("p");
+    trackingLabel.textContent = "کد پیگیری اختصاصی شما (برای پیگیری‌های بعدی آن را نگه دارید):";
+    trackingLabel.style.cssText = "margin:12px 0 5px";
+    const trackingCodeDisplay = document.createElement("code");
+    trackingCodeDisplay.textContent = result.tracking_token;
+    trackingCodeDisplay.dir = "ltr";
+    trackingCodeDisplay.style.cssText = "display:block;direction:ltr;text-align:center;overflow-wrap:anywhere;background:#eff9fd;border:1px solid #d5eaf3;border-radius:12px;padding:12px;font-size:14px;user-select:all";
     const trackingLink = document.createElement("a");
     const trackingUrl = new URL(window.location.href);
     trackingUrl.searchParams.set("track", result.tracking_token);
@@ -223,7 +233,7 @@ $("orderForm").addEventListener("submit", async event => {
     trackingLink.href = trackingUrl.toString();
     trackingLink.textContent = "باز کردن صفحه پیگیری سفارش";
     trackingLink.style.cssText = "display:inline-block;margin:8px 0;padding:8px 12px;background:#e8f5fb;border-radius:12px;color:#367fa2;text-decoration:none";
-    $("message").append(successText, trackingLink);
+    $("message").append(successText, orderNumber, trackingLabel, trackingCodeDisplay, trackingLink);
     form.reset();
     $("trackingCode").value = result.tracking_token;
     $("tracking").classList.remove("hidden");
