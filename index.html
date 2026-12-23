@@ -384,46 +384,66 @@ async function loadOrders() {
     clearButton.textContent = "حذف کامل سفارش و اطلاعات";
     clearButton.className = "secondary";
     clearButton.style.cssText = "padding:7px 10px;font-size:12px;white-space:nowrap;background:#ffe9e9;color:#a32929";
-    let clearArmed = false;
-    clearButton.addEventListener("click", async () => {
-      if (!clearArmed) {
-        clearArmed = true;
-        clearButton.textContent = "تأیید حذف کامل";
-        $("adminMessage").textContent = "هشدار: با تأیید، کل سفارش، نام، شماره تماس، جزئیات و عکس مرجع برای همیشه حذف می‌شوند.";
-        return;
-      }
-      const confirmed = window.confirm("حذف کامل و غیرقابل‌بازگشت این سفارش و عکس آن را تأیید می‌کنی؟");
-      if (!confirmed) {
-        clearArmed = false;
-        clearButton.textContent = "حذف کامل سفارش و اطلاعات";
-        return;
-      }
-      const pin = window.prompt("رمز پنج‌رقمی حذف کامل سفارش را وارد کن:");
-      if (pin === null) {
-        clearArmed = false;
-        clearButton.textContent = "حذف کامل سفارش و اطلاعات";
-        return;
-      }
-      if (!/^\d{5}$/.test(pin)) {
-        $("adminMessage").textContent = "رمز باید دقیقاً پنج رقم باشد؛ چیزی حذف نشد.";
-        clearArmed = false;
-        clearButton.textContent = "حذف کامل سفارش و اطلاعات";
-        return;
-      }
+    clearButton.addEventListener("click", () => {
+      if (clearCell.querySelector(".clear-pin-panel")) return;
       clearButton.disabled = true;
-      clearButton.textContent = "در حال حذف امن…";
-      const { data: clearResult, error: clearError } = await supabase.functions.invoke("clear-customer-info", {
-        body: { order_id: order.id, pin }
-      });
-      if (clearError || !clearResult?.ok) {
+      clearButton.textContent = "تأیید حذف فعال شد";
+      const panel = document.createElement("div");
+      panel.className = "clear-pin-panel";
+      panel.style.cssText = "min-width:170px;display:grid;gap:7px;margin-top:8px";
+      const warning = document.createElement("div");
+      warning.textContent = "هشدار: کل سفارش و عکس مرجع آن برای همیشه حذف می‌شود.";
+      warning.style.cssText = "font-size:11px;color:#a32929;white-space:normal";
+      const pinInput = document.createElement("input");
+      pinInput.type = "password";
+      pinInput.inputMode = "numeric";
+      pinInput.maxLength = 5;
+      pinInput.placeholder = "رمز پنج‌رقمی";
+      pinInput.autocomplete = "off";
+      pinInput.style.cssText = "width:100%;min-width:0;padding:9px;font-size:14px;box-sizing:border-box";
+      const confirmDelete = document.createElement("button");
+      confirmDelete.type = "button";
+      confirmDelete.textContent = "حذف قطعی سفارش";
+      confirmDelete.style.cssText = "padding:8px;background:#ffe9e9;color:#a32929;font-size:12px";
+      const cancelDelete = document.createElement("button");
+      cancelDelete.type = "button";
+      cancelDelete.textContent = "انصراف";
+      cancelDelete.className = "secondary";
+      cancelDelete.style.cssText = "padding:7px;font-size:12px";
+      cancelDelete.addEventListener("click", () => {
+        panel.remove();
         clearButton.disabled = false;
-        clearArmed = false;
         clearButton.textContent = "حذف کامل سفارش و اطلاعات";
-        $("adminMessage").textContent = clearResult?.error || "حذف کامل انجام نشد؛ سفارش باقی مانده است.";
-        return;
-      }
-      tr.remove();
-      $("adminMessage").textContent = "کل سفارش، اطلاعات مشتری و عکس مرجع آن حذف شد.";
+      });
+      confirmDelete.addEventListener("click", async () => {
+        const pin = pinInput.value.trim();
+        if (!/^\\d{5}$/.test(pin)) {
+          $("adminMessage").textContent = "رمز باید دقیقاً پنج رقم باشد؛ چیزی حذف نشد.";
+          pinInput.focus();
+          return;
+        }
+        confirmDelete.disabled = true;
+        cancelDelete.disabled = true;
+        confirmDelete.textContent = "در حال حذف امن…";
+        $("adminMessage").textContent = "درخواست حذف امن سفارش " + order.id + " در حال ارسال است…";
+        const { data: clearResult, error: clearError } = await supabase.functions.invoke("clear-customer-info", {
+          body: { order_id: order.id, pin }
+        });
+        if (clearError || !clearResult?.ok) {
+          confirmDelete.disabled = false;
+          cancelDelete.disabled = false;
+          confirmDelete.textContent = "تلاش دوباره برای حذف";
+          const detail = clearResult?.error || clearError?.message || "ارتباط با سرویس حذف برقرار نشد.";
+          $("adminMessage").textContent = "حذف انجام نشد: " + detail;
+          return;
+        }
+        tr.remove();
+        $("adminMessage").textContent = "سفارش " + order.id + " و عکس مرجع آن با موفقیت حذف شد.";
+      });
+      panel.append(warning, pinInput, confirmDelete, cancelDelete);
+      clearCell.appendChild(panel);
+      pinInput.focus();
+      $("adminMessage").textContent = "رمز پنج‌رقمی را در کادر همان سفارش وارد و «حذف قطعی سفارش» را بزن.";
     });
     clearCell.appendChild(clearButton);
     tr.appendChild(clearCell);
@@ -432,16 +452,16 @@ async function loadOrders() {
     save.addEventListener("click", async () => {
       if (yearSelect.value && monthSelect.value && daySelect.value && !timeInput.value) { $("adminMessage").textContent = "لطفاً ساعت تحویل را هم انتخاب کنید."; return; }
       save.disabled = true;
-      const { error: updateError } = await supabase.from("orders").update({
+      const { data: updatedOrder, error: updateError } = await supabase.from("orders").update({
         delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
         payment_status: payment.value,
         total_price: isA5Order ? a5Price : Number(order.total_price || 0),
         deposit: depositChoice.value === "yes" ? (isA5Order ? a5Price : Number(order.total_price || 0)) / 2 : 0,
         remaining: depositChoice.value === "yes" ? (isA5Order ? a5Price : Number(order.total_price || 0)) / 2 : (isA5Order ? a5Price : Number(order.total_price || 0)),
         deposit_status: depositChoice.value === "yes" ? "بیعانه پرداخت شده" : "بیعانه پرداخت نشده"
-      }).eq("id", order.id);
+      }).eq("id", order.id).select("id").maybeSingle();
       save.disabled = false;
-      if (updateError) $("adminMessage").textContent = "ذخیره نشد؛ دسترسی مدیر را بررسی کنید.";
+      if (updateError || !updatedOrder) $("adminMessage").textContent = updateError ? ("ذخیره نشد: " + updateError.message) : "ذخیره انجام نشد؛ سفارش با دسترسی مدیر پیدا نشد.";
       else {
         const finalTotal = isA5Order ? a5Price : Number(order.total_price || 0);
         totalCell.textContent = finalTotal.toLocaleString("fa-IR") + " تومان";
