@@ -336,12 +336,14 @@ async function loadOrders() {
     const depositCell = document.createElement("td");
     const depositChoice = document.createElement("select");
     depositChoice.style.cssText = "min-width:112px;width:112px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
-    [["no","خیر"],["yes","بله"]].forEach(([value,label]) => {
+    [["no","بدون بیعانه"],["yes","بیعانه ۵۰٪ خودکار"]].forEach(([value,label]) => {
       const option = document.createElement("option"); option.value=value; option.textContent=label;
       if ((Number(order.deposit || 0) > 0 ? "yes" : "no") === value) option.selected=true;
       depositChoice.appendChild(option);
     });
-    depositCell.appendChild(depositChoice); tr.appendChild(depositCell);
+    const depositPreview = document.createElement("div");
+    depositPreview.style.cssText = "font-size:11px;line-height:1.8;margin-top:6px;min-width:120px;color:#367fa2";
+    depositCell.append(depositChoice, depositPreview); tr.appendChild(depositCell);
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
     addCell(tr, registeredAt);
     const orderSize = String(order.size || order.order_type || "").trim().toUpperCase().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
@@ -349,6 +351,13 @@ async function loadOrders() {
     addCell(tr, order.size || order.order_type);
     const priceCell = document.createElement("td");
     let a5Price = Number(order.total_price || 500000);
+    function refreshDepositPreview() {
+      const previewTotal = isA5Order ? a5Price : Number(order.total_price || 0);
+      const previewDeposit = depositChoice.value === "yes" ? Math.round(previewTotal / 2) : 0;
+      const previewRemaining = previewTotal - previewDeposit;
+      depositPreview.textContent = "بیعانه: " + previewDeposit.toLocaleString("fa-IR") + " | مانده: " + previewRemaining.toLocaleString("fa-IR");
+    }
+    depositChoice.addEventListener("change", refreshDepositPreview);
     if (isA5Order) {
       const priceSelect = document.createElement("select");
       priceSelect.style.cssText = "min-width:125px;padding:7px;font-size:12px";
@@ -359,12 +368,13 @@ async function loadOrders() {
         if (price === a5Price) option.selected = true;
         priceSelect.appendChild(option);
       }
-      priceSelect.addEventListener("change", () => { a5Price = Number(priceSelect.value); });
+      priceSelect.addEventListener("change", () => { a5Price = Number(priceSelect.value); refreshDepositPreview(); });
       priceCell.appendChild(priceSelect);
     } else {
       priceCell.textContent = "—";
     }
     tr.appendChild(priceCell);
+    refreshDepositPreview();
     addCell(tr, order.design_details);
     const totalCell = addCell(tr, Number(order.total_price || 0).toLocaleString("fa-IR"));
     const depositAmountCell = addCell(tr, Number(order.deposit || 0).toLocaleString("fa-IR"));
