@@ -327,9 +327,21 @@ async function loadOrders() {
       const link = document.createElement("a"); link.href = "#"; link.textContent = "نمایش عکس";
       link.addEventListener("click", async e => {
         e.preventDefault();
-        const { data: signed, error: signError } = await supabase.storage.from("order-photos").createSignedUrl(order.photo_path, 90);
-        if (signError) { $("adminMessage").textContent = "دریافت عکس ممکن نشد."; return; }
-        window.open(signed.signedUrl, "_blank", "noopener");
+        const photoWindow = window.open("about:blank", "_blank");
+        if (!photoWindow) {
+          $("adminMessage").textContent = "مرورگر باز شدن صفحه عکس را مسدود کرد؛ اجازه بازشدن پنجره را فعال کنید.";
+          return;
+        }
+        photoWindow.document.title = "عکس مرجع سفارش";
+        photoWindow.document.body.style.cssText = "margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh";
+        photoWindow.document.body.textContent = "در حال دریافت عکس…";
+        const { data: signed, error: signError } = await supabase.storage.from("order-photos").createSignedUrl(order.photo_path, 300);
+        if (signError || !signed?.signedUrl) {
+          photoWindow.close();
+          $("adminMessage").textContent = "دریافت عکس ممکن نشد؛ دسترسی مدیر و مسیر عکس را بررسی کنید.";
+          return;
+        }
+        photoWindow.location.replace(signed.signedUrl);
       });
       photoCell.appendChild(link);
     } else photoCell.textContent = "بدون عکس";
@@ -358,7 +370,7 @@ async function loadOrders() {
         clearButton.style.color = "";
         return;
       }
-      if (!/^\\d{5}$/.test(pin)) {
+      if (!/^\d{5}$/.test(pin)) {
         $("adminMessage").textContent = "رمز باید دقیقاً پنج رقم باشد؛ اطلاعات پاک نشد.";
         clearArmed = false;
         clearButton.textContent = "پاک کردن اطلاعات";
@@ -404,10 +416,12 @@ async function loadOrders() {
       if (updateError) $("adminMessage").textContent = "ذخیره نشد؛ دسترسی مدیر را بررسی کنید.";
       else {
         const finalTotal = (order.size || order.order_type) === "A5" ? a5Price : Number(order.total_price || 0);
-        totalCell.textContent = finalTotal.toLocaleString("fa-IR");
-        depositAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : 0).toLocaleString("fa-IR");
-        remainingAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : finalTotal).toLocaleString("fa-IR");
-        $("adminMessage").textContent = "قیمت، بیعانه و تغییرات سفارش " + order.id + " ذخیره شد.";
+        totalCell.textContent = finalTotal.toLocaleString("fa-IR") + " تومان";
+        depositAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : 0).toLocaleString("fa-IR") + " تومان";
+        remainingAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : finalTotal).toLocaleString("fa-IR") + " تومان";
+        payment.title = "وضعیت تسویه ذخیره‌شده: " + payment.value;
+        depositChoice.title = "بیعانه دریافت شده: " + (depositChoice.value === "yes" ? "بله" : "خیر");
+        $("adminMessage").textContent = "مبلغ کل، وضعیت تسویه («" + payment.value + "»)، بیعانه و تاریخ تحویل سفارش " + order.id + " ذخیره شد.";
       }
     });
     saveCell.appendChild(save); tr.appendChild(saveCell);
