@@ -337,6 +337,7 @@ async function loadOrders() {
     const depositInput = document.createElement("input");
     depositInput.type = "number";
     depositInput.min = "0";
+    depositInput.max = "2000000";
     depositInput.step = "1000";
     depositInput.inputMode = "numeric";
     depositInput.placeholder = "مبلغ بیعانه";
@@ -565,8 +566,8 @@ async function loadOrders() {
       try {
         const finalTotal = isA5Order ? a5Price : Number(order.total_price || 0);
         const finalDeposit = Number(depositInput.value || 0);
-        if (!Number.isFinite(finalDeposit) || finalDeposit < 0 || finalDeposit > finalTotal) {
-          throw new Error("مبلغ بیعانه باید عددی بین صفر و مبلغ کل سفارش باشد.");
+        if (!Number.isFinite(finalDeposit) || finalDeposit < 0 || finalDeposit > 2000000 || finalDeposit > finalTotal) {
+          throw new Error("مبلغ بیعانه باید حداکثر ۲٬۰۰۰٬۰۰۰ تومان و بیشتر از مبلغ کل سفارش نباشد.");
         }
         const finalRemaining = finalTotal - finalDeposit;
         const updatePayload = {
