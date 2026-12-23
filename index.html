@@ -111,11 +111,10 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 
 <section class="panel" id="admin">
   <h2>🔐 پنل مدیریت سفارش‌ها</h2>
-  <p class="small">این بخش فقط برای مدیر سایت است. با حساب مدیر وارد شوید.</p>
-  <form id="adminLogin" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-    <div class="field"><label for="adminEmail">ایمیل مدیر</label><input id="adminEmail" type="email" autocomplete="username" required></div>
-    <div class="field"><label for="adminPassword">رمز عبور</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
-    <div class="field full"><button type="submit">ورود به پنل</button><div id="adminMessage" class="small" role="status"></div></div>
+  <p class="small">ورود مدیر با رمز اختصاصی انجام می‌شود.</p>
+  <form id="adminLogin" style="display:grid;grid-template-columns:1fr;gap:12px">
+    <div class="field"><label for="adminPassword">رمز عبور مدیر</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
+    <div class="field"><button type="submit">ورود به پنل</button><div id="adminMessage" class="small" role="status"></div></div>
   </form>
   <div id="adminDashboard" class="hidden">
     <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
@@ -202,41 +201,39 @@ function addInput(container, labelText, value, type = "text") {
 }
 async function loadOrders() {
   $("adminMessage").textContent = "در حال دریافت سفارش‌ها…";
-  const { data, error } = await supabase.from("orders").select("*").order("id", { ascending: false });
-  if (error) { $("adminMessage").textContent = "خطا: " + error.message; return; }
+  const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+  if (error) { $("adminMessage").textContent = "خطا در دریافت سفارش‌ها."; return; }
   const table = document.createElement("table");
+  const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره","نام مشتری","تماس","سایز","توضیحات","تاریخ ثبت","مبلغ کل (تومان)","بیعانه","مانده","تحویل","وضعیت","عکس","ذخیره"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ تحویل","وضعیت سفارش","وضعیت پرداخت","عکس مرجع","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
-  const thead = document.createElement("thead"); thead.appendChild(head); table.appendChild(thead);
+  thead.appendChild(head); table.appendChild(thead);
   const tbody = document.createElement("tbody");
   for (const order of (data || [])) {
     const tr = document.createElement("tr");
     addCell(tr, order.id);
     addCell(tr, order.customer_name);
     addCell(tr, order.phone);
+    addCell(tr, order.order_date || order.created_at);
     addCell(tr, order.size || order.order_type);
     addCell(tr, order.design_details);
-    addCell(tr, order.order_date || order.created_at);
-    const edit = document.createElement("td");
-    const total = addInput(edit, "مبلغ کل", order.total_price || 0, "number");
-    tr.appendChild(edit);
-    const depCell = document.createElement("td");
-    const deposit = addInput(depCell, "بیعانه", order.deposit || 0, "number");
-    tr.appendChild(depCell);
-    const remainingCell = addCell(tr, Math.max(0, Number(order.total_price || 0) - Number(order.deposit || 0)));
+    addCell(tr, Number(order.total_price || 0).toLocaleString("fa-IR"));
+    addCell(tr, Number(order.deposit || 0).toLocaleString("fa-IR"));
+    addCell(tr, Number(order.remaining || 0).toLocaleString("fa-IR"));
     const deliveryCell = document.createElement("td");
-    const delivery = addInput(deliveryCell, "زمان تحویل", order.delivery_date || "");
+    const delivery = addInput(deliveryCell, "تاریخ تحویل", order.delivery_date || "");
     tr.appendChild(deliveryCell);
-    const statusCell = document.createElement("td");
-    const status = document.createElement("select");
-    ["جدید","در حال انجام","آماده","تحویل‌شده"].forEach(s => {
-      const option = document.createElement("option"); option.value = s; option.textContent = s;
-      if ((order.order_status || order.status) === s) option.selected = true;
-      status.appendChild(option);
+    addCell(tr, order.order_status || order.status || "جدید");
+    const paymentCell = document.createElement("td");
+    const payment = document.createElement("select");
+    ["در انتظار تعیین مبلغ","در انتظار تسویه","بیعانه پرداخت شده","پرداخت ناقص","تسویه شده"].forEach(value => {
+      const option = document.createElement("option"); option.value = value; option.textContent = value;
+      if ((order.payment_status || "در انتظار تعیین مبلغ") === value) option.selected = true;
+      payment.appendChild(option);
     });
-    statusCell.appendChild(status); tr.appendChild(statusCell);
+    paymentCell.appendChild(payment); tr.appendChild(paymentCell);
     const photoCell = document.createElement("td");
     if (order.photo_path) {
       const link = document.createElement("a"); link.href = "#"; link.textContent = "نمایش عکس";
@@ -247,25 +244,19 @@ async function loadOrders() {
         window.open(signed.signedUrl, "_blank", "noopener");
       });
       photoCell.appendChild(link);
-    }
+    } else photoCell.textContent = "بدون عکس";
     tr.appendChild(photoCell);
     const saveCell = document.createElement("td");
     const save = document.createElement("button"); save.type = "button"; save.textContent = "ذخیره"; save.style.padding = "8px 12px";
     save.addEventListener("click", async () => {
-      const amount = Number(total.value), paid = Number(deposit.value);
-      if (!Number.isFinite(amount) || !Number.isFinite(paid) || amount < 0 || paid < 0 || paid > amount) {
-        $("adminMessage").textContent = "مبلغ‌ها معتبر نیستند؛ بیعانه نباید از مبلغ کل بیشتر باشد."; return;
-      }
       save.disabled = true;
       const { error: updateError } = await supabase.from("orders").update({
-        total_price: amount, deposit: paid, remaining: amount - paid,
-        delivery_date: delivery.value, order_status: status.value, status: status.value,
-        deposit_status: paid > 0 ? "بیعانه ثبت شده" : "پرداخت نشده",
-        payment_status: paid >= amount && amount > 0 ? "تسویه شده" : "در انتظار تسویه"
+        delivery_date: delivery.value.trim(),
+        payment_status: payment.value
       }).eq("id", order.id);
       save.disabled = false;
-      if (updateError) $("adminMessage").textContent = "ذخیره نشد: " + updateError.message;
-      else { $("adminMessage").textContent = "سفارش " + order.id + " به‌روزرسانی شد."; remainingCell.textContent = String(amount - paid); }
+      if (updateError) $("adminMessage").textContent = "ذخیره نشد؛ دسترسی مدیر را بررسی کنید.";
+      else $("adminMessage").textContent = "تاریخ تحویل و وضعیت پرداخت سفارش " + order.id + " ذخیره شد.";
     });
     saveCell.appendChild(save); tr.appendChild(saveCell);
     tbody.appendChild(tr);
@@ -278,9 +269,9 @@ $("adminLogin").addEventListener("submit", async e => {
   e.preventDefault();
   $("adminMessage").textContent = "در حال ورود…";
   const { error } = await supabase.auth.signInWithPassword({
-    email: $("adminEmail").value.trim(), password: $("adminPassword").value
+    email: "Yasnawindows91@gmail.com", password: $("adminPassword").value
   });
-  if (error) { $("adminMessage").textContent = "ورود انجام نشد؛ ایمیل یا رمز را بررسی کنید."; return; }
+  if (error) { $("adminMessage").textContent = "ورود انجام نشد؛ رمز را بررسی کنید یا حساب مدیر هنوز ساخته نشده است."; return; }
   $("adminLogin").classList.add("hidden");
   $("adminDashboard").classList.remove("hidden");
   await loadOrders();
