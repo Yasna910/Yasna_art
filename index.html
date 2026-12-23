@@ -384,6 +384,17 @@ async function loadOrders() {
     });
     paymentCell.appendChild(payment); tr.appendChild(paymentCell);
     const depositCell = document.createElement("td");
+    const depositPaidSelect = document.createElement("select");
+    depositPaidSelect.style.cssText = "min-width:100px;width:100px;padding:8px 6px;font-size:12px;margin-bottom:6px";
+    [["yes","بله، پرداخت شده"],["no","خیر، پرداخت نشده"]].forEach(([value,label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      depositPaidSelect.appendChild(option);
+    });
+    const savedDepositStatus = String(order.deposit_status || "");
+    depositPaidSelect.value = savedDepositStatus.includes("پرداخت نشده") || Number(order.deposit || 0) <= 0 ? "no" : "yes";
+    depositCell.appendChild(depositPaidSelect);
     const depositInput = document.createElement("input");
     depositInput.type = "number";
     depositInput.min = "0";
@@ -392,11 +403,17 @@ async function loadOrders() {
     depositInput.inputMode = "numeric";
     depositInput.placeholder = "مبلغ بیعانه";
     depositInput.value = String(Number(order.deposit || 0));
+    depositInput.disabled = depositPaidSelect.value === "no";
     depositInput.style.cssText = "min-width:125px;width:125px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
     depositInput.setAttribute("aria-label", "مبلغ بیعانه به تومان؛ فقط قابل ویرایش در پنل مدیر");
     const depositPreview = document.createElement("div");
     depositPreview.style.cssText = "font-size:11px;line-height:1.8;margin-top:6px;min-width:120px;color:#367fa2";
     depositCell.append(depositInput, depositPreview); tr.appendChild(depositCell);
+    depositPaidSelect.addEventListener("change", () => {
+      depositInput.disabled = depositPaidSelect.value === "no";
+      if (depositInput.disabled) depositInput.value = "0";
+      refreshDepositPreview();
+    });
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
     addCell(tr, registeredAt);
     const orderSize = String(order.size || order.order_type || "").trim().toUpperCase().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
@@ -440,7 +457,7 @@ async function loadOrders() {
     }
     function refreshDepositPreview() {
       const previewTotal = Number(totalInput.value || 0);
-      const typedDeposit = Number(depositInput.value || 0);
+      const typedDeposit = depositPaidSelect.value === "yes" ? Number(depositInput.value || 0) : 0;
       const previewDeposit = Number.isFinite(typedDeposit) ? typedDeposit : 0;
       const previewRemaining = previewTotal - previewDeposit;
       depositPreview.textContent = "بیعانه: " + previewDeposit.toLocaleString("fa-IR") + " | مانده: " + previewRemaining.toLocaleString("fa-IR");
@@ -635,7 +652,7 @@ async function loadOrders() {
       $("adminMessage").textContent = "در حال ذخیره تغییرات سفارش " + order.id + "…";
       try {
         const finalTotal = Number(totalInput.value || 0);
-        const finalDeposit = Number(depositInput.value || 0);
+        const finalDeposit = depositPaidSelect.value === "yes" ? Number(depositInput.value || 0) : 0;
         if (!Number.isFinite(finalTotal) || finalTotal <= 0) {
           throw new Error("لطفاً مبلغ کل سفارش را به تومان وارد کنید.");
         }
@@ -649,7 +666,7 @@ async function loadOrders() {
           total_price: finalTotal,
           deposit: finalDeposit,
           remaining: finalRemaining,
-          deposit_status: finalDeposit > 0 ? "بیعانه پرداخت شده" : "بیعانه پرداخت نشده"
+          deposit_status: depositPaidSelect.value === "yes" ? "بیعانه پرداخت شده" : "بیعانه پرداخت نشده"
         };
         const { data: updatedOrder, error: updateError } = await supabase.from("orders").update(updatePayload).eq("id", order.id).select("id").maybeSingle();
         if (updateError) throw updateError;
