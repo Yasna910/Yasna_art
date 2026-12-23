@@ -56,7 +56,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   <h1>Yasna_art</h1>
   <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
   <nav>
-    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
+    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
   </nav>
 </header>
 <main>
@@ -117,6 +117,17 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   </form>
   <p class="small">برای هماهنگی مستقیم در روبیکا: <b dir="ltr">@Yasna_art405</b></p>
   <p><a href="https://rubika.ir/Yasna_art405" target="_blank" rel="noopener">باز کردن صفحه روبیکا</a></p>
+</section>
+
+<section class="panel" id="tracking">
+  <h2>🔎 پیگیری سفارش من</h2>
+  <p class="small">کد پیگیری اختصاصی را وارد کنید تا فقط اطلاعات همان سفارش نمایش داده شود. این صفحه فقط برای مشاهده است و امکان ویرایش یا حذف ندارد.</p>
+  <form id="trackingForm" style="display:grid;grid-template-columns:1fr;gap:12px">
+    <div class="field"><label for="trackingCode">کد پیگیری اختصاصی</label><input id="trackingCode" inputmode="text" autocomplete="off" maxlength="64" placeholder="کد پیگیری ۶۴ کاراکتری" required></div>
+    <div class="field"><button type="submit">نمایش وضعیت سفارش</button></div>
+  </form>
+  <div id="trackingMessage" class="small" role="status" aria-live="polite"></div>
+  <div id="trackingDetails" class="hidden" style="margin-top:14px;background:#eff9fd;border:1px solid #d5eaf3;border-radius:16px;padding:16px;line-height:2"></div>
 </section>
 
 <section class="panel hidden" id="admin">
@@ -202,14 +213,80 @@ $("orderForm").addEventListener("submit", async event => {
     const response = await fetch(SUPABASE_URL + "/functions/v1/submit-order", { method: "POST", body });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "ثبت سفارش انجام نشد.");
-    $("message").textContent = "سفارش با شماره " + result.order_id + " ثبت شد. برای هماهنگی قیمت و بیعانه، لطفاً در روبیکا پیام بدهید.";
+    $("message").replaceChildren();
+    const successText = document.createElement("div");
+    successText.textContent = "سفارش شما با موفقیت ثبت شد. شماره سفارش: " + result.order_id;
+    const trackingLink = document.createElement("a");
+    const trackingUrl = new URL(window.location.href);
+    trackingUrl.searchParams.set("track", result.tracking_token);
+    trackingUrl.hash = "tracking";
+    trackingLink.href = trackingUrl.toString();
+    trackingLink.textContent = "باز کردن صفحه پیگیری سفارش";
+    trackingLink.style.cssText = "display:inline-block;margin:8px 0;padding:8px 12px;background:#e8f5fb;border-radius:12px;color:#367fa2;text-decoration:none";
+    $("message").append(successText, trackingLink);
     form.reset();
+    $("trackingCode").value = result.tracking_token;
+    $("tracking").classList.remove("hidden");
+    await loadTrackedOrder(result.tracking_token);
   } catch (error) {
     $("message").textContent = error.message || "خطا در ثبت سفارش. دوباره تلاش کنید.";
   } finally {
     button.disabled = false;
   }
 });
+
+async function loadTrackedOrder(token) {
+  const cleanToken = String(token || "").trim().toLowerCase();
+  $("trackingDetails").classList.add("hidden");
+  $("trackingMessage").textContent = "در حال دریافت اطلاعات سفارش…";
+  if (!/^[a-f0-9]{64}$/.test(cleanToken)) {
+    $("trackingMessage").textContent = "کد پیگیری معتبر نیست. لطفاً کد ۶۴ کاراکتری را کامل وارد کنید.";
+    return;
+  }
+  const { data, error } = await supabase.functions.invoke("track-order", { body: { token: cleanToken } });
+  if (error || !data?.ok || !data?.order) {
+    $("trackingMessage").textContent = data?.error || error?.message || "سفارش پیدا نشد؛ کد پیگیری را بررسی کنید.";
+    return;
+  }
+  const order = data.order;
+  const details = $("trackingDetails");
+  details.replaceChildren();
+  const rows = [
+    ["شماره سفارش", order.order_id],
+    ["نام مشتری", order.customer_name],
+    ["سایز طراحی", order.size],
+    ["توضیحات سفارش", order.design_details || "ثبت نشده"],
+    ["مبلغ کل", money(order.total_price)],
+    ["بیعانه", money(order.deposit)],
+    ["مانده", money(order.remaining)],
+    ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
+    ["تاریخ ثبت", order.order_date || "—"],
+    ["تاریخ و ساعت تحویل", order.delivery_date || "هنوز توسط مدیر تعیین نشده"],
+    ["وضعیت سفارش", order.order_status || "در حال بررسی"]
+  ];
+  for (const [label, value] of rows) {
+    const line = document.createElement("p");
+    line.style.margin = "5px 0";
+    const strong = document.createElement("b");
+    strong.textContent = label + ": ";
+    const span = document.createElement("span");
+    span.textContent = String(value ?? "—");
+    line.append(strong, span);
+    details.appendChild(line);
+  }
+  $("trackingMessage").textContent = "اطلاعات سفارش شما (فقط قابل مشاهده)؛ برای دیدن آخرین تغییرات، دوباره پیگیری کنید.";
+  details.classList.remove("hidden");
+}
+$("trackingForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  await loadTrackedOrder($("trackingCode").value);
+});
+const initialTrackingToken = new URLSearchParams(window.location.search).get("track");
+if (initialTrackingToken) {
+  $("tracking").classList.remove("hidden");
+  $("trackingCode").value = initialTrackingToken;
+  loadTrackedOrder(initialTrackingToken);
+}
 
 function addCell(row, value) {
   const cell = document.createElement("td");
