@@ -490,9 +490,22 @@ async function loadOrders() {
         remainingAmountCell.textContent = (depositChoice.value === "yes" ? finalTotal / 2 : finalTotal).toLocaleString("fa-IR") + " تومان";
         payment.title = "وضعیت تسویه ذخیره‌شده: " + payment.value;
         depositChoice.title = "بیعانه دریافت شده: " + (depositChoice.value === "yes" ? "بله" : "خیر");
+        const previousDelivery = String(order.delivery_date || "");
+        const deliveryChanged = Boolean(updatePayload.delivery_date) && updatePayload.delivery_date !== previousDelivery;
+        let deliveryNotice = "";
+        if (deliveryChanged) {
+          const { data: noticeResult, error: noticeError } = await supabase.functions.invoke("notify-delivery-change", {
+            body: { order_id: order.id }
+          });
+          if (noticeError || !noticeResult?.ok) {
+            deliveryNotice = " (ذخیره شد؛ اما پیام روبیکا ارسال نشد: " + (noticeResult?.error || noticeError?.message || "خطای نامشخص") + ")";
+          } else {
+            deliveryNotice = " و پیام روبیکا ارسال شد.";
+          }
+        }
         saveStatus.style.color = "#267b59";
-        saveStatus.textContent = "✓ با موفقیت ذخیره شد";
-        $("adminMessage").textContent = "تغییرات سفارش " + order.id + " با موفقیت ذخیره شد.";
+        saveStatus.textContent = "✓ با موفقیت ذخیره شد" + (deliveryChanged ? (deliveryNotice.includes("پیام روبیکا ارسال شد") ? "؛ پیام روبیکا هم ارسال شد" : "؛ " + deliveryNotice.slice(1)) : "");
+        $("adminMessage").textContent = "تغییرات سفارش " + order.id + " با موفقیت ذخیره شد." + deliveryNotice;
       } catch (error) {
         saveStatus.style.color = "#a32929";
         saveStatus.textContent = "ذخیره نشد: " + (error?.message || String(error));
