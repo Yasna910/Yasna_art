@@ -205,7 +205,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","وضعیت تسویه","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","وضعیت تسویه","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -214,8 +214,8 @@ async function loadOrders() {
   for (const order of (data || [])) {
     const tr = document.createElement("tr");
     addCell(tr, ++displayOrderNumber);
-    addCell(tr, order.customer_name);
-    addCell(tr, order.phone);
+    const customerNameCell = addCell(tr, order.customer_name);
+    const customerPhoneCell = addCell(tr, order.phone);
     const paymentCell = document.createElement("td");
     const payment = document.createElement("select");
     ["تسویه شده","بیعانه تسویه شده","تسویه نشده"].forEach(value => {
@@ -281,6 +281,41 @@ async function loadOrders() {
       photoCell.appendChild(link);
     } else photoCell.textContent = "بدون عکس";
     tr.appendChild(photoCell);
+    const clearCell = document.createElement("td");
+    const clearButton = document.createElement("button");
+    clearButton.type = "button";
+    clearButton.textContent = "پاک کردن اطلاعات";
+    clearButton.className = "secondary";
+    clearButton.style.cssText = "padding:7px 10px;font-size:12px;white-space:nowrap";
+    let clearArmed = false;
+    clearButton.addEventListener("click", async () => {
+      if (!clearArmed) {
+        clearArmed = true;
+        clearButton.textContent = "تأیید نهایی پاک‌کردن";
+        clearButton.style.background = "#ffe9e9";
+        clearButton.style.color = "#a32929";
+        $("adminMessage").textContent = "برای پاک شدن نام و شماره تماس مشتری، یک‌بار دیگر روی تأیید نهایی بزنید.";
+        return;
+      }
+      clearButton.disabled = true;
+      clearButton.textContent = "در حال پاک کردن…";
+      const { error: clearError } = await supabase.from("orders")
+        .update({ customer_name: null, phone: null })
+        .eq("id", order.id);
+      if (clearError) {
+        clearButton.disabled = false;
+        clearButton.textContent = "پاک کردن اطلاعات";
+        clearArmed = false;
+        $("adminMessage").textContent = "پاک کردن اطلاعات انجام نشد؛ دسترسی مدیر را بررسی کنید.";
+        return;
+      }
+      customerNameCell.textContent = "پاک شد";
+      customerPhoneCell.textContent = "پاک شد";
+      clearButton.textContent = "اطلاعات پاک شد";
+      $("adminMessage").textContent = "نام و شماره تماس مشتری پاک شد؛ اطلاعات خود سفارش باقی ماند.";
+    });
+    clearCell.appendChild(clearButton);
+    tr.appendChild(clearCell);
     const saveCell = document.createElement("td");
     const save = document.createElement("button"); save.type = "button"; save.textContent = "ذخیره"; save.style.padding = "8px 12px";
     save.addEventListener("click", async () => {
