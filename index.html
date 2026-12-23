@@ -245,6 +245,7 @@ async function loadOrders() {
     const customerPhoneCell = addCell(tr, order.phone);
     const paymentCell = document.createElement("td");
     const payment = document.createElement("select");
+    payment.style.cssText = "min-width:132px;width:132px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
     ["تسویه شده","بیعانه تسویه شده","تسویه نشده"].forEach(value => {
       const option = document.createElement("option"); option.value = value; option.textContent = value;
       if ((order.payment_status || "تسویه نشده") === value) option.selected = true;
@@ -253,6 +254,7 @@ async function loadOrders() {
     paymentCell.appendChild(payment); tr.appendChild(paymentCell);
     const depositCell = document.createElement("td");
     const depositChoice = document.createElement("select");
+    depositChoice.style.cssText = "min-width:112px;width:112px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
     [["no","خیر"],["yes","بله"]].forEach(([value,label]) => {
       const option = document.createElement("option"); option.value=value; option.textContent=label;
       if ((Number(order.deposit || 0) > 0 ? "yes" : "no") === value) option.selected=true;
