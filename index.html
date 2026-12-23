@@ -313,7 +313,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","وضعیت تسویه","بیعانه دریافت شده؟","تاریخ ثبت","سایز","قیمت A5 (انتخاب مدیر)","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","ارسال پیام به مشتری","وضعیت تسویه","بیعانه دریافت شده؟","تاریخ ثبت","سایز","قیمت A5 (انتخاب مدیر)","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -324,6 +324,46 @@ async function loadOrders() {
     addCell(tr, ++displayOrderNumber);
     const customerNameCell = addCell(tr, order.customer_name);
     const customerPhoneCell = addCell(tr, order.phone);
+    const smsCell = document.createElement("td");
+    const smsButton = document.createElement("button");
+    smsButton.type = "button";
+    smsButton.textContent = "ارسال جزئیات با پیامک";
+    smsButton.className = "secondary";
+    smsButton.style.cssText = "padding:8px 10px;font-size:12px;white-space:nowrap";
+    smsButton.title = "متن پیام آماده می‌شود؛ ارسال نهایی را خودتان در برنامه پیامک تأیید می‌کنید.";
+    smsButton.addEventListener("click", () => {
+      const phone = String(order.phone || "").replace(/[\\s()-]/g, "");
+      if (!/^\\+?[0-9۰-۹]{10,15}$/.test(phone)) {
+        $("adminMessage").textContent = "شماره تماس این سفارش معتبر نیست؛ ابتدا شماره مشتری را بررسی کنید.";
+        return;
+      }
+      const total = Number(order.total_price || 0);
+      const deposit = Number(order.deposit || 0);
+      const remaining = Number(order.remaining ?? Math.max(0, total - deposit));
+      const size = order.size || order.order_type || "ثبت نشده";
+      const delivery = order.delivery_date || "هنوز تعیین نشده";
+      const message = [
+        "Yasna_art - جزئیات سفارش",
+        "کد پیگیری: " + order.id,
+        "نام: " + (order.customer_name || "—"),
+        "سایز: " + size,
+        "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
+        "بیعانه: " + deposit.toLocaleString("fa-IR") + " تومان",
+        "مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
+        "وضعیت پرداخت: " + (order.payment_status || "تسویه نشده"),
+        "زمان تحویل: " + delivery,
+        "با سپاس - Yasna_art"
+      ].join("\\n");
+      const smsLink = document.createElement("a");
+      smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
+      smsLink.style.display = "none";
+      document.body.appendChild(smsLink);
+      smsLink.click();
+      smsLink.remove();
+      $("adminMessage").textContent = "متن پیام برای مشتری آماده شد؛ در برنامه پیامک، آن را بررسی و دکمه ارسال را بزنید.";
+    });
+    smsCell.appendChild(smsButton);
+    tr.appendChild(smsCell);
     const paymentCell = document.createElement("td");
     const payment = document.createElement("select");
     payment.style.cssText = "min-width:132px;width:132px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
