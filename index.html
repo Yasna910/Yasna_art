@@ -116,7 +116,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
   <p><a href="https://rubika.ir/Yasna_art405" target="_blank" rel="noopener">باز کردن صفحه روبیکا</a></p>
 </section>
 
-<section class="panel" id="admin">
+<section class="panel hidden" id="admin">
   <h2>🔐 پنل مدیریت سفارش‌ها</h2>
   <p class="small">ورود مدیر با رمز اختصاصی انجام می‌شود.</p>
   <form id="adminLogin" style="display:grid;grid-template-columns:1fr;gap:12px">
@@ -158,6 +158,12 @@ const SUPABASE_URL = "https://doxnrvpanvraqovrzell.supabase.co";
 const SUPABASE_KEY = "sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
+// Keep the entire management area out of the public page. The manager opens it using the private #admin address.
+if (window.location.hash === "#admin") $("admin").classList.remove("hidden");
+window.addEventListener("hashchange", () => {
+  if (window.location.hash === "#admin") $("admin").classList.remove("hidden");
+  else $("admin").classList.add("hidden");
+});
 const sizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500000 };
 const money = value => Number(value).toLocaleString("fa-IR") + " تومان";
 function updatePricePreview() {
