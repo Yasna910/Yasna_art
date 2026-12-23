@@ -368,7 +368,8 @@ async function loadOrders() {
         "وضعیت پرداخت مبلغ کل: " + (payment.value === "تسویه شده" ? "بله" : "خیر"),
         "زمان تحویل: " + (yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : delivery),
         "با سپاس - Yasna_art"
-      ].join("\n");
+      ].join("
+");
       const smsLink = document.createElement("a");
       smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
       smsLink.style.display = "none";
@@ -506,6 +507,7 @@ async function loadOrders() {
     const deliveryCell = document.createElement("td");
     const deliveryWrap = document.createElement("div");
     deliveryWrap.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(65px,1fr));gap:5px;min-width:300px";
+    const deliveryHeading = document.createElement("strong"); deliveryHeading.textContent = "تحویل سفارش"; deliveryHeading.style.cssText = "grid-column:1/-1;text-align:center;font-size:13px;padding:3px 0"; deliveryWrap.appendChild(deliveryHeading);
     const savedDelivery = String(order.delivery_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
     const savedParts = savedDelivery.split(/[ T]/);
     const savedDate = (savedParts[0] || "").split(/[\\/-]/);
@@ -541,8 +543,11 @@ async function loadOrders() {
     const startDateCell = document.createElement("td");
     const startDateWrap = document.createElement("div");
     startDateWrap.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(65px,1fr));gap:5px;min-width:300px";
+    const startDateHeading = document.createElement("strong"); startDateHeading.textContent = "شروع سفارش"; startDateHeading.style.cssText = "grid-column:1/-1;text-align:center;font-size:13px;padding:3px 0"; startDateWrap.appendChild(startDateHeading);
     const savedStartDate = String(order.start_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
-    const savedStartParts = savedStartDate.split(/[ T]/);\n    const startParts = (savedStartParts[0] || "").split(/[\\/-]/);\n    const savedStartTime = /^([0-2]?[0-9]):([0-5][0-9])/.test(savedStartParts[1] || "") ? savedStartParts[1].slice(0,5) : "";
+    const savedStartParts = savedStartDate.split(/[ T]/);
+    const startParts = (savedStartParts[0] || "").split(/[\\/-]/);
+    const savedStartTime = /^([0-2]?[0-9]):([0-5][0-9])/.test(savedStartParts[1] || "") ? savedStartParts[1].slice(0,5) : "";
     const startYearValue = Number(startParts[0]) || 0;
     const startMonthValue = Number(startParts[1]) || 0;
     const startDayValue = Number(startParts[2]) || 0;
@@ -558,7 +563,9 @@ async function loadOrders() {
     }
     const startYearSelect = startDateSelect("سال", Array.from({length:16}, (_,i)=>[1400+i, String(1400+i)]), startYearValue);
     const startMonthSelect = startDateSelect("ماه", Array.from({length:12}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startMonthValue);
-    const startDaySelect = startDateSelect("روز", Array.from({length:31}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startDayValue);\n    const startTimeWrap = document.createElement("label"); startTimeWrap.style.cssText = "font-size:11px;display:block"; startTimeWrap.append(document.createTextNode("ساعت"));\n    const startTimeInput = document.createElement("input"); startTimeInput.type = "time"; startTimeInput.value = savedStartTime; startTimeInput.style.cssText = "padding:7px 4px;font-size:12px;min-width:0;width:100%"; startTimeWrap.appendChild(startTimeInput); startDateWrap.appendChild(startTimeWrap);
+    const startDaySelect = startDateSelect("روز", Array.from({length:31}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startDayValue);
+    const startTimeWrap = document.createElement("label"); startTimeWrap.style.cssText = "font-size:11px;display:block"; startTimeWrap.append(document.createTextNode("ساعت"));
+    const startTimeInput = document.createElement("input"); startTimeInput.type = "time"; startTimeInput.value = savedStartTime; startTimeInput.style.cssText = "padding:7px 4px;font-size:12px;min-width:0;width:100%"; startTimeWrap.appendChild(startTimeInput); startDateWrap.appendChild(startTimeWrap);
     function refreshStartDays() {
       const month = Number(startMonthSelect.value);
       const maxDay = month >= 1 && month <= 6 ? 31 : month >= 7 && month <= 11 ? 30 : month === 12 ? 30 : 31;
