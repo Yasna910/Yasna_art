@@ -215,17 +215,45 @@ async function loadOrders() {
     addCell(tr, order.id);
     addCell(tr, order.customer_name);
     addCell(tr, order.phone);
-    addCell(tr, order.order_date || order.created_at);
+    const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
+    addCell(tr, registeredAt);
     addCell(tr, order.size || order.order_type);
     addCell(tr, order.design_details);
     addCell(tr, Number(order.total_price || 0).toLocaleString("fa-IR"));
     addCell(tr, Number(order.deposit || 0).toLocaleString("fa-IR"));
     addCell(tr, Number(order.remaining || 0).toLocaleString("fa-IR"));
     const deliveryCell = document.createElement("td");
-    const delivery = addInput(deliveryCell, "تاریخ شمسی (سال/ماه/روز)", order.delivery_date || "");
-    delivery.placeholder = "۱۴۰۵/۱۰/۰۲";
-    delivery.inputMode = "numeric";
+    const deliveryWrap = document.createElement("div");
+    deliveryWrap.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(65px,1fr));gap:5px;min-width:230px";
+    const savedDate = String(order.delivery_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).split(/[\\/-]/);
+    const savedYear = Number(savedDate[0]) || 0, savedMonth = Number(savedDate[1]) || 0, savedDay = Number(savedDate[2]) || 0;
+    function dateSelect(label, values, selected) {
+      const wrap = document.createElement("label");
+      wrap.style.cssText = "font-size:11px;display:block";
+      wrap.append(document.createTextNode(label));
+      const select = document.createElement("select");
+      select.style.cssText = "padding:7px 4px;font-size:12px;min-width:0";
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = label; select.appendChild(empty);
+      values.forEach(([value, title]) => { const option = document.createElement("option"); option.value = String(value); option.textContent = title; if (Number(value) === selected) option.selected = true; select.appendChild(option); });
+      wrap.appendChild(select); deliveryWrap.appendChild(wrap); return select;
+    }
+    const yearSelect = dateSelect("سال", Array.from({length:16}, (_,i)=>[1400+i, String(1400+i)]), savedYear);
+    const monthSelect = dateSelect("ماه", Array.from({length:12}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), savedMonth);
+    const daySelect = dateSelect("روز", Array.from({length:31}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), savedDay);
+    function refreshDays() {
+      const month = Number(monthSelect.value);
+      const maxDay = month >= 1 && month <= 6 ? 31 : month >= 7 && month <= 11 ? 30 : 30;
+      const previous = Number(daySelect.value);
+      daySelect.replaceChildren();
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = "روز"; daySelect.appendChild(empty);
+      for (let d=1; d<=maxDay; d++) { const option=document.createElement("option"); option.value=String(d); option.textContent=String(d).padStart(2,"0"); daySelect.appendChild(option); }
+      if (previous && previous <= maxDay) daySelect.value=String(previous);
+    }
+    monthSelect.addEventListener("change", refreshDays);
+    refreshDays();
+    if (savedDay) daySelect.value = String(savedDay);
     tr.appendChild(deliveryCell);
+    deliveryCell.appendChild(deliveryWrap);
     addCell(tr, order.order_status || order.status || "جدید");
     const paymentCell = document.createElement("td");
     const payment = document.createElement("select");
@@ -260,7 +288,7 @@ async function loadOrders() {
     save.addEventListener("click", async () => {
       save.disabled = true;
       const { error: updateError } = await supabase.from("orders").update({
-        delivery_date: delivery.value.trim(),
+        delivery_date: yearSelect.value && monthSelect.value && daySelect.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") : "",
         payment_status: payment.value,
         deposit_status: depositPayment.value
       }).eq("id", order.id);
