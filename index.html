@@ -313,7 +313,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","ارسال پیام به مشتری","وضعیت تسویه","بیعانه دریافت شده؟","تاریخ ثبت","سایز","قیمت A5 (انتخاب مدیر)","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه دریافت شده؟","تاریخ ثبت","سایز","قیمت A5 (انتخاب مدیر)","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -327,10 +327,10 @@ async function loadOrders() {
     const smsCell = document.createElement("td");
     const smsButton = document.createElement("button");
     smsButton.type = "button";
-    smsButton.textContent = "ارسال جزئیات با پیامک";
+    smsButton.textContent = "ارسال پیامک به مشتری";
     smsButton.className = "secondary";
     smsButton.style.cssText = "padding:8px 10px;font-size:12px;white-space:nowrap";
-    smsButton.title = "متن پیام آماده می‌شود؛ ارسال نهایی را خودتان در برنامه پیامک تأیید می‌کنید.";
+    smsButton.title = "جزئیات همین سفارش به شماره ثبت‌شده مشتری در برنامه پیامک آماده می‌شود؛ ارسال نهایی را تأیید کنید.";
     smsButton.addEventListener("click", () => {
       const phone = String(order.phone || "").replace(/[\s()-]/g, "");
       if (!/^\+?[0-9۰-۹]{10,15}$/.test(phone)) {
