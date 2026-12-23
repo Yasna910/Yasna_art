@@ -377,17 +377,28 @@ async function loadOrders() {
     const paymentCell = document.createElement("td");
     const payment = document.createElement("select");
     payment.style.cssText = "min-width:132px;width:132px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
-    [["تسویه شده","بله"],["تسویه نشده","خیر"]].forEach(([value,label]) => {
-      const option = document.createElement("option"); option.value = value; option.textContent = label;
+    ["تسویه کامل","تسویه بیعانه","تسویه نشده"].forEach(value => {
+      const option = document.createElement("option"); option.value = value; option.textContent = value;
       if ((order.payment_status || "تسویه نشده") === value) option.selected = true;
       payment.appendChild(option);
     });
-    payment.setAttribute("aria-label", "مبلغ کل سفارش واریز شده؟");
     const paymentHint = document.createElement("div");
-    paymentHint.textContent = "مبلغ کل واریز شده؟";
+    paymentHint.textContent = "وضعیت تسویه";
     paymentHint.style.cssText = "font-size:11px;font-weight:600;margin-bottom:4px;text-align:center";
     paymentCell.appendChild(paymentHint);
-    paymentCell.appendChild(payment); tr.appendChild(paymentCell);
+    paymentCell.appendChild(payment);
+    const totalPaidHint = document.createElement("div");
+    totalPaidHint.textContent = "مبلغ کل واریز شده؟";
+    totalPaidHint.style.cssText = "font-size:11px;font-weight:600;margin:9px 0 4px;text-align:center";
+    const totalPaidSelect = document.createElement("select");
+    totalPaidSelect.style.cssText = "min-width:110px;width:110px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
+    [["yes","بله"],["no","خیر"]].forEach(([value,label]) => {
+      const option = document.createElement("option"); option.value = value; option.textContent = label;
+      totalPaidSelect.appendChild(option);
+    });
+    totalPaidSelect.value = String(order.total_paid_status || "خیر") === "بله" ? "yes" : "no";
+    paymentCell.append(totalPaidHint, totalPaidSelect);
+    tr.appendChild(paymentCell);
     const depositCell = document.createElement("td");
     const depositPaidSelect = document.createElement("select");
     depositPaidSelect.style.cssText = "display:block;min-width:110px;width:110px;padding:9px 7px;font-size:13px;margin:4px auto 8px;text-align:center";
@@ -675,7 +686,7 @@ async function loadOrders() {
         const finalRemaining = finalTotal - finalDeposit;
         const updatePayload = {
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
-          payment_status: payment.value,
+          payment_status: payment.value,\n          total_paid_status: totalPaidSelect.value === "yes" ? "بله" : "خیر",
           total_price: finalTotal,
           deposit: finalDeposit,
           remaining: finalRemaining,
@@ -688,7 +699,7 @@ async function loadOrders() {
         order.total_price = finalTotal;
         order.deposit = finalDeposit;
         order.remaining = finalRemaining;
-        order.payment_status = payment.value;
+        order.payment_status = payment.value;\n        order.total_paid_status = totalPaidSelect.value === "yes" ? "بله" : "خیر";
         order.delivery_date = updatePayload.delivery_date;
         depositAmountCell.textContent = finalDeposit.toLocaleString("fa-IR") + " تومان";
         remainingAmountCell.textContent = finalRemaining.toLocaleString("fa-IR") + " تومان";
