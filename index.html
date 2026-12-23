@@ -325,6 +325,7 @@ async function loadOrders() {
     const photoCell = document.createElement("td");
     if (order.photo_path) {
       const link = document.createElement("a"); link.href = "#"; link.textContent = "نمایش عکس";
+      link.style.cssText = "display:inline-block;margin:3px 6px;padding:6px 9px;border-radius:8px;background:#e8f6ff;color:#176b9b;text-decoration:none;white-space:nowrap";
       link.addEventListener("click", async e => {
         e.preventDefault();
         const photoWindow = window.open("about:blank", "_blank");
@@ -343,7 +344,34 @@ async function loadOrders() {
         }
         photoWindow.location.replace(signed.signedUrl);
       });
+      const downloadLink = document.createElement("a");
+      downloadLink.href = "#";
+      downloadLink.textContent = "⬇ دانلود عکس";
+      downloadLink.setAttribute("aria-label", "دانلود عکس مرجع سفارش");
+      downloadLink.style.cssText = "display:inline-block;margin:3px 6px;padding:6px 9px;border-radius:8px;background:#e8f6ff;color:#176b9b;text-decoration:none;white-space:nowrap";
+      downloadLink.addEventListener("click", async e => {
+        e.preventDefault();
+        downloadLink.textContent = "در حال آماده‌سازی…";
+        downloadLink.style.pointerEvents = "none";
+        const { data: signed, error: signError } = await supabase.storage.from("order-photos").createSignedUrl(order.photo_path, 300, { download: true });
+        if (signError || !signed?.signedUrl) {
+          $("adminMessage").textContent = "ساخت لینک دانلود عکس ممکن نشد.";
+          downloadLink.textContent = "⬇ دانلود عکس";
+          downloadLink.style.pointerEvents = "";
+          return;
+        }
+        const temp = document.createElement("a");
+        temp.href = signed.signedUrl;
+        temp.download = "";
+        document.body.appendChild(temp);
+        temp.click();
+        temp.remove();
+        downloadLink.textContent = "⬇ دانلود عکس";
+        downloadLink.style.pointerEvents = "";
+        $("adminMessage").textContent = "درخواست دانلود عکس مرجع ارسال شد.";
+      });
       photoCell.appendChild(link);
+      photoCell.appendChild(downloadLink);
     } else photoCell.textContent = "بدون عکس";
     tr.appendChild(photoCell);
     const clearCell = document.createElement("td");
