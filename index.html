@@ -224,9 +224,12 @@ async function loadOrders() {
     addCell(tr, Number(order.remaining || 0).toLocaleString("fa-IR"));
     const deliveryCell = document.createElement("td");
     const deliveryWrap = document.createElement("div");
-    deliveryWrap.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(65px,1fr));gap:5px;min-width:230px";
-    const savedDate = String(order.delivery_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).split(/[\\/-]/);
+    deliveryWrap.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(65px,1fr));gap:5px;min-width:300px";
+    const savedDelivery = String(order.delivery_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    const savedParts = savedDelivery.split(/[ T]/);
+    const savedDate = (savedParts[0] || "").split(/[\\/-]/);
     const savedYear = Number(savedDate[0]) || 0, savedMonth = Number(savedDate[1]) || 0, savedDay = Number(savedDate[2]) || 0;
+    const savedTime = /^([0-2]?[0-9]):([0-5][0-9])/.test(savedParts[1] || "") ? savedParts[1].slice(0,5) : "";
     function dateSelect(label, values, selected) {
       const wrap = document.createElement("label");
       wrap.style.cssText = "font-size:11px;display:block";
@@ -240,6 +243,8 @@ async function loadOrders() {
     const yearSelect = dateSelect("سال", Array.from({length:16}, (_,i)=>[1400+i, String(1400+i)]), savedYear);
     const monthSelect = dateSelect("ماه", Array.from({length:12}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), savedMonth);
     const daySelect = dateSelect("روز", Array.from({length:31}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), savedDay);
+    const timeWrap = document.createElement("label"); timeWrap.style.cssText = "font-size:11px;display:block"; timeWrap.append(document.createTextNode("ساعت"));
+    const timeInput = document.createElement("input"); timeInput.type = "time"; timeInput.value = savedTime; timeInput.style.cssText = "padding:7px 4px;font-size:12px;min-width:0;width:100%"; timeWrap.appendChild(timeInput); deliveryWrap.appendChild(timeWrap);
     function refreshDays() {
       const month = Number(monthSelect.value);
       const maxDay = month >= 1 && month <= 6 ? 31 : month >= 7 && month <= 11 ? 30 : 30;
@@ -286,9 +291,10 @@ async function loadOrders() {
     const saveCell = document.createElement("td");
     const save = document.createElement("button"); save.type = "button"; save.textContent = "ذخیره"; save.style.padding = "8px 12px";
     save.addEventListener("click", async () => {
+      if (yearSelect.value && monthSelect.value && daySelect.value && !timeInput.value) { $("adminMessage").textContent = "لطفاً ساعت تحویل را هم انتخاب کنید."; return; }
       save.disabled = true;
       const { error: updateError } = await supabase.from("orders").update({
-        delivery_date: yearSelect.value && monthSelect.value && daySelect.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") : "",
+        delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
         payment_status: payment.value,
         deposit_status: depositPayment.value
       }).eq("id", order.id);
@@ -314,7 +320,7 @@ $("adminLogin").addEventListener("submit", async e => {
   $("adminDashboard").classList.remove("hidden");
   await loadOrders();
 });
-$("refreshOrders").addEventListener("click", loadOrders);
+$("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
 $("adminLogout").addEventListener("click", async () => {
   await supabase.auth.signOut();
   $("adminDashboard").classList.add("hidden");
