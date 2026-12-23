@@ -399,8 +399,11 @@ async function loadOrders() {
       warning.textContent = "هشدار: کل سفارش و عکس مرجع آن برای همیشه حذف می‌شود.";
       warning.style.cssText = "font-size:11px;color:#a32929;white-space:normal";
       const pinInput = document.createElement("input");
-      pinInput.type = "password";
+      pinInput.type = "text";
       pinInput.inputMode = "text";
+      pinInput.autocapitalize = "off";
+      pinInput.spellcheck = false;
+      pinInput.style.webkitTextSecurity = "disc";
       pinInput.maxLength = 64;
       pinInput.placeholder = "رمز حذف را وارد کنید";
       pinInput.autocomplete = "off";
@@ -447,7 +450,7 @@ async function loadOrders() {
       panel.append(warning, pinInput, confirmDelete, cancelDelete);
       clearCell.appendChild(panel);
       pinInput.focus();
-      $("adminMessage").textContent = "رمز پنج‌رقمی را در کادر همان سفارش وارد و «حذف قطعی سفارش» را بزن.";
+      $("adminMessage").textContent = "رمز حذف (حروف انگلیسی) را در کادر همان سفارش وارد و «حذف قطعی سفارش» را بزن.";
     });
     clearCell.appendChild(clearButton);
     tr.appendChild(clearCell);
