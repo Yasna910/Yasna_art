@@ -124,8 +124,9 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   <p class="small">ورود مدیر با رمز اختصاصی انجام می‌شود.</p>
   <form id="adminLogin" style="display:grid;grid-template-columns:1fr;gap:12px">
     <div class="field"><label for="adminPassword">رمز عبور مدیر</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
-    <div class="field"><button type="submit">ورود به پنل</button><div id="adminMessage" class="small" role="status"></div></div>
+    <div class="field"><button type="submit">ورود به پنل</button></div>
   </form>
+  <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
     <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <div id="ordersList" class="table-wrap" style="margin-top:14px"></div>
@@ -399,9 +400,9 @@ async function loadOrders() {
       warning.style.cssText = "font-size:11px;color:#a32929;white-space:normal";
       const pinInput = document.createElement("input");
       pinInput.type = "password";
-      pinInput.inputMode = "numeric";
-      pinInput.maxLength = 5;
-      pinInput.placeholder = "رمز پنج‌رقمی";
+      pinInput.inputMode = "text";
+      pinInput.maxLength = 64;
+      pinInput.placeholder = "رمز حذف را وارد کنید";
       pinInput.autocomplete = "off";
       pinInput.style.cssText = "width:100%;min-width:0;padding:9px;font-size:14px;box-sizing:border-box";
       const confirmDelete = document.createElement("button");
@@ -420,8 +421,8 @@ async function loadOrders() {
       });
       confirmDelete.addEventListener("click", async () => {
         const pin = pinInput.value.trim();
-        if (!/^\\d{5}$/.test(pin)) {
-          $("adminMessage").textContent = "رمز باید دقیقاً پنج رقم باشد؛ چیزی حذف نشد.";
+        if (!pin || pin.length > 64) {
+          $("adminMessage").textContent = "لطفاً رمز حذف را وارد کنید؛ چیزی حذف نشد.";
           pinInput.focus();
           return;
         }
