@@ -334,7 +334,7 @@ function addInput(container, labelText, value, type = "text") {
 }
 async function loadOrders() {
   $("adminMessage").textContent = "در حال دریافت سفارش‌ها…";
-  const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+  const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: true }).order("id", { ascending: true });
   if (error) { $("adminMessage").textContent = "خطا در دریافت سفارش‌ها."; return; }
   const table = document.createElement("table");
   const thead = document.createElement("thead");
