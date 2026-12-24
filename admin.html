@@ -525,7 +525,8 @@ async function loadOrders() {
     priceCell.appendChild(totalCell);
     const depositAmountCell = document.createElement("td");
     depositAmountCell.append(depositInput, depositInputHint, depositPreview);
-    const remainingAmountCell = addCell(tr, Number(order.remaining || (initialTotal - Number(order.deposit || 0)) || 0).toLocaleString("fa-IR") + " تومان");
+    const remainingAmountCell = document.createElement("td");
+    remainingAmountCell.textContent = Number(order.remaining || (initialTotal - Number(order.deposit || 0)) || 0).toLocaleString("fa-IR") + " تومان";
     function refreshDepositPreview() {
       const previewTotal = Number(totalInput.value || 0);
       const previewDeposit = Number(depositInput.value || 0);
@@ -540,6 +541,7 @@ async function loadOrders() {
     addCell(tr, order.design_details || "—");
     tr.appendChild(priceCell);
     tr.appendChild(depositAmountCell);
+    tr.appendChild(remainingAmountCell);
     refreshDepositPreview();
     const depositDateCell = document.createElement("td");
     const depositDateWrap = document.createElement("div");
