@@ -494,6 +494,8 @@ async function loadOrders() {
       const previewDeposit = Number.isFinite(typedDeposit) ? typedDeposit : 0;
       const previewRemaining = previewTotal - previewDeposit;
       depositPreview.textContent = "بیعانه: " + previewDeposit.toLocaleString("fa-IR") + " | مانده: " + previewRemaining.toLocaleString("fa-IR");
+      totalCell.textContent = previewTotal.toLocaleString("fa-IR") + " تومان";
+      remainingAmountCell.textContent = previewRemaining.toLocaleString("fa-IR") + " تومان";
     }
     depositInput.addEventListener("input", refreshDepositPreview);
     totalInput.addEventListener("input", refreshDepositPreview);
