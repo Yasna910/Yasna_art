@@ -359,7 +359,7 @@ async function loadOrders() {
     smsButton.title = "جزئیات همین سفارش به شماره ثبت‌شده مشتری در برنامه پیامک آماده می‌شود؛ ارسال نهایی را تأیید کنید.";
     smsButton.addEventListener("click", async () => {
       smsButton.disabled = true;
-      const { data: latestOrder, error: latestOrderError } = await supabase.from("orders").select("*").eq("id", smsOrder.id).maybeSingle();
+      const { data: latestOrder, error: latestOrderError } = await supabase.from("orders").select("*").eq("id", order.id).maybeSingle();
       smsButton.disabled = false;
       if (latestOrderError || !latestOrder) {
         $("adminMessage").textContent = "اطلاعات به‌روز سفارش دریافت نشد؛ ابتدا اتصال و ذخیره سفارش را بررسی کنید.";
