@@ -362,21 +362,29 @@ async function loadOrders() {
         $("adminMessage").textContent = "شماره تماس این سفارش معتبر نیست؛ ابتدا شماره مشتری را بررسی کنید.";
         return;
       }
-      const total = Number(totalInput.value || order.total_price || 0);
-      const deposit = Number(depositInput.value || order.deposit || 0);
-      const remaining = Math.max(0, total - deposit);
+      const total = Number(order.total_price || 0);
+      const deposit = Number(order.deposit || 0);
+      const remaining = Number(order.remaining ?? (total - deposit));
       const size = order.size || order.order_type || "ثبت نشده";
       const delivery = order.delivery_date || "هنوز تعیین نشده";
       const message = [
         "Yasna_art - جزئیات سفارش",
         "شماره سفارش: " + order.id,
-        "نام: " + (order.customer_name || "—"),
+        "نام مشتری: " + (order.customer_name || "—"),
+        "شماره تماس: " + (order.phone || "—"),
         "سایز: " + size,
+        "توضیحات سفارش: " + (order.design_details || "ندارد"),
         "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
-        "بیعانه: " + deposit.toLocaleString("fa-IR") + " تومان",
-        "مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
-        "وضعیت پرداخت مبلغ کل: " + (payment.value === "تسویه شده" ? "بله" : "خیر"),
-        "زمان تحویل: " + (yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : delivery),
+        "بیعانه (۵۰٪): " + deposit.toLocaleString("fa-IR") + " تومان",
+        "باقی‌مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
+        "وضعیت بیعانه: " + (order.deposit_status || "ثبت نشده"),
+        "وضعیت پرداخت: " + (order.payment_status || "تسویه نشده"),
+        "تاریخ شروع: " + (order.start_date || "ثبت نشده"),
+        "زمان تحویل: " + delivery,
+        "اطلاعات واریز بیعانه و باقی‌مانده:",
+        "شماره کارت: ۶۱۰۴۳۳۸۹۲۹۱۹۷۶۷۷",
+        "به نام: یسنا عباسی",
+        "لطفاً پس از واریز، رسید پرداخت را برای مدیر ارسال کنید.",
         "با سپاس - Yasna_art"
       ].join("\\n");
       const smsLink = document.createElement("a");
