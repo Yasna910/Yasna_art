@@ -896,20 +896,20 @@ async function loadOrders() {
         depositInput.title = "مبلغ بیعانه ثبت‌شده توسط مدیر: " + finalDeposit.toLocaleString("fa-IR") + " تومان";
         const startChanged = updatePayload.start_date !== previousStartDate;
         const deliveryChanged = updatePayload.delivery_date !== previousDeliveryDate;
+        const { data: noticeResult, error: noticeError } = await supabase.functions.invoke("notify-delivery-change", {
+          body: { order_id: order.id, send_sms: startChanged || deliveryChanged }
+        });
         let deliveryNotice = "";
-        if (startChanged || deliveryChanged) {
-          const { data: noticeResult, error: noticeError } = await supabase.functions.invoke("notify-delivery-change", {
-            body: { order_id: order.id }
-          });
-          if (noticeError || !noticeResult?.ok) {
-            deliveryNotice = " (ذخیره شد؛ اما پیام روبیکا ارسال نشد: " + (noticeResult?.error || noticeError?.message || "خطای نامشخص") + ")";
-          } else {
-            deliveryNotice = " و پیام روبیکا ارسال شد.";
-          }
+        if (noticeError || !noticeResult?.ok || !noticeResult?.rubika_sent) {
+          deliveryNotice = "؛ ذخیره انجام شد اما ارسال گزارش کامل به روبیکا ناموفق بود: " + (noticeResult?.error || noticeError?.message || "خطای نامشخص");
+        } else {
+          deliveryNotice = "؛ گزارش کامل سفارش به روبیکا ارسال شد.";
+          if (noticeResult.sms_sent) deliveryNotice += " پیامک زمان‌بندی هم ارسال شد.";
+          else if (startChanged || deliveryChanged) deliveryNotice += " (پیامک زمان‌بندی ارسال نشد.)";
         }
-        saveStatus.style.color = "#267b59";
-        saveStatus.textContent = "✓ با موفقیت ذخیره شد" + ((startChanged || deliveryChanged) ? (deliveryNotice.includes("پیام روبیکا ارسال شد") ? "؛ پیام روبیکا هم ارسال شد" : "؛ " + deliveryNotice.slice(1)) : "");
-        $("adminMessage").textContent = "تغییرات سفارش " + order.id + " با موفقیت ذخیره شد." + deliveryNotice;
+        saveStatus.style.color = (noticeError || !noticeResult?.ok || !noticeResult?.rubika_sent) ? "#a32929" : "#267b59";
+        saveStatus.textContent = "✓ اطلاعات سایت ذخیره شد" + deliveryNotice;
+        $("adminMessage").textContent = "تغییرات سفارش " + order.id + " ذخیره شد" + deliveryNotice;
       } catch (error) {
         saveStatus.style.color = "#a32929";
         saveStatus.textContent = "ذخیره نشد: " + (error?.message || String(error));
