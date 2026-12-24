@@ -286,6 +286,7 @@ async function loadTrackedOrder(token) {
     ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
     ["تاریخ ثبت", order.order_date || "—"],
     ["تاریخ شروع سفارش", order.start_date || "—"],
+    ["تاریخ واریز بیعانه", order.deposit_paid_date || "ثبت نشده"],
     ["تاریخ و ساعت تحویل", order.delivery_date || "هنوز توسط مدیر تعیین نشده"],
     ["وضعیت سفارش", order.order_status || "در حال بررسی"]
   ];
@@ -338,7 +339,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ واریز بیعانه","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -379,27 +380,26 @@ async function loadOrders() {
         "سایز طراحی: " + size,
         "توضیحات سفارش: " + (order.design_details || "ندارد"),
         "",
-        "💰 مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
-        "🔸 بیعانه (۵۰٪ مبلغ کل): " + requiredDeposit.toLocaleString("fa-IR") + " تومان",
-        "🔸 باقی‌مانده (۵۰٪): " + remaining.toLocaleString("fa-IR") + " تومان",
+        "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
+        "بیعانه لازم (۵۰٪ مبلغ کل): " + requiredDeposit.toLocaleString("fa-IR") + " تومان",
+        "باقی‌مانده (۵۰٪): " + remaining.toLocaleString("fa-IR") + " تومان",
         "",
-        "📅 تاریخ شروع طراحی: " + start,
-        "📦 تاریخ و ساعت تحویل: " + delivery,
+        "تاریخ شروع طراحی: " + start,
+        "تاریخ و ساعت تحویل: " + delivery,
+        "تاریخ واریز بیعانه: " + (order.deposit_paid_date || "هنوز ثبت نشده"),
         "",
-        "❗ توجه مهم درباره پرداخت:",
-        "برای شروع طراحی، پرداخت بیعانه الزامی است.",
-        "بیعانه دقیقاً نصف مبلغ کل سفارش (۵۰٪) است و باید پیش از شروع طراحی واریز شود.",
-        "۵۰٪ باقی‌مانده پس از اتمام طراحی دریافت می‌شود.",
+        "توجه: پرداخت بیعانه، یعنی دقیقاً نصف مبلغ کل سفارش، پیش از شروع طراحی الزامی است.",
+        "۵۰٪ باقی‌مانده پس از اتمام طراحی پرداخت می‌شود.",
         "",
-        "💳 اطلاعات واریز:",
+        "اطلاعات واریز:",
         "شماره کارت: ۶۱۰۴۳۳۸۹۲۹۱۹۷۶۷۷",
         "به نام: یسنا عباسی",
-        "لطفاً پس از واریز، رسید پرداخت را برای مدیر ارسال کنید.",
+        "پس از واریز، لطفاً رسید را برای مدیر ارسال کنید.",
         "",
-        "وضعیت ثبت‌شده بیعانه: " + (order.deposit_status || "در انتظار پرداخت"),
+        "وضعیت بیعانه: " + (order.deposit_status || "در انتظار پرداخت"),
         "وضعیت پرداخت: " + (order.payment_status || "تسویه نشده"),
-        "━━━━━━━━━━━━━━━━━━",
-        "با سپاس از انتخاب Yasna_art 🌷"
+        "",
+        "با سپاس | Yasna_art"
       ].join("\n");
       const smsLink = document.createElement("a");
       smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
@@ -536,6 +536,52 @@ async function loadOrders() {
     const totalCell = addCell(tr, Number(order.total_price || 0).toLocaleString("fa-IR"));
     const depositAmountCell = addCell(tr, Number(order.deposit || 0).toLocaleString("fa-IR"));
     const remainingAmountCell = addCell(tr, Number(order.remaining || 0).toLocaleString("fa-IR"));
+    const depositDateCell = document.createElement("td");
+    const depositDateWrap = document.createElement("div");
+    depositDateWrap.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(65px,1fr));gap:5px;min-width:230px";
+    const depositDateHeading = document.createElement("strong");
+    depositDateHeading.textContent = "تاریخ واریز بیعانه";
+    depositDateHeading.style.cssText = "grid-column:1/-1;text-align:center;font-size:13px;padding:3px 0";
+    depositDateWrap.appendChild(depositDateHeading);
+    const savedDepositDate = String(order.deposit_paid_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    const depositDateParts = savedDepositDate.split(/[ T]/)[0].split(/[\\/-]/);
+    const savedDepositYear = Number(depositDateParts[0]) || 0;
+    const savedDepositMonth = Number(depositDateParts[1]) || 0;
+    const savedDepositDay = Number(depositDateParts[2]) || 0;
+    function depositDateSelect(label, values, selected) {
+      const wrap = document.createElement("label");
+      wrap.style.cssText = "font-size:11px;display:block";
+      wrap.append(document.createTextNode(label));
+      const select = document.createElement("select");
+      select.style.cssText = "padding:7px 4px;font-size:12px;min-width:0";
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = label; select.appendChild(empty);
+      values.forEach(([value,title]) => {
+        const option = document.createElement("option");
+        option.value = String(value); option.textContent = title;
+        if (Number(value) === selected) option.selected = true;
+        select.appendChild(option);
+      });
+      wrap.appendChild(select); depositDateWrap.appendChild(wrap); return select;
+    }
+    const depositYearSelect = depositDateSelect("سال", Array.from({length:16},(_,i)=>[1400+i,String(1400+i)]), savedDepositYear);
+    const depositMonthSelect = depositDateSelect("ماه", Array.from({length:12},(_,i)=>[i+1,String(i+1).padStart(2,"0")]), savedDepositMonth);
+    const depositDaySelect = depositDateSelect("روز", Array.from({length:31},(_,i)=>[i+1,String(i+1).padStart(2,"0")]), savedDepositDay);
+    function refreshDepositDateDays() {
+      const month = Number(depositMonthSelect.value);
+      const maxDay = month >= 1 && month <= 6 ? 31 : month >= 7 && month <= 12 ? 30 : 31;
+      const previous = Number(depositDaySelect.value);
+      depositDaySelect.replaceChildren();
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = "روز"; depositDaySelect.appendChild(empty);
+      for (let d=1; d<=maxDay; d++) {
+        const option = document.createElement("option"); option.value=String(d); option.textContent=String(d).padStart(2,"0"); depositDaySelect.appendChild(option);
+      }
+      if (previous && previous <= maxDay) depositDaySelect.value=String(previous);
+    }
+    depositMonthSelect.addEventListener("change", refreshDepositDateDays);
+    refreshDepositDateDays();
+    if (savedDepositDay) depositDaySelect.value = String(savedDepositDay);
+    depositDateCell.appendChild(depositDateWrap);
+    tr.appendChild(depositDateCell);
     const deliveryCell = document.createElement("td");
     const deliveryWrap = document.createElement("div");
     deliveryWrap.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(65px,1fr));gap:5px;min-width:300px";
@@ -772,6 +818,7 @@ async function loadOrders() {
         const finalRemaining = finalTotal - finalDeposit;
         const updatePayload = {
           start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value && startTimeInput.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") + " " + startTimeInput.value : "",
+          deposit_paid_date: depositYearSelect.value && depositMonthSelect.value && depositDaySelect.value ? depositYearSelect.value + "/" + String(depositMonthSelect.value).padStart(2,"0") + "/" + String(depositDaySelect.value).padStart(2,"0") : "",
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
           payment_status: payment.value,
           total_paid_status: totalPaidSelect.value === "yes" ? "بله" : "خیر",
@@ -790,6 +837,7 @@ async function loadOrders() {
         order.payment_status = payment.value;
         order.total_paid_status = totalPaidSelect.value === "yes" ? "بله" : "خیر";
         order.start_date = updatePayload.start_date;
+        order.deposit_paid_date = updatePayload.deposit_paid_date;
         order.delivery_date = updatePayload.delivery_date;
         depositAmountCell.textContent = finalDeposit.toLocaleString("fa-IR") + " تومان";
         remainingAmountCell.textContent = finalRemaining.toLocaleString("fa-IR") + " تومان";
