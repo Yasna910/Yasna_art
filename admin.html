@@ -400,7 +400,7 @@ async function loadOrders() {
         "وضعیت پرداخت: " + (order.payment_status || "تسویه نشده"),
         "━━━━━━━━━━━━━━━━━━",
         "با سپاس از انتخاب Yasna_art 🌷"
-      ].join("\\n");
+      ].join("\n");
       const smsLink = document.createElement("a");
       smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
       smsLink.style.display = "none";
