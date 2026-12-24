@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.svg">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#62c5f5">
+<title>پنل مدیریت | Yasna_art</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{--blue:#367fa2;--ink:#263f4c;--sky:#dff4ff;--pale:#eff9fd;--line:#d5eaf3;--white:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ink);background:linear-gradient(180deg,#bce7fb 0,#eaf8ff 390px,#f5fbfe 100%);min-height:100vh}
+header{padding:42px 16px 34px;text-align:center;color:var(--blue)}
+h1{font-size:clamp(36px,8vw,54px);margin:0 0 12px;font-weight:800;letter-spacing:.2px}
+.tagline{font-size:clamp(17px,4vw,24px);margin:0 0 28px}
+nav{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+nav a{background:#fff;color:#4e8ba6;text-decoration:none;border-radius:40px;padding:13px 23px;box-shadow:0 3px 14px #8db9cb22}
+main{width:min(900px,calc(100% - 28px));margin:8px auto 50px}
+.panel{background:#ffffffdc;border:1px solid var(--line);border-radius:30px;padding:26px;margin:24px 0;box-shadow:0 8px 25px #6e9db010}
+h2{color:var(--blue);font-size:clamp(21px,4vw,29px);margin:0 0 22px}
+.intro{text-align:center;padding:38px 24px}.intro p{font-size:19px;line-height:2;margin:0}
+.prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.price{background:#eff9fd;border:1px solid #d9edf5;border-radius:24px;text-align:center;padding:22px 10px}
+.price b{display:block;color:var(--blue);font-size:29px;margin-bottom:8px}.price span{font-size:20px}
+.note{font-size:14px;color:#607987;line-height:2;margin:16px 4px 0}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}
+label{font-weight:600;color:#477e98}
+input,select,textarea{width:100%;border:1px solid #cfe5ef;background:#f7fcff;border-radius:15px;padding:13px 14px;font:inherit;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:#6eabc5;box-shadow:0 0 0 3px #9bd3eb33}
+input[type=file]{padding:10px}
+button{border:0;border-radius:30px;padding:13px 24px;background:var(--blue);color:#fff;font:600 16px Vazirmatn,Tahoma;cursor:pointer}
+button.secondary{background:#e8f5fb;color:var(--blue);border:1px solid var(--line)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.small{font-size:13px;color:#6c818c;line-height:1.9}
+.admin-login{display:flex;gap:10px;flex-wrap:wrap}
+.admin-login input{flex:1;min-width:180px}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
+th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{color:var(--blue);background:#eff9fd}
+.table-wrap{overflow:auto;border-radius:15px;border:1px solid var(--line)}
+.status{border-radius:20px;padding:4px 10px;background:#eaf6fc;color:#367fa2;white-space:nowrap}
+footer{text-align:center;color:#64889a;padding:12px 20px 35px}
+#message{margin-top:12px;color:#267b59;font-weight:600}
+@media(max-width:600px){header{padding-top:32px}.panel{padding:21px 17px;border-radius:25px}.prices{gap:10px}.price{padding:18px 6px}.price b{font-size:25px}.price span{font-size:17px}form{grid-template-columns:1fr}.field.full{grid-column:auto}.intro p{font-size:17px}}
+body.manager-only header,body.manager-only footer{display:none}body.manager-only main{max-width:1100px;margin:24px auto}body.manager-only main>section:not(#admin){display:none!important}body.manager-only #admin{display:block!important;max-width:none;margin:0}
+html.manager-only body>header,html.manager-only body>footer{display:none!important}html.manager-only body>main>section:not(#admin){display:none!important}html.manager-only body>main #admin{display:block!important;visibility:visible!important;max-width:none;margin:0}
+</style>
+<script>if(new URLSearchParams(location.search).get("manager")==="1"){document.documentElement.classList.add("manager-only");}</script>
+</head>
+<body>
+<header>
+  <h1>Yasna_art</h1>
+  <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
+  <nav>
+    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="?manager=1" id="managerEntryLink">ورود مدیر</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
+  </nav>
+</header>
+<main>
+<section class="panel intro">
+  <h2>🦋 دنیای طراحی سیاه‌قلم خوش آمدید</h2>
+  <p>سفارش طراحی چهره و پرتره با توجه به عکس مرجع شما پذیرفته می‌شود.</p>
+</section>
+
+<section class="panel" id="prices">
+  <h2>📏 لیست قیمت بر اساس سایز</h2>
+  <div class="prices">
+    <div class="price"><b>A1</b><span>۲٬۵۰۰٬۰۰۰ تومان</span></div>
+    <div class="price"><b>A2</b><span>۲٬۰۰۰٬۰۰۰ تومان</span></div>
+    <div class="price"><b>A3</b><span>۱٬۵۰۰٬۰۰۰ تومان</span></div>
+    <div class="price"><b>A4</b><span>۱٬۰۰۰٬۰۰۰ تومان</span></div>
+    <div class="price" id="a5PublicPrice"><b>A5</b><span>۵۰۰ تا ۸۰۰ هزار تومان</span></div>
+  </div>
+  <p class="note">📌 قیمت نهایی با توجه به مدل طرح، اندازه و میزان جزئیات ممکن است متفاوت باشد.</p>
+</section>
+
+<section class="panel" id="portfolio">
+  <h2>🦋 نمونه‌کارهای Yasna_art</h2>
+  <p>برای دیدن طراحی‌ها و نمونه‌کارهای بیشتر، به کانال رسمی ما سر بزنید:</p>
+  <div class="price" style="max-width:420px;margin:16px auto">
+    <b style="font-size:25px">Yasna_art</b>
+    <span>کانال رسمی نمونه‌کارها و اطلاع‌رسانی</span>
+  </div>
+  <p><a href="https://rubika.ir/yart678" target="_blank" rel="noopener">مشاهده کانال رسمی Yasna_art در روبیکا (@yart678)</a></p>
+</section>
+
+<section class="panel" id="order">
+  <h2>💌 ثبت درخواست سفارش</h2>
+  <p class="small">اطلاعات زیر را وارد کنید. عکس مرجع نیز می‌توانید در همین فرم انتخاب کنید.</p>
+  <form id="orderForm">
+    <div class="field"><label for="customer">نام و نام خانوادگی</label><input id="customer" required maxlength="80" placeholder="نام مشتری"></div>
+    <div class="field"><label for="phone">شماره تماس</label><input id="phone" required inputmode="tel" maxlength="20" placeholder="شماره تماس"></div>
+    <div class="field"><label for="size">سایز طراحی</label><select id="size" required><option value="">انتخاب سایز</option><option>A1</option><option>A2</option><option>A3</option><option>A4</option><option>A5</option></select></div>
+    <div class="field full" id="pricePreview" style="background:#eff9fd;border:1px solid #d5eaf3;border-radius:15px;padding:13px;line-height:2">
+      <b>محاسبه خودکار هزینه</b>
+      <div id="totalPreview">مبلغ کل: —</div>
+      <div id="depositPreview">بیعانه ۵۰٪: —</div>
+      <div id="remainingPreview">مانده ۵۰٪: —</div>
+      <span class="small" id="a5PriceHint" style="display:none">برای سایز A5، قیمت نهایی بین ۵۰۰ تا ۸۰۰ هزار تومان توسط مدیر در پنل تعیین می‌شود.</span>
+    </div>
+    <div class="field"><label for="detail">توضیحات سفارش</label><input id="detail" maxlength="300" placeholder="توضیحات یا جزئیات دلخواه"></div>
+    
+    <div class="field hidden" aria-hidden="true"><label for="website">وب‌سایت</label><input id="website" tabindex="-1" autocomplete="off"></div>
+    <div class="field full"><label for="photo">عکس مرجع طراحی</label><input id="photo" type="file" accept="image/*"><span class="small">عکس واضح و باکیفیت انتخاب کنید. عکس در فضای خصوصی سایت ذخیره می‌شود و فقط مدیرِ واردشده به پنل به آن دسترسی دارد.</span></div>
+    <div class="field full" style="background:#f0f8ff;border:1px solid #b9dff5;border-radius:14px;padding:14px">
+      <b>تأیید نهایی سفارش</b>
+      <p class="small">لطفاً پیش از ثبت درخواست، از انتخاب طرح، سایز و هزینه توافق‌شده مطمئن شوید.</p>
+      <label style="display:flex;align-items:flex-start;gap:9px;line-height:1.9;font-weight:600">
+        <input id="commitment" type="checkbox" required style="width:auto;margin-top:7px;flex:0 0 auto">
+        از ثبت این سفارش اطمینان دارم. می‌دانم پس از تأیید نهایی سفارش و شروع طراحی، لغو به‌دلیل پشیمانی امکان‌پذیر نیست و شرایط پرداخت توافق‌شده را می‌پذیرم.
+      </label>
+    </div>
+    <div class="field full"><button type="submit">تأیید قوانین و ثبت درخواست</button><div id="message" role="status"></div></div>
+  </form>
+  <p class="small">برای هماهنگی مستقیم در روبیکا: <b dir="ltr">@Yasna_art405</b></p>
+  <p><a href="https://rubika.ir/Yasna_art405" target="_blank" rel="noopener">باز کردن صفحه روبیکا</a></p>
+</section>
+
+<section class="panel" id="tracking">
+  <h2>🔎 پیگیری سفارش من</h2>
+  <p class="small">کد پیگیری اختصاصی را وارد کنید تا فقط اطلاعات همان سفارش نمایش داده شود. این صفحه فقط برای مشاهده است و امکان ویرایش یا حذف ندارد.</p>
+  <form id="trackingForm" style="display:grid;grid-template-columns:1fr;gap:12px">
+    <div class="field"><label for="trackingCode">کد پیگیری اختصاصی</label><input id="trackingCode" inputmode="text" autocomplete="off" maxlength="64" placeholder="کد پیگیری ۶۴ کاراکتری" required></div>
+    <div class="field"><button type="submit">نمایش وضعیت سفارش</button></div>
+  </form>
+  <div id="trackingMessage" class="small" role="status" aria-live="polite"></div>
+  <div id="trackingDetails" class="hidden" style="margin-top:14px;background:#eff9fd;border:1px solid #d5eaf3;border-radius:16px;padding:16px;line-height:2"></div>
+</section>
+
+<section class="panel hidden" id="admin">
+  <h2>🔐 پنل مدیریت سفارش‌ها</h2>
+  <p class="small">ورود مدیر با رمز اختصاصی انجام می‌شود.</p>
+  <form id="adminLogin" style="display:grid;grid-template-columns:1fr;gap:12px">
+    <div class="field"><label for="adminPassword">رمز عبور مدیر</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
+    <div class="field"><button type="submit">ورود به پنل</button></div>
+  </form>
+  <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
+  <div id="adminDashboard" class="hidden">
+    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <div id="ordersList" class="table-wrap" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<section class="panel" id="terms">
+  <h2>🩵 شرایط سفارش</h2>
+  <p>▪️ ابتدای سفارش، ۵۰٪ مبلغ به‌عنوان بیعانه دریافت می‌شود.</p>
+  <p>▪️ پس از اتمام طراحی، ۵۰٪ باقی‌مانده پرداخت می‌شود.</p>
+  <p>▪️ عکس ارسالی بهتر است واضح، باکیفیت، بدون تاری و تا حد امکان بدون فیلتر باشد.</p>
+  <p>▪️ تمام توافقات مربوط به طرح، قیمت و پرداخت در چت روبیکا ثبت می‌شود.</p>
+  <p>▪️ هیچ هزینه اضافی بدون هماهنگی قبلی دریافت نخواهد شد.</p>
+  <p>▪️ عکس‌ها و اطلاعات شخصی مشتریان بدون اجازه آن‌ها منتشر نمی‌شود.</p>
+  <p>▪️ مشتری باید پیش از ثبت سفارش از انتخاب طرح، سایز و هزینه توافق‌شده اطمینان داشته باشد. پس از تأیید نهایی سفارش و شروع طراحی، لغو سفارش صرفاً به دلیل پشیمانی امکان‌پذیر نیست و مشتری متعهد به پرداخت مبلغ توافق‌شده طبق شرایط پرداخت است. اگر طراح نتواند سفارش را انجام دهد یا شرایط دیگری پیش بیاید، موضوع با توافق طرفین تعیین تکلیف می‌شود.</p>
+  <p>📍 محل فعالیت: اردبیل</p>
+  <p>تحویل سفارش‌ها فقط به‌صورت حضوری در اردبیل انجام می‌شود و فعلاً ارسال پستی به سایر شهرها نداریم.</p>
+  <p class="small">حفظ کیفیت و سلامت آثار هنری تا زمان تحویل، اولویت ماست.</p>
+</section>
+
+<section class="panel" id="contact">
+  <h2>📩 ارسال سفارش در روبیکا</h2>
+  <p>پس از ثبت فرم، شماره سفارش نمایش داده می‌شود. برای هماهنگی در روبیکا، شماره سفارش را برای مدیر بفرستید. عکس مرجع قبلاً به‌صورت خصوصی در سایت ذخیره شده است.</p>
+  <p class="small">با ثبت فرم، سفارش و عکس مرجع در پایگاه داده امن سایت ذخیره می‌شود. چون هنوز ربات روبیکا نداریم، پیام‌رسانی خودکار فعال نیست؛ برای هماهنگی قیمت، بیعانه و جزئیات، از لینک گفت‌وگو با مدیر استفاده کنید و شماره سفارش را در پیام بنویسید.</p>
+  <p><a href="https://rubika.ir/Yasna_art405" target="_blank" rel="noopener">گفت‌وگو با مدیر در روبیکا (@Yasna_art405)</a></p>
+</section>
+</main>
+<footer>🦋 Yasna_art | هنر در ظرافت جزئیات 🖤 <span style="margin-inline:8px">|</span><a href="?manager=1" id="managerHomeLink">ورود مدیر</a></footer>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
+
+const SUPABASE_URL = "https://doxnrvpanvraqovrzell.supabase.co";
+const SUPABASE_KEY = "sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X";
+const ADMIN_USER_ID = "2ef6b5c2-b834-4006-9e84-c2b791124a45";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+// The public customer URL never displays the management area. Only the dedicated manager shortcut reveals it.
+let managerView = true;
+if (managerView) {
+  document.body.classList.add("manager-only");
+  $("admin").classList.remove("hidden");
+}
+window.addEventListener("hashchange", () => {
+  if (managerView) $("admin").classList.remove("hidden");
+  else $("admin").classList.add("hidden");
+});
+const sizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500000 };
+const money = value => Number(value).toLocaleString("fa-IR") + " تومان";
+function updatePricePreview() {
+  const selectedSize = $("size").value;
+  const total = sizePrices[selectedSize];
+  const isA5 = selectedSize === "A5";
+  $("a5PublicPrice").style.display = "";
+  $("a5PriceHint").style.display = isA5 ? "" : "none";
+  $("totalPreview").textContent = isA5 ? "مبلغ کل: توسط مدیر بین ۵۰۰ تا ۸۰۰ هزار تومان تعیین می‌شود" : "مبلغ کل: " + (total ? money(total) : "—");
+  $("depositPreview").textContent = "بیعانه: پس از انتخاب بله/خیر توسط مدیر محاسبه می‌شود";
+  $("remainingPreview").textContent = "مانده: پس از انتخاب مدیر محاسبه می‌شود";
+}
+$("size").addEventListener("change", updatePricePreview);
+updatePricePreview();
+
+$("orderForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = $("orderForm");
+  if (!form.reportValidity()) return;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  $("message").textContent = "در حال ثبت امن سفارش…";
+  try {
+    const body = new FormData();
+    body.append("customer_name", $("customer").value.trim());
+    body.append("phone", $("phone").value.trim());
+    body.append("size", $("size").value);
+    body.append("design_details", $("detail").value.trim());
+    body.append("website", $("website").value.trim());
+    const photo = $("photo").files?.[0];
+    if (photo) body.append("photo", photo);
+    const response = await fetch(SUPABASE_URL + "/functions/v1/submit-order", { method: "POST", body });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "ثبت سفارش انجام نشد.");
+    $("message").replaceChildren();
+    const successText = document.createElement("div");
+    successText.textContent = "سفارش شما با موفقیت ثبت شد. مدیر درباره جزئیات سفارش و هماهنگی‌های لازم از طریق پیامک با شما در ارتباط خواهد بود.";
+    const orderNumber = document.createElement("p");
+    orderNumber.textContent = "شماره سفارش: " + result.order_id;
+    orderNumber.style.cssText = "margin:8px 0;font-weight:600";
+    const trackingLabel = document.createElement("p");
+    trackingLabel.textContent = "کد پیگیری اختصاصی شما (برای پیگیری‌های بعدی آن را نگه دارید):";
+    trackingLabel.style.cssText = "margin:12px 0 5px";
+    const trackingCodeDisplay = document.createElement("code");
+    trackingCodeDisplay.textContent = result.tracking_token;
+    trackingCodeDisplay.dir = "ltr";
+    trackingCodeDisplay.style.cssText = "display:block;direction:ltr;text-align:center;overflow-wrap:anywhere;background:#eff9fd;border:1px solid #d5eaf3;border-radius:12px;padding:12px;font-size:14px;user-select:all";
+    const trackingLink = document.createElement("a");
+    const trackingUrl = new URL(window.location.href);
+    trackingUrl.searchParams.set("track", result.tracking_token);
+    trackingUrl.hash = "tracking";
+    trackingLink.href = trackingUrl.toString();
+    trackingLink.textContent = "باز کردن صفحه پیگیری سفارش";
+    trackingLink.style.cssText = "display:inline-block;margin:8px 0;padding:8px 12px;background:#e8f5fb;border-radius:12px;color:#367fa2;text-decoration:none";
+    $("message").append(successText, orderNumber, trackingLabel, trackingCodeDisplay, trackingLink);
+    form.reset();
+    $("trackingCode").value = result.tracking_token;
+    $("tracking").classList.remove("hidden");
+    await loadTrackedOrder(result.tracking_token);
+  } catch (error) {
+    $("message").textContent = error.message || "خطا در ثبت سفارش. دوباره تلاش کنید.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function loadTrackedOrder(token) {
+  const cleanToken = String(token || "").trim().toLowerCase();
+  $("trackingDetails").classList.add("hidden");
+  $("trackingMessage").textContent = "در حال دریافت اطلاعات سفارش…";
+  if (!/^[a-f0-9]{64}$/.test(cleanToken)) {
+    $("trackingMessage").textContent = "کد پیگیری معتبر نیست. لطفاً کد ۶۴ کاراکتری را کامل وارد کنید.";
+    return;
+  }
+  const { data, error } = await supabase.functions.invoke("track-order", { body: { token: cleanToken } });
+  if (error || !data?.ok || !data?.order) {
+    $("trackingMessage").textContent = data?.error || error?.message || "سفارش پیدا نشد؛ کد پیگیری را بررسی کنید.";
+    return;
+  }
+  const order = data.order;
+  const details = $("trackingDetails");
+  details.replaceChildren();
+  const rows = [
+    ["شماره سفارش", order.order_id],
+    ["نام مشتری", order.customer_name],
+    ["سایز طراحی", order.size],
+    ["توضیحات سفارش", order.design_details || "ثبت نشده"],
+    ["مبلغ کل", money(order.total_price)],
+    ["بیعانه", money(order.deposit)],
+    ["مانده", money(order.remaining)],
+    ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
+    ["تاریخ ثبت", order.order_date || "—"],
+    ["تاریخ شروع سفارش", order.start_date || "—"],
+    ["تاریخ و ساعت تحویل", order.delivery_date || "هنوز توسط مدیر تعیین نشده"],
+    ["وضعیت سفارش", order.order_status || "در حال بررسی"]
+  ];
+  for (const [label, value] of rows) {
+    const line = document.createElement("p");
+    line.style.margin = "5px 0";
+    const strong = document.createElement("b");
+    strong.textContent = label + ": ";
+    const span = document.createElement("span");
+    span.textContent = String(value ?? "—");
+    line.append(strong, span);
+    details.appendChild(line);
+  }
+  $("trackingMessage").textContent = "اطلاعات سفارش شما (فقط قابل مشاهده)؛ برای دیدن آخرین تغییرات، دوباره پیگیری کنید.";
+  details.classList.remove("hidden");
+}
+$("trackingForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  await loadTrackedOrder($("trackingCode").value);
+});
+const initialTrackingToken = new URLSearchParams(window.location.search).get("track");
+if (initialTrackingToken) {
+  $("tracking").classList.remove("hidden");
+  $("trackingCode").value = initialTrackingToken;
+  loadTrackedOrder(initialTrackingToken);
+}
+
+function addCell(row, value) {
+  const cell = document.createElement("td");
+  cell.textContent = value == null ? "" : String(value);
+  row.appendChild(cell);
+  return cell;
+}
+function addInput(container, labelText, value, type = "text") {
+  const wrap = document.createElement("label");
+  wrap.style.cssText = "display:block;min-width:105px;font-size:12px;margin:4px";
+  wrap.append(document.createTextNode(labelText));
+  const input = document.createElement("input");
+  input.type = type;
+  input.value = value ?? "";
+  input.style.cssText = "padding:7px;font-size:13px";
+  wrap.appendChild(input);
+  container.appendChild(wrap);
+  return input;
+}
+async function loadOrders() {
+  $("adminMessage").textContent = "در حال دریافت سفارش‌ها…";
+  const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+  if (error) { $("adminMessage").textContent = "خطا در دریافت سفارش‌ها."; return; }
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  const head = document.createElement("tr");
+  ["شماره سفارش","نام مشتری","شماره تماس","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+    const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
+  });
+  thead.appendChild(head); table.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  let displayOrderNumber = 0;
+  for (const order of (data || [])) {
+    const tr = document.createElement("tr");
+    addCell(tr, ++displayOrderNumber);
+    const customerNameCell = addCell(tr, order.customer_name);
+    const customerPhoneCell = addCell(tr, order.phone);
+    const smsCell = document.createElement("td");
+    const smsButton = document.createElement("button");
+    smsButton.type = "button";
+    smsButton.textContent = "ارسال پیامک به مشتری";
+    smsButton.className = "secondary";
+    smsButton.style.cssText = "padding:8px 10px;font-size:12px;white-space:nowrap";
+    smsButton.title = "جزئیات همین سفارش به شماره ثبت‌شده مشتری در برنامه پیامک آماده می‌شود؛ ارسال نهایی را تأیید کنید.";
+    smsButton.addEventListener("click", () => {
+      const phone = String(order.phone || "").replace(/[\s()-]/g, "");
+      if (!/^\+?[0-9۰-۹]{10,15}$/.test(phone)) {
+        $("adminMessage").textContent = "شماره تماس این سفارش معتبر نیست؛ ابتدا شماره مشتری را بررسی کنید.";
+        return;
+      }
+      const total = Number(totalInput.value || order.total_price || 0);
+      const deposit = Number(depositInput.value || order.deposit || 0);
+      const remaining = Math.max(0, total - deposit);
+      const size = order.size || order.order_type || "ثبت نشده";
+      const delivery = order.delivery_date || "هنوز تعیین نشده";
+      const message = [
+        "Yasna_art - جزئیات سفارش",
+        "شماره سفارش: " + order.id,
+        "نام: " + (order.customer_name || "—"),
+        "سایز: " + size,
+        "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
+        "بیعانه: " + deposit.toLocaleString("fa-IR") + " تومان",
+        "مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
+        "وضعیت پرداخت مبلغ کل: " + (payment.value === "تسویه شده" ? "بله" : "خیر"),
+        "زمان تحویل: " + (yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : delivery),
+        "با سپاس - Yasna_art"
+      ].join("
+");
+      const smsLink = document.createElement("a");
+      smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
+      smsLink.style.display = "none";
+      document.body.appendChild(smsLink);
+      smsLink.click();
+      smsLink.remove();
+      $("adminMessage").textContent = "متن پیام برای مشتری آماده شد؛ در برنامه پیامک، آن را بررسی و دکمه ارسال را بزنید.";
+    });
+    smsCell.appendChild(smsButton);
+    tr.appendChild(smsCell);
+    const paymentCell = document.createElement("td");
+    const payment = document.createElement("select");
+    payment.style.cssText = "min-width:132px;width:132px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
+    ["تسویه کامل","تسویه بیعانه","تسویه نشده"].forEach(value => {
+      const option = document.createElement("option"); option.value = value; option.textContent = value;
+      if ((order.payment_status || "تسویه نشده") === value) option.selected = true;
+      payment.appendChild(option);
+    });
+    const paymentHint = document.createElement("div");
+    paymentHint.textContent = "وضعیت تسویه";
+    paymentHint.style.cssText = "font-size:11px;font-weight:600;margin-bottom:4px;text-align:center";
+    paymentCell.appendChild(paymentHint);
+    paymentCell.appendChild(payment);
+    const totalPaidHint = document.createElement("div");
+    totalPaidHint.textContent = "مبلغ کل واریز شده؟";
+    totalPaidHint.style.cssText = "font-size:11px;font-weight:600;margin:9px 0 4px;text-align:center";
+    const totalPaidSelect = document.createElement("select");
+    totalPaidSelect.style.cssText = "min-width:110px;width:110px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
+    [["yes","بله"],["no","خیر"]].forEach(([value,label]) => {
+      const option = document.createElement("option"); option.value = value; option.textContent = label;
+      totalPaidSelect.appendChild(option);
+    });
+    totalPaidSelect.value = String(order.total_paid_status || "خیر") === "بله" ? "yes" : "no";
+    paymentCell.append(totalPaidHint, totalPaidSelect);
+    tr.appendChild(paymentCell);
+    const depositCell = document.createElement("td");
+    const depositPaidSelect = document.createElement("select");
+    depositPaidSelect.style.cssText = "display:block;min-width:110px;width:110px;padding:9px 7px;font-size:13px;margin:4px auto 8px;text-align:center";
+    [["yes","بله"],["no","خیر"]].forEach(([value,label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      depositPaidSelect.appendChild(option);
+    });
+    const savedDepositStatus = String(order.deposit_status || "");
+    depositPaidSelect.value = savedDepositStatus.includes("پرداخت نشده") || Number(order.deposit || 0) <= 0 ? "no" : "yes";
+    depositCell.appendChild(depositPaidSelect);
+    const depositChoiceHint = document.createElement("div");
+    depositChoiceHint.textContent = "بیعانه واریز شده؟";
+    depositChoiceHint.style.cssText = "font-size:11px;font-weight:600;margin-bottom:4px;text-align:center";
+    depositCell.insertBefore(depositChoiceHint, depositPaidSelect);
+    const depositInput = document.createElement("input");
+    depositInput.type = "number";
+    depositInput.min = "0";
+    depositInput.max = "2000000";
+    depositInput.step = "1000";
+    depositInput.inputMode = "numeric";
+    depositInput.placeholder = "مبلغ را خودتان وارد کنید";
+    depositInput.value = String(Number(order.deposit || 0));
+    depositInput.disabled = false;
+    depositInput.readOnly = false;
+    depositInput.style.cssText = "min-width:125px;width:125px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
+    depositInput.setAttribute("aria-label", "مبلغ بیعانه به تومان؛ مدیر مبلغ را دستی وارد می‌کند");
+    const depositPreview = document.createElement("div");
+    depositPreview.style.cssText = "font-size:11px;line-height:1.8;margin-top:6px;min-width:120px;color:#367fa2";
+    const depositInputHint = document.createElement("div");
+    depositInputHint.textContent = "مبلغ بیعانه (تومان)؛ ورود دستی مدیر";
+    depositInputHint.style.cssText = "font-size:10px;color:#666;margin:3px 0;text-align:center";
+    depositCell.append(depositInput, depositInputHint, depositPreview); tr.appendChild(depositCell);
+    depositPaidSelect.addEventListener("change", () => {
+      depositInput.disabled = false;
+      depositInput.readOnly = false;
+      refreshDepositPreview();
+    });
+    const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
+    addCell(tr, registeredAt);
+    const orderSize = String(order.size || order.order_type || "").trim().toUpperCase().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    const isA5Order = orderSize === "A5" || orderSize === "A۵";
+    addCell(tr, order.size || order.order_type);
+    const priceCell = document.createElement("td");
+    const defaultPrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500000 };
+    const initialTotal = Number(order.total_price || defaultPrices[orderSize] || 0);
+    const totalInput = document.createElement("input");
+    totalInput.type = "number";
+    totalInput.min = "1";
+    totalInput.step = "1";
+    totalInput.inputMode = "numeric";
+    totalInput.placeholder = "مبلغ کل را تایپ کنید";
+    totalInput.value = String(initialTotal);
+    totalInput.style.cssText = "min-width:145px;width:145px;padding:8px 6px;font-size:12px;text-align:center;box-sizing:border-box";
+    totalInput.setAttribute("aria-label", "مبلغ کل سفارش به تومان؛ قابل ویرایش توسط مدیر");
+    const totalHint = document.createElement("div");
+    totalHint.textContent = "مبلغ کل دلخواه را به تومان وارد کنید؛ محدودیت سقف ندارد";
+    totalHint.style.cssText = "font-size:11px;color:#367fa2;margin-top:5px";
+    priceCell.append(totalInput, totalHint);
+    if (isA5Order) {
+      const a5Label = document.createElement("div");
+      a5Label.textContent = "قیمت سایز A5 — انتخاب مبلغ توسط مدیر";
+      a5Label.style.cssText = "font-size:11px;font-weight:600;color:#367fa2;margin-top:8px";
+      priceCell.appendChild(a5Label);
+      const priceSelect = document.createElement("select");
+      priceSelect.style.cssText = "min-width:145px;width:145px;padding:7px;font-size:12px;margin-top:6px";
+      priceSelect.setAttribute("aria-label", "انتخاب قیمت سفارش A5 از ۵۰۰٬۰۰۰ تا ۸۰۰٬۰۰۰ تومان");
+      const pricePlaceholder = document.createElement("option");
+      pricePlaceholder.value = "";
+      pricePlaceholder.textContent = "قیمت پیشنهادی A5";
+      priceSelect.appendChild(pricePlaceholder);
+      for (let price = 500000; price <= 800000; price += 50000) {
+        const option = document.createElement("option");
+        option.value = String(price);
+        option.textContent = price.toLocaleString("fa-IR") + " تومان";
+        if (price === initialTotal) option.selected = true;
+        priceSelect.appendChild(option);
+      }
+      priceSelect.addEventListener("change", () => {
+        if (priceSelect.value) totalInput.value = priceSelect.value;
+        refreshDepositPreview();
+      });
+      priceCell.appendChild(priceSelect);
+    }
+    function refreshDepositPreview() {
+      const previewTotal = Number(totalInput.value || 0);
+      const typedDeposit = depositPaidSelect.value === "yes" ? Number(depositInput.value || 0) : 0;
+      const previewDeposit = Number.isFinite(typedDeposit) ? typedDeposit : 0;
+      const previewRemaining = previewTotal - previewDeposit;
+      depositPreview.textContent = "بیعانه: " + previewDeposit.toLocaleString("fa-IR") + " | مانده: " + previewRemaining.toLocaleString("fa-IR");
+    }
+    depositInput.addEventListener("input", refreshDepositPreview);
+    totalInput.addEventListener("input", refreshDepositPreview);
+    tr.appendChild(priceCell);
+    refreshDepositPreview();
+    addCell(tr, order.design_details);
+    const totalCell = addCell(tr, Number(order.total_price || 0).toLocaleString("fa-IR"));
+    const depositAmountCell = addCell(tr, Number(order.deposit || 0).toLocaleString("fa-IR"));
+    const remainingAmountCell = addCell(tr, Number(order.remaining || 0).toLocaleString("fa-IR"));
+    const deliveryCell = document.createElement("td");
+    const deliveryWrap = document.createElement("div");
+    deliveryWrap.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(65px,1fr));gap:5px;min-width:300px";
+    const deliveryHeading = document.createElement("strong"); deliveryHeading.textContent = "تحویل سفارش"; deliveryHeading.style.cssText = "grid-column:1/-1;text-align:center;font-size:13px;padding:3px 0"; deliveryWrap.appendChild(deliveryHeading);
+    const savedDelivery = String(order.delivery_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    const savedParts = savedDelivery.split(/[ T]/);
+    const savedDate = (savedParts[0] || "").split(/[\\/-]/);
+    const savedYear = Number(savedDate[0]) || 0, savedMonth = Number(savedDate[1]) || 0, savedDay = Number(savedDate[2]) || 0;
+    const savedTime = /^([0-2]?[0-9]):([0-5][0-9])/.test(savedParts[1] || "") ? savedParts[1].slice(0,5) : "";
+    function dateSelect(label, values, selected) {
+      const wrap = document.createElement("label");
+      wrap.style.cssText = "font-size:11px;display:block";
+      wrap.append(document.createTextNode(label));
+      const select = document.createElement("select");
+      select.style.cssText = "padding:7px 4px;font-size:12px;min-width:0";
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = label; select.appendChild(empty);
+      values.forEach(([value, title]) => { const option = document.createElement("option"); option.value = String(value); option.textContent = title; if (Number(value) === selected) option.selected = true; select.appendChild(option); });
+      wrap.appendChild(select); deliveryWrap.appendChild(wrap); return select;
+    }
+    const yearSelect = dateSelect("سال", Array.from({length:16}, (_,i)=>[1400+i, String(1400+i)]), savedYear);
+    const monthSelect = dateSelect("ماه", Array.from({length:12}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), savedMonth);
+    const daySelect = dateSelect("روز", Array.from({length:31}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), savedDay);
+    const timeWrap = document.createElement("label"); timeWrap.style.cssText = "font-size:11px;display:block"; timeWrap.append(document.createTextNode("ساعت"));
+    const timeInput = document.createElement("input"); timeInput.type = "time"; timeInput.value = savedTime; timeInput.style.cssText = "padding:7px 4px;font-size:12px;min-width:0;width:100%"; timeWrap.appendChild(timeInput); deliveryWrap.appendChild(timeWrap);
+    function refreshDays() {
+      const month = Number(monthSelect.value);
+      const maxDay = month >= 1 && month <= 6 ? 31 : month >= 7 && month <= 11 ? 30 : 30;
+      const previous = Number(daySelect.value);
+      daySelect.replaceChildren();
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = "روز"; daySelect.appendChild(empty);
+      for (let d=1; d<=maxDay; d++) { const option=document.createElement("option"); option.value=String(d); option.textContent=String(d).padStart(2,"0"); daySelect.appendChild(option); }
+      if (previous && previous <= maxDay) daySelect.value=String(previous);
+    }
+    monthSelect.addEventListener("change", refreshDays);
+    refreshDays();
+    if (savedDay) daySelect.value = String(savedDay);
+    const startDateCell = document.createElement("td");
+    const startDateWrap = document.createElement("div");
+    startDateWrap.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(65px,1fr));gap:5px;min-width:300px";
+    const startDateHeading = document.createElement("strong"); startDateHeading.textContent = "شروع سفارش"; startDateHeading.style.cssText = "grid-column:1/-1;text-align:center;font-size:13px;padding:3px 0"; startDateWrap.appendChild(startDateHeading);
+    const savedStartDate = String(order.start_date || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    const savedStartParts = savedStartDate.split(/[ T]/);
+    const startParts = (savedStartParts[0] || "").split(/[\\/-]/);
+    const savedStartTime = /^([0-2]?[0-9]):([0-5][0-9])/.test(savedStartParts[1] || "") ? savedStartParts[1].slice(0,5) : "";
+    const startYearValue = Number(startParts[0]) || 0;
+    const startMonthValue = Number(startParts[1]) || 0;
+    const startDayValue = Number(startParts[2]) || 0;
+    function startDateSelect(label, values, selected) {
+      const wrap = document.createElement("label");
+      wrap.style.cssText = "font-size:11px;display:block";
+      wrap.append(document.createTextNode(label));
+      const select = document.createElement("select");
+      select.style.cssText = "padding:7px 4px;font-size:12px;min-width:0";
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = label; select.appendChild(empty);
+      values.forEach(([value, title]) => { const option = document.createElement("option"); option.value = String(value); option.textContent = title; if (Number(value) === selected) option.selected = true; select.appendChild(option); });
+      wrap.appendChild(select); startDateWrap.appendChild(wrap); return select;
+    }
+    const startYearSelect = startDateSelect("سال", Array.from({length:16}, (_,i)=>[1400+i, String(1400+i)]), startYearValue);
+    const startMonthSelect = startDateSelect("ماه", Array.from({length:12}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startMonthValue);
+    const startDaySelect = startDateSelect("روز", Array.from({length:31}, (_,i)=>[i+1, String(i+1).padStart(2,"0")]), startDayValue);
+    const startTimeWrap = document.createElement("label"); startTimeWrap.style.cssText = "font-size:11px;display:block"; startTimeWrap.append(document.createTextNode("ساعت"));
+    const startTimeInput = document.createElement("input"); startTimeInput.type = "time"; startTimeInput.value = savedStartTime; startTimeInput.style.cssText = "padding:7px 4px;font-size:12px;min-width:0;width:100%"; startTimeWrap.appendChild(startTimeInput); startDateWrap.appendChild(startTimeWrap);
+    function refreshStartDays() {
+      const month = Number(startMonthSelect.value);
+      const maxDay = month >= 1 && month <= 6 ? 31 : month >= 7 && month <= 11 ? 30 : month === 12 ? 30 : 31;
+      const previous = Number(startDaySelect.value);
+      startDaySelect.replaceChildren();
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = "روز"; startDaySelect.appendChild(empty);
+      for (let d=1; d<=maxDay; d++) { const option=document.createElement("option"); option.value=String(d); option.textContent=String(d).padStart(2,"0"); startDaySelect.appendChild(option); }
+      if (previous && previous <= maxDay) startDaySelect.value=String(previous);
+    }
+    startMonthSelect.addEventListener("change", refreshStartDays);
+    refreshStartDays();
+    if (startDayValue) startDaySelect.value = String(startDayValue);
+    startDateCell.appendChild(startDateWrap);
+    tr.appendChild(startDateCell);
+    tr.appendChild(deliveryCell);
+    deliveryCell.appendChild(deliveryWrap);
+    addCell(tr, order.order_status || order.status || "جدید");
+    const photoCell = document.createElement("td");
+    if (order.photo_path) {
+      const link = document.createElement("a"); link.href = "#"; link.textContent = "نمایش عکس";
+      link.style.cssText = "display:inline-block;margin:3px 6px;padding:6px 9px;border-radius:8px;background:#e8f6ff;color:#176b9b;text-decoration:none;white-space:nowrap";
+      link.addEventListener("click", async e => {
+        e.preventDefault();
+        const photoWindow = window.open("about:blank", "_blank");
+        if (!photoWindow) {
+          $("adminMessage").textContent = "مرورگر باز شدن صفحه عکس را مسدود کرد؛ اجازه بازشدن پنجره را فعال کنید.";
+          return;
+        }
+        photoWindow.document.title = "عکس مرجع سفارش";
+        photoWindow.document.body.style.cssText = "margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh";
+        photoWindow.document.body.textContent = "در حال دریافت عکس…";
+        const { data: signed, error: signError } = await supabase.storage.from("order-photos").createSignedUrl(order.photo_path, 300);
+        if (signError || !signed?.signedUrl) {
+          photoWindow.close();
+          $("adminMessage").textContent = "دریافت عکس ممکن نشد؛ دسترسی مدیر و مسیر عکس را بررسی کنید.";
+          return;
+        }
+        photoWindow.location.replace(signed.signedUrl);
+      });
+      const downloadLink = document.createElement("a");
+      downloadLink.href = "#";
+      downloadLink.textContent = "⬇ دانلود عکس";
+      downloadLink.setAttribute("aria-label", "دانلود عکس مرجع سفارش");
+      downloadLink.style.cssText = "display:inline-block;margin:3px 6px;padding:6px 9px;border-radius:8px;background:#e8f6ff;color:#176b9b;text-decoration:none;white-space:nowrap";
+      downloadLink.addEventListener("click", async e => {
+        e.preventDefault();
+        downloadLink.textContent = "در حال آماده‌سازی…";
+        downloadLink.style.pointerEvents = "none";
+        const { data: signed, error: signError } = await supabase.storage.from("order-photos").createSignedUrl(order.photo_path, 300, { download: true });
+        if (signError || !signed?.signedUrl) {
+          $("adminMessage").textContent = "ساخت لینک دانلود عکس ممکن نشد.";
+          downloadLink.textContent = "⬇ دانلود عکس";
+          downloadLink.style.pointerEvents = "";
+          return;
+        }
+        const temp = document.createElement("a");
+        temp.href = signed.signedUrl;
+        temp.download = "";
+        document.body.appendChild(temp);
+        temp.click();
+        temp.remove();
+        downloadLink.textContent = "⬇ دانلود عکس";
+        downloadLink.style.pointerEvents = "";
+        $("adminMessage").textContent = "درخواست دانلود عکس مرجع ارسال شد.";
+      });
+      photoCell.appendChild(link);
+      photoCell.appendChild(downloadLink);
+    } else photoCell.textContent = "بدون عکس";
+    tr.appendChild(photoCell);
+    const clearCell = document.createElement("td");
+    const clearButton = document.createElement("button");
+    clearButton.type = "button";
+    clearButton.textContent = "حذف کامل سفارش و اطلاعات";
+    clearButton.className = "secondary";
+    clearButton.style.cssText = "padding:7px 10px;font-size:12px;white-space:nowrap;background:#ffe9e9;color:#a32929";
+    clearButton.addEventListener("click", () => {
+      if (clearCell.querySelector(".clear-pin-panel")) return;
+      clearButton.disabled = true;
+      clearButton.textContent = "تأیید حذف فعال شد";
+      const panel = document.createElement("div");
+      panel.className = "clear-pin-panel";
+      panel.style.cssText = "min-width:170px;display:grid;gap:7px;margin-top:8px";
+      const warning = document.createElement("div");
+      warning.textContent = "هشدار: کل سفارش و عکس مرجع آن برای همیشه حذف می‌شود.";
+      warning.style.cssText = "font-size:11px;color:#a32929;white-space:normal";
+      const pinInput = document.createElement("input");
+      pinInput.type = "text";
+      pinInput.inputMode = "text";
+      pinInput.autocapitalize = "off";
+      pinInput.spellcheck = false;
+      pinInput.style.webkitTextSecurity = "disc";
+      pinInput.maxLength = 64;
+      pinInput.placeholder = "رمز حذف را وارد کنید";
+      pinInput.autocomplete = "off";
+      pinInput.style.cssText = "width:100%;min-width:0;padding:9px;font-size:14px;box-sizing:border-box";
+      const confirmDelete = document.createElement("button");
+      confirmDelete.type = "button";
+      confirmDelete.textContent = "حذف قطعی سفارش";
+      confirmDelete.style.cssText = "padding:8px;background:#ffe9e9;color:#a32929;font-size:12px";
+      const cancelDelete = document.createElement("button");
+      cancelDelete.type = "button";
+      cancelDelete.textContent = "انصراف";
+      cancelDelete.className = "secondary";
+      cancelDelete.style.cssText = "padding:7px;font-size:12px";
+      cancelDelete.addEventListener("click", () => {
+        panel.remove();
+        clearButton.disabled = false;
+        clearButton.textContent = "حذف کامل سفارش و اطلاعات";
+      });
+      confirmDelete.addEventListener("click", async () => {
+        const pin = pinInput.value.trim();
+        if (!pin || pin.length > 64) {
+          $("adminMessage").textContent = "لطفاً رمز حذف را وارد کنید؛ چیزی حذف نشد.";
+          pinInput.focus();
+          return;
+        }
+        confirmDelete.disabled = true;
+        cancelDelete.disabled = true;
+        confirmDelete.textContent = "در حال حذف امن…";
+        $("adminMessage").textContent = "درخواست حذف امن سفارش " + order.id + " در حال ارسال است…";
+        const { data: clearResult, error: clearError } = await supabase.functions.invoke("clear-customer-info", {
+          body: { order_id: order.id, pin }
+        });
+        if (clearError || !clearResult?.ok) {
+          confirmDelete.disabled = false;
+          cancelDelete.disabled = false;
+          confirmDelete.textContent = "تلاش دوباره برای حذف";
+          const detail = clearResult?.error || clearError?.message || "ارتباط با سرویس حذف برقرار نشد.";
+          $("adminMessage").textContent = "حذف انجام نشد: " + detail;
+          return;
+        }
+        tr.remove();
+        $("adminMessage").textContent = "سفارش " + order.id + " و عکس مرجع آن با موفقیت حذف شد.";
+      });
+      panel.append(warning, pinInput, confirmDelete, cancelDelete);
+      clearCell.appendChild(panel);
+      pinInput.focus();
+      $("adminMessage").textContent = "رمز حذف (حروف انگلیسی) را در کادر همان سفارش وارد و «حذف قطعی سفارش» را بزن.";
+    });
+    clearCell.appendChild(clearButton);
+    tr.appendChild(clearCell);
+    const saveCell = document.createElement("td");
+    const save = document.createElement("button"); save.type = "button"; save.textContent = "ذخیره"; save.style.padding = "8px 12px";
+    const saveStatus = document.createElement("div");
+    saveStatus.setAttribute("role", "status");
+    saveStatus.setAttribute("aria-live", "polite");
+    saveStatus.style.cssText = "font-size:12px;line-height:1.8;min-width:145px;margin-top:7px;color:#267b59;font-weight:600";
+    save.addEventListener("click", async () => {
+      if (yearSelect.value && monthSelect.value && daySelect.value && !timeInput.value) {
+        saveStatus.style.color = "#a32929";
+        saveStatus.textContent = "لطفاً ساعت تحویل را هم انتخاب کنید.";
+        $("adminMessage").textContent = "لطفاً ساعت تحویل را هم انتخاب کنید.";
+        return;
+      }
+      save.disabled = true;
+      save.textContent = "در حال ذخیره…";
+      saveStatus.style.color = "#367fa2";
+      saveStatus.textContent = "در حال ذخیره تغییرات…";
+      $("adminMessage").textContent = "در حال ذخیره تغییرات سفارش " + order.id + "…";
+      try {
+        const finalTotal = Number(totalInput.value || 0);
+        const finalDeposit = depositPaidSelect.value === "yes" ? Number(depositInput.value || 0) : 0;
+        if (!Number.isFinite(finalTotal) || finalTotal <= 0) {
+          throw new Error("لطفاً مبلغ کل سفارش را به تومان وارد کنید.");
+        }
+        if (isA5Order && (finalTotal < 500000 || finalTotal > 800000 || finalTotal % 50000 !== 0)) {
+          throw new Error("برای سفارش A5، قیمت را از گزینه‌های ۵۰۰٬۰۰۰ تا ۸۰۰٬۰۰۰ تومان با فاصله‌های ۵۰٬۰۰۰ تومانی انتخاب کنید.");
+        }
+        if (!Number.isFinite(finalDeposit) || finalDeposit < 0 || finalDeposit > 2000000 || finalDeposit > finalTotal) {
+          throw new Error("مبلغ بیعانه باید حداکثر ۲٬۰۰۰٬۰۰۰ تومان و بیشتر از مبلغ کل سفارش نباشد.");
+        }
+        const finalRemaining = finalTotal - finalDeposit;
+        const updatePayload = {
+          start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value && startTimeInput.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") + " " + startTimeInput.value : "",
+          delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
+          payment_status: payment.value,
+          total_paid_status: totalPaidSelect.value === "yes" ? "بله" : "خیر",
+          total_price: finalTotal,
+          deposit: finalDeposit,
+          remaining: finalRemaining,
+          deposit_status: depositPaidSelect.value === "yes" ? "بیعانه پرداخت شده" : "بیعانه پرداخت نشده"
+        };
+        const { data: updatedOrder, error: updateError } = await supabase.from("orders").update(updatePayload).eq("id", order.id).select("id").maybeSingle();
+        if (updateError) throw updateError;
+        if (!updatedOrder) throw new Error("سفارشی با این شناسه و دسترسی مدیر پیدا نشد؛ احتمالاً نشست ورود یا مجوز دسترسی مشکل دارد.");
+        totalCell.textContent = finalTotal.toLocaleString("fa-IR") + " تومان";
+        order.total_price = finalTotal;
+        order.deposit = finalDeposit;
+        order.remaining = finalRemaining;
+        order.payment_status = payment.value;
+        order.total_paid_status = totalPaidSelect.value === "yes" ? "بله" : "خیر";
+        order.start_date = updatePayload.start_date;
+        order.delivery_date = updatePayload.delivery_date;
+        depositAmountCell.textContent = finalDeposit.toLocaleString("fa-IR") + " تومان";
+        remainingAmountCell.textContent = finalRemaining.toLocaleString("fa-IR") + " تومان";
+        payment.title = "وضعیت تسویه ذخیره‌شده: " + payment.value;
+        depositInput.title = "مبلغ بیعانه ثبت‌شده توسط مدیر: " + finalDeposit.toLocaleString("fa-IR") + " تومان";
+        const previousDelivery = String(order.delivery_date || "");
+        const deliveryChanged = Boolean(updatePayload.delivery_date) && updatePayload.delivery_date !== previousDelivery;
+        let deliveryNotice = "";
+        if (deliveryChanged) {
+          const { data: noticeResult, error: noticeError } = await supabase.functions.invoke("notify-delivery-change", {
+            body: { order_id: order.id }
+          });
+          if (noticeError || !noticeResult?.ok) {
+            deliveryNotice = " (ذخیره شد؛ اما پیام روبیکا ارسال نشد: " + (noticeResult?.error || noticeError?.message || "خطای نامشخص") + ")";
+          } else {
+            deliveryNotice = " و پیام روبیکا ارسال شد.";
+          }
+        }
+        saveStatus.style.color = "#267b59";
+        saveStatus.textContent = "✓ با موفقیت ذخیره شد" + (deliveryChanged ? (deliveryNotice.includes("پیام روبیکا ارسال شد") ? "؛ پیام روبیکا هم ارسال شد" : "؛ " + deliveryNotice.slice(1)) : "");
+        $("adminMessage").textContent = "تغییرات سفارش " + order.id + " با موفقیت ذخیره شد." + deliveryNotice;
+      } catch (error) {
+        saveStatus.style.color = "#a32929";
+        saveStatus.textContent = "ذخیره نشد: " + (error?.message || String(error));
+        $("adminMessage").textContent = "ذخیره انجام نشد: " + (error?.message || String(error));
+      } finally {
+        save.disabled = false;
+        save.textContent = "ذخیره";
+      }
+    });
+        saveCell.appendChild(save);
+    saveCell.appendChild(saveStatus);
+    tr.appendChild(saveCell);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  $("ordersList").replaceChildren(table);
+  $("adminMessage").textContent = (data || []).length + " سفارش دریافت شد.";
+}
+$("adminLogin").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("adminMessage").textContent = "در حال ورود…";
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: "Yasnawindows91@gmail.com", password: $("adminPassword").value
+  });
+  if (error || data.user?.id !== ADMIN_USER_ID) {
+    await supabase.auth.signOut();
+    $("adminMessage").textContent = "این حساب اجازه ورود به پنل مدیریت را ندارد.";
+    return;
+  }
+  // Ensure a successful manager login always stays in the dedicated manager view.
+  managerView = true;
+  document.documentElement.classList.add("manager-only");
+  document.body.classList.add("manager-only");
+  $("admin").classList.remove("hidden");
+  const managerUrl = new URL(window.location.href);
+  managerUrl.searchParams.set("manager", "1");
+  managerUrl.hash = "admin";
+  window.history.replaceState(null, "", managerUrl.toString());
+  $("adminLogin").classList.add("hidden");
+  $("adminDashboard").classList.remove("hidden");
+  $("adminNavLink").classList.remove("hidden");
+  await loadOrders();
+});
+$("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
+$("adminLogout").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  $("adminDashboard").classList.add("hidden");
+  $("adminLogin").classList.remove("hidden");
+  $("adminNavLink").classList.add("hidden");
+  $("adminMessage").textContent = "از پنل خارج شدید.";
+});
+supabase.auth.getSession().then(async ({ data }) => {
+  const sessionUserId = data.session?.user?.id;
+  if (sessionUserId === ADMIN_USER_ID) {
+    managerView = true;
+    document.documentElement.classList.add("manager-only");
+    document.body.classList.add("manager-only");
+    $("admin").classList.remove("hidden");
+    $("adminNavLink").classList.remove("hidden");
+    $("adminLogin").classList.add("hidden");
+    $("adminDashboard").classList.remove("hidden");
+    const managerUrl = new URL(window.location.href);
+    managerUrl.searchParams.set("manager", "1");
+    window.history.replaceState(null, "", managerUrl.toString());
+    await loadOrders();
+  } else {
+    $("adminNavLink").classList.add("hidden");
+  }
+});
+</script>
+</body></html>
