@@ -72,7 +72,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
     <div class="price"><b>A2</b><span>۲٬۰۰۰٬۰۰۰ تومان</span></div>
     <div class="price"><b>A3</b><span>۱٬۵۰۰٬۰۰۰ تومان</span></div>
     <div class="price"><b>A4</b><span>۱٬۰۰۰٬۰۰۰ تومان</span></div>
-    <div class="price" id="a5PublicPrice" style="display:none"><b>A5</b><span>۵۰۰ تا ۸۰۰ هزار تومان</span></div>
+    <div class="price" id="a5PublicPrice"><b>A5</b><span>۵۰۰ تا ۸۰۰ هزار تومان</span></div>
   </div>
   <p class="note">📌 قیمت نهایی با توجه به مدل طرح، اندازه و میزان جزئیات ممکن است متفاوت باشد.</p>
 </section>
@@ -190,7 +190,7 @@ function updatePricePreview() {
   const selectedSize = $("size").value;
   const total = sizePrices[selectedSize];
   const isA5 = selectedSize === "A5";
-  $("a5PublicPrice").style.display = isA5 ? "" : "none";
+  $("a5PublicPrice").style.display = "";
   $("a5PriceHint").style.display = isA5 ? "" : "none";
   $("totalPreview").textContent = isA5 ? "مبلغ کل: توسط مدیر بین ۵۰۰ تا ۸۰۰ هزار تومان تعیین می‌شود" : "مبلغ کل: " + (total ? money(total) : "—");
   $("depositPreview").textContent = "بیعانه: پس از انتخاب بله/خیر توسط مدیر محاسبه می‌شود";
@@ -468,11 +468,12 @@ async function loadOrders() {
     priceCell.append(totalInput, totalHint);
     if (isA5Order) {
       const a5Label = document.createElement("div");
-      a5Label.textContent = "قیمت A5 (انتخاب مدیر)";
+      a5Label.textContent = "قیمت سایز A5 — انتخاب مبلغ توسط مدیر";
       a5Label.style.cssText = "font-size:11px;font-weight:600;color:#367fa2;margin-top:8px";
       priceCell.appendChild(a5Label);
       const priceSelect = document.createElement("select");
       priceSelect.style.cssText = "min-width:145px;width:145px;padding:7px;font-size:12px;margin-top:6px";
+      priceSelect.setAttribute("aria-label", "انتخاب قیمت سفارش A5 از ۵۰۰٬۰۰۰ تا ۸۰۰٬۰۰۰ تومان");
       const pricePlaceholder = document.createElement("option");
       pricePlaceholder.value = "";
       pricePlaceholder.textContent = "قیمت پیشنهادی A5";
@@ -731,6 +732,9 @@ async function loadOrders() {
         const finalDeposit = depositPaidSelect.value === "yes" ? Number(depositInput.value || 0) : 0;
         if (!Number.isFinite(finalTotal) || finalTotal <= 0) {
           throw new Error("لطفاً مبلغ کل سفارش را به تومان وارد کنید.");
+        }
+        if (isA5Order && (finalTotal < 500000 || finalTotal > 800000 || finalTotal % 50000 !== 0)) {
+          throw new Error("برای سفارش A5، قیمت را از گزینه‌های ۵۰۰٬۰۰۰ تا ۸۰۰٬۰۰۰ تومان با فاصله‌های ۵۰٬۰۰۰ تومانی انتخاب کنید.");
         }
         if (!Number.isFinite(finalDeposit) || finalDeposit < 0 || finalDeposit > 2000000 || finalDeposit > finalTotal) {
           throw new Error("مبلغ بیعانه باید حداکثر ۲٬۰۰۰٬۰۰۰ تومان و بیشتر از مبلغ کل سفارش نباشد.");
