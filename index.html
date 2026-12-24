@@ -175,7 +175,7 @@ const ADMIN_USER_ID = "2ef6b5c2-b834-4006-9e84-c2b791124a45";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 // The public customer URL never displays the management area. Only the dedicated manager shortcut reveals it.
-const managerView = new URLSearchParams(window.location.search).get("manager") === "1";
+let managerView = new URLSearchParams(window.location.search).get("manager") === "1";
 if (managerView) {
   document.body.classList.add("manager-only");
   $("admin").classList.remove("hidden");
@@ -806,6 +806,15 @@ $("adminLogin").addEventListener("submit", async e => {
     $("adminMessage").textContent = "این حساب اجازه ورود به پنل مدیریت را ندارد.";
     return;
   }
+  // Ensure a successful manager login always stays in the dedicated manager view.
+  managerView = true;
+  document.documentElement.classList.add("manager-only");
+  document.body.classList.add("manager-only");
+  $("admin").classList.remove("hidden");
+  const managerUrl = new URL(window.location.href);
+  managerUrl.searchParams.set("manager", "1");
+  managerUrl.hash = "admin";
+  window.history.replaceState(null, "", managerUrl.toString());
   $("adminLogin").classList.add("hidden");
   $("adminDashboard").classList.remove("hidden");
   $("adminNavLink").classList.remove("hidden");
