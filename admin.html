@@ -49,7 +49,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 body.manager-only header,body.manager-only footer{display:none}body.manager-only main{max-width:1100px;margin:24px auto}body.manager-only main>section:not(#admin){display:none!important}body.manager-only #admin{display:block!important;max-width:none;margin:0}
 html.manager-only body>header,html.manager-only body>footer{display:none!important}html.manager-only body>main>section:not(#admin){display:none!important}html.manager-only body>main #admin{display:block!important;visibility:visible!important;max-width:none;margin:0}
 </style>
-<script>if(new URLSearchParams(location.search).get("manager")==="1"){document.documentElement.classList.add("manager-only");}</script>
+<script>document.documentElement.classList.add("manager-only");</script>
 </head>
 <body>
 <header>
@@ -133,7 +133,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
 <section class="panel hidden" id="admin">
   <h2>🔐 پنل مدیریت سفارش‌ها</h2>
   <p class="small">ورود مدیر با رمز اختصاصی انجام می‌شود.</p>
-  <form id="adminLogin" style="display:grid;grid-template-columns:1fr;gap:12px">
+  <form id="adminLogin" onsubmit="return false" style="display:grid;grid-template-columns:1fr;gap:12px">
     <div class="field"><label for="adminPassword">رمز عبور مدیر</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
     <div class="field"><button type="submit">ورود به پنل</button></div>
   </form>
@@ -801,28 +801,36 @@ async function loadOrders() {
 }
 $("adminLogin").addEventListener("submit", async e => {
   e.preventDefault();
+  e.stopPropagation();
+  const loginButton = $("adminLogin").querySelector('button[type="submit"]');
+  loginButton.disabled = true;
   $("adminMessage").textContent = "در حال ورود…";
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: "Yasnawindows91@gmail.com", password: $("adminPassword").value
-  });
-  if (error || data.user?.id !== ADMIN_USER_ID) {
-    await supabase.auth.signOut();
-    $("adminMessage").textContent = "این حساب اجازه ورود به پنل مدیریت را ندارد.";
-    return;
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: "Yasnawindows91@gmail.com", password: $("adminPassword").value
+    });
+    if (error) throw error;
+    if (data.user?.id !== ADMIN_USER_ID) {
+      await supabase.auth.signOut();
+      throw new Error("این حساب اجازه ورود به پنل مدیریت را ندارد.");
+    }
+    managerView = true;
+    document.documentElement.classList.add("manager-only");
+    document.body.classList.add("manager-only");
+    $("admin").classList.remove("hidden");
+    const managerUrl = new URL(window.location.href);
+    managerUrl.searchParams.set("manager", "1");
+    managerUrl.hash = "admin";
+    window.history.replaceState(null, "", managerUrl.toString());
+    $("adminLogin").classList.add("hidden");
+    $("adminDashboard").classList.remove("hidden");
+    $("adminNavLink").classList.remove("hidden");
+    await loadOrders();
+  } catch (error) {
+    $("adminMessage").textContent = error?.message || "ورود انجام نشد؛ اتصال را بررسی کنید.";
+  } finally {
+    loginButton.disabled = false;
   }
-  // Ensure a successful manager login always stays in the dedicated manager view.
-  managerView = true;
-  document.documentElement.classList.add("manager-only");
-  document.body.classList.add("manager-only");
-  $("admin").classList.remove("hidden");
-  const managerUrl = new URL(window.location.href);
-  managerUrl.searchParams.set("manager", "1");
-  managerUrl.hash = "admin";
-  window.history.replaceState(null, "", managerUrl.toString());
-  $("adminLogin").classList.add("hidden");
-  $("adminDashboard").classList.remove("hidden");
-  $("adminNavLink").classList.remove("hidden");
-  await loadOrders();
 });
 $("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
 $("adminLogout").addEventListener("click", async () => {
