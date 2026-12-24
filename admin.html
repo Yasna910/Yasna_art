@@ -526,14 +526,20 @@ async function loadOrders() {
     const depositAmountCell = document.createElement("td");
     depositAmountCell.append(depositInput, depositInputHint, depositPreview);
     const remainingAmountCell = document.createElement("td");
-    remainingAmountCell.textContent = Number(order.remaining || (initialTotal - Number(order.deposit || 0)) || 0).toLocaleString("fa-IR") + " تومان";
+    const remainingInput = document.createElement("input");
+    remainingInput.type = "text";
+    remainingInput.readOnly = true;
+    remainingInput.value = Math.max(0, initialTotal - Number(order.deposit || 0)).toLocaleString("fa-IR") + " تومان";
+    remainingInput.setAttribute("aria-label", "مانده مبلغ؛ محاسبه خودکار از مبلغ کل منهای بیعانه");
+    remainingInput.style.cssText = "min-width:125px;width:125px;padding:8px 6px;font-size:12px;text-align:center;background:#eff9fd;font-weight:700;color:#267b59";
+    remainingAmountCell.appendChild(remainingInput);
     function refreshDepositPreview() {
       const previewTotal = Number(totalInput.value || 0);
       const previewDeposit = Number(depositInput.value || 0);
       const safeDeposit = Number.isFinite(previewDeposit) ? previewDeposit : 0;
       const previewRemaining = previewTotal - safeDeposit;
       depositPreview.textContent = "مبلغ بیعانه: " + safeDeposit.toLocaleString("fa-IR");
-      remainingAmountCell.textContent = previewRemaining.toLocaleString("fa-IR") + " تومان";
+      remainingInput.value = previewRemaining.toLocaleString("fa-IR") + " تومان";
       totalCell.textContent = previewTotal.toLocaleString("fa-IR") + " تومان";
     }
     depositInput.addEventListener("input", refreshDepositPreview);
@@ -848,7 +854,7 @@ async function loadOrders() {
         order.delivery_date = updatePayload.delivery_date;
         depositInput.value = String(finalDeposit);
         refreshDepositPreview();
-        remainingAmountCell.textContent = finalRemaining.toLocaleString("fa-IR") + " تومان";
+        remainingInput.value = finalRemaining.toLocaleString("fa-IR") + " تومان";
         payment.title = "وضعیت تسویه ذخیره‌شده: " + payment.value;
         depositInput.title = "مبلغ بیعانه ثبت‌شده توسط مدیر: " + finalDeposit.toLocaleString("fa-IR") + " تومان";
         const previousDelivery = String(order.delivery_date || "");
