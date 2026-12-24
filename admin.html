@@ -357,32 +357,40 @@ async function loadOrders() {
     smsButton.className = "secondary";
     smsButton.style.cssText = "padding:8px 10px;font-size:12px;white-space:nowrap";
     smsButton.title = "جزئیات همین سفارش به شماره ثبت‌شده مشتری در برنامه پیامک آماده می‌شود؛ ارسال نهایی را تأیید کنید.";
-    smsButton.addEventListener("click", () => {
-      const phone = String(order.phone || "").replace(/[\s()-]/g, "");
+    smsButton.addEventListener("click", async () => {
+      smsButton.disabled = true;
+      const { data: latestOrder, error: latestOrderError } = await supabase.from("orders").select("*").eq("id", smsOrder.id).maybeSingle();
+      smsButton.disabled = false;
+      if (latestOrderError || !latestOrder) {
+        $("adminMessage").textContent = "اطلاعات به‌روز سفارش دریافت نشد؛ ابتدا اتصال و ذخیره سفارش را بررسی کنید.";
+        return;
+      }
+      const smsOrder = latestOrder;
+      const phone = String(smsOrder.phone || "").replace(/[\s()-]/g, "");
       if (!/^\+?[0-9۰-۹]{10,15}$/.test(phone)) {
         $("adminMessage").textContent = "شماره تماس این سفارش معتبر نیست؛ ابتدا شماره مشتری را بررسی کنید.";
         return;
       }
-      const orderSizeForPrice = String(order.size || order.order_type || "").trim().toUpperCase();
+      const orderSizeForPrice = String(smsOrder.size || smsOrder.order_type || "").trim().toUpperCase();
       const standardSizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000 };
-      const savedTotal = Number(order.total_price || 0);
+      const savedTotal = Number(smsOrder.total_price || 0);
       const total = savedTotal > 0 ? savedTotal : Number(standardSizePrices[orderSizeForPrice] || 0);
       const totalText = total > 0
         ? total.toLocaleString("fa-IR") + " تومان"
         : (orderSizeForPrice === "A5"
           ? "۵۰۰٬۰۰۰ تا ۸۰۰٬۰۰۰ تومان؛ مبلغ نهایی را مدیر با توجه به طرح تعیین می‌کند."
           : "مبلغ نهایی توسط مدیر تعیین و اطلاع‌رسانی خواهد شد.");
-      const hasDeposit = order.deposit !== null && order.deposit !== undefined && String(order.deposit).trim() !== "" && Number(order.deposit) > 0;
-      const requiredDeposit = hasDeposit ? Number(order.deposit) : 0;
-      const hasRemaining = order.remaining !== null && order.remaining !== undefined && String(order.remaining).trim() !== "" && Number.isFinite(Number(order.remaining));
-      const remaining = hasRemaining ? Number(order.remaining) : (hasDeposit && total > 0 ? total - requiredDeposit : null);
-      const size = order.size || order.order_type || "ثبت نشده";
-      const hasStartDate = Boolean(order.start_date && String(order.start_date).trim());
-      const hasDeliveryDate = Boolean(order.delivery_date && String(order.delivery_date).trim());
-      const hasDepositPaidDate = Boolean(order.deposit_paid_date && String(order.deposit_paid_date).trim());
-      const start = hasStartDate ? order.start_date : "هنوز تعیین نشده؛ مدیر زمان شروع سفارش را اطلاع می‌دهد.";
-      const delivery = hasDeliveryDate ? order.delivery_date : "هنوز تعیین نشده؛ مدیر زمان تحویل را اطلاع می‌دهد.";
-      const depositPaidDate = hasDepositPaidDate ? order.deposit_paid_date : "هنوز ثبت نشده؛ مدیر زمان واریز بیعانه را اطلاع می‌دهد.";
+      const hasDeposit = smsOrder.deposit !== null && smsOrder.deposit !== undefined && String(smsOrder.deposit).trim() !== "" && Number(smsOrder.deposit) > 0;
+      const requiredDeposit = hasDeposit ? Number(smsOrder.deposit) : 0;
+      const hasRemaining = smsOrder.remaining !== null && smsOrder.remaining !== undefined && String(smsOrder.remaining).trim() !== "" && Number.isFinite(Number(smsOrder.remaining));
+      const remaining = hasRemaining ? Number(smsOrder.remaining) : (hasDeposit && total > 0 ? total - requiredDeposit : null);
+      const size = smsOrder.size || smsOrder.order_type || "ثبت نشده";
+      const hasStartDate = Boolean(smsOrder.start_date && String(smsOrder.start_date).trim());
+      const hasDeliveryDate = Boolean(smsOrder.delivery_date && String(smsOrder.delivery_date).trim());
+      const hasDepositPaidDate = Boolean(smsOrder.deposit_paid_date && String(smsOrder.deposit_paid_date).trim());
+      const start = hasStartDate ? smsOrder.start_date : "هنوز تعیین نشده؛ مدیر زمان شروع سفارش را اطلاع می‌دهد.";
+      const delivery = hasDeliveryDate ? smsOrder.delivery_date : "هنوز تعیین نشده؛ مدیر زمان تحویل را اطلاع می‌دهد.";
+      const depositPaidDate = hasDepositPaidDate ? smsOrder.deposit_paid_date : "هنوز ثبت نشده؛ مدیر زمان واریز بیعانه را اطلاع می‌دهد.";
       const depositText = requiredDeposit > 0
         ? requiredDeposit.toLocaleString("fa-IR") + " تومان"
         : "هنوز تعیین نشده؛ مبلغ و زمان واریز بیعانه را مدیر اطلاع‌رسانی خواهد کرد.";
@@ -392,11 +400,11 @@ async function loadOrders() {
       const message = [
         "Yasna_art | جزئیات سفارش",
         "------------------------------",
-        "شماره سفارش: " + order.id,
-        "نام مشتری: " + (order.customer_name || "—"),
-        "شماره تماس: " + (order.phone || "—"),
+        "شماره سفارش: " + smsOrder.id,
+        "نام مشتری: " + (smsOrder.customer_name || "—"),
+        "شماره تماس: " + (smsOrder.phone || "—"),
         "سایز طراحی: " + size,
-        "توضیحات سفارش: " + (order.design_details || "ندارد"),
+        "توضیحات سفارش: " + (smsOrder.design_details || "ندارد"),
         "",
         "مبلغ کل: " + totalText,
         "بیعانه ثبت‌شده: " + depositText,
@@ -421,8 +429,8 @@ async function loadOrders() {
         "لینک گفت‌وگو با مدیر: https://rubika.ir/Yasna_art405",
         "مشاهده نمونه‌کارها در کانال روبیکا: https://rubika.ir/yart678",
         "",
-        "وضعیت بیعانه: " + (order.deposit_status || "در انتظار پرداخت"),
-        "وضعیت پرداخت: " + (order.payment_status || "تسویه نشده"),
+        "وضعیت بیعانه: " + (smsOrder.deposit_status || "در انتظار پرداخت"),
+        "وضعیت پرداخت: " + (smsOrder.payment_status || "تسویه نشده"),
         "",
         "با سپاس | Yasna_art"
       ].join("\n");
