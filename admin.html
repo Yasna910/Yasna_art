@@ -364,9 +364,8 @@ async function loadOrders() {
         return;
       }
       const total = Number(order.total_price || 0);
-      // The advance payment is always calculated as half of the agreed total.
-      const requiredDeposit = Math.round(total / 2);
-      const remaining = total - requiredDeposit;
+      const requiredDeposit = Number(order.deposit || 0);
+      const remaining = Number.isFinite(Number(order.remaining)) ? Number(order.remaining) : total - requiredDeposit;
       const size = order.size || order.order_type || "ثبت نشده";
       const start = order.start_date || "هنوز تعیین نشده";
       const delivery = order.delivery_date || "هنوز تعیین نشده";
@@ -380,8 +379,8 @@ async function loadOrders() {
         "توضیحات سفارش: " + (order.design_details || "ندارد"),
         "",
         "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
-        "بیعانه لازم (۵۰٪ مبلغ کل): " + requiredDeposit.toLocaleString("fa-IR") + " تومان",
-        "باقی‌مانده (۵۰٪): " + remaining.toLocaleString("fa-IR") + " تومان",
+        "بیعانه ثبت‌شده: " + requiredDeposit.toLocaleString("fa-IR") + " تومان",
+        "باقی‌مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
         "",
         "تاریخ شروع طراحی: " + start,
         "تاریخ و ساعت تحویل: " + delivery,
@@ -468,7 +467,7 @@ async function loadOrders() {
     const depositInputHint = document.createElement("div");
     depositInputHint.textContent = "مبلغ بیعانه (تومان)؛ ورود دستی مدیر";
     depositInputHint.style.cssText = "font-size:10px;color:#666;margin:3px 0;text-align:center";
-    depositCell.append(depositInput, depositInputHint, depositPreview); tr.appendChild(depositCell);
+    depositCell.appendChild(depositPaidSelect); tr.appendChild(depositCell);
     depositPaidSelect.addEventListener("change", () => {
       depositInput.disabled = false;
       depositInput.readOnly = false;
@@ -520,21 +519,28 @@ async function loadOrders() {
       });
       priceCell.appendChild(priceSelect);
     }
+    const totalCell = document.createElement("div");
+    totalCell.style.cssText = "font-size:12px;font-weight:600;margin-top:7px;color:#367fa2";
+    totalCell.textContent = Number(order.total_price || initialTotal || 0).toLocaleString("fa-IR") + " تومان";
+    priceCell.appendChild(totalCell);
+    const depositAmountCell = document.createElement("td");
+    depositAmountCell.append(depositInput, depositInputHint, depositPreview);
+    const remainingAmountCell = addCell(tr, Number(order.remaining || (initialTotal - Number(order.deposit || 0)) || 0).toLocaleString("fa-IR") + " تومان");
     function refreshDepositPreview() {
       const previewTotal = Number(totalInput.value || 0);
-      const typedDeposit = depositPaidSelect.value === "yes" ? Number(depositInput.value || 0) : 0;
-      const previewDeposit = Number.isFinite(typedDeposit) ? typedDeposit : 0;
-      const previewRemaining = previewTotal - previewDeposit;
-      depositPreview.textContent = "بیعانه: " + previewDeposit.toLocaleString("fa-IR") + " | مانده: " + previewRemaining.toLocaleString("fa-IR");
+      const previewDeposit = Number(depositInput.value || 0);
+      const safeDeposit = Number.isFinite(previewDeposit) ? previewDeposit : 0;
+      const previewRemaining = previewTotal - safeDeposit;
+      depositPreview.textContent = "مبلغ بیعانه: " + safeDeposit.toLocaleString("fa-IR");
+      remainingAmountCell.textContent = previewRemaining.toLocaleString("fa-IR") + " تومان";
+      totalCell.textContent = previewTotal.toLocaleString("fa-IR") + " تومان";
     }
     depositInput.addEventListener("input", refreshDepositPreview);
     totalInput.addEventListener("input", refreshDepositPreview);
+    addCell(tr, order.design_details || "—");
     tr.appendChild(priceCell);
+    tr.appendChild(depositAmountCell);
     refreshDepositPreview();
-    addCell(tr, order.design_details);
-    const totalCell = addCell(tr, Number(order.total_price || 0).toLocaleString("fa-IR"));
-    const depositAmountCell = addCell(tr, Number(order.deposit || 0).toLocaleString("fa-IR"));
-    const remainingAmountCell = addCell(tr, Number(order.remaining || 0).toLocaleString("fa-IR"));
     const depositDateCell = document.createElement("td");
     const depositDateWrap = document.createElement("div");
     depositDateWrap.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(65px,1fr));gap:5px;min-width:230px";
@@ -657,8 +663,8 @@ async function loadOrders() {
     if (startDayValue) startDaySelect.value = String(startDayValue);
     startDateCell.appendChild(startDateWrap);
     tr.appendChild(startDateCell);
-    tr.appendChild(deliveryCell);
     deliveryCell.appendChild(deliveryWrap);
+    tr.appendChild(deliveryCell);
     addCell(tr, order.order_status || order.status || "جدید");
     const photoCell = document.createElement("td");
     if (order.photo_path) {
@@ -804,7 +810,7 @@ async function loadOrders() {
       $("adminMessage").textContent = "در حال ذخیره تغییرات سفارش " + order.id + "…";
       try {
         const finalTotal = Number(totalInput.value || 0);
-        const finalDeposit = depositPaidSelect.value === "yes" ? Number(depositInput.value || 0) : 0;
+        const finalDeposit = Number(depositInput.value || 0);
         if (!Number.isFinite(finalTotal) || finalTotal <= 0) {
           throw new Error("لطفاً مبلغ کل سفارش را به تومان وارد کنید.");
         }
@@ -838,7 +844,8 @@ async function loadOrders() {
         order.start_date = updatePayload.start_date;
         order.deposit_paid_date = updatePayload.deposit_paid_date;
         order.delivery_date = updatePayload.delivery_date;
-        depositAmountCell.textContent = finalDeposit.toLocaleString("fa-IR") + " تومان";
+        depositInput.value = String(finalDeposit);
+        refreshDepositPreview();
         remainingAmountCell.textContent = finalRemaining.toLocaleString("fa-IR") + " تومان";
         payment.title = "وضعیت تسویه ذخیره‌شده: " + payment.value;
         depositInput.title = "مبلغ بیعانه ثبت‌شده توسط مدیر: " + finalDeposit.toLocaleString("fa-IR") + " تومان";
