@@ -367,8 +367,15 @@ async function loadOrders() {
       const requiredDeposit = Number(order.deposit || 0);
       const remaining = Number.isFinite(Number(order.remaining)) ? Number(order.remaining) : total - requiredDeposit;
       const size = order.size || order.order_type || "ثبت نشده";
-      const start = order.start_date || "هنوز تعیین نشده";
-      const delivery = order.delivery_date || "هنوز تعیین نشده";
+      const start = order.start_date || "هنوز توسط مدیر تعیین نشده؛ مدیر درباره زمان شروع سفارش اطلاع‌رسانی خواهد کرد.";
+      const delivery = order.delivery_date || "هنوز توسط مدیر تعیین نشده؛ مدیر درباره زمان تحویل سفارش اطلاع‌رسانی خواهد کرد.";
+      const depositPaidDate = order.deposit_paid_date || "هنوز توسط مدیر ثبت نشده؛ مدیر درباره تاریخ واریز بیعانه اطلاع‌رسانی خواهد کرد.";
+      const depositText = requiredDeposit > 0
+        ? requiredDeposit.toLocaleString("fa-IR") + " تومان"
+        : "هنوز تعیین نشده؛ مبلغ و زمان واریز بیعانه را مدیر اطلاع‌رسانی خواهد کرد.";
+      const remainingText = Number.isFinite(remaining) && remaining > 0
+        ? remaining.toLocaleString("fa-IR") + " تومان"
+        : (total > 0 && remaining === 0 ? "۰ تومان" : "هنوز مشخص نشده؛ مدیر اطلاع‌رسانی خواهد کرد.");
       const message = [
         "Yasna_art | جزئیات سفارش",
         "------------------------------",
@@ -379,12 +386,12 @@ async function loadOrders() {
         "توضیحات سفارش: " + (order.design_details || "ندارد"),
         "",
         "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
-        "بیعانه ثبت‌شده: " + requiredDeposit.toLocaleString("fa-IR") + " تومان",
-        "باقی‌مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
+        "بیعانه ثبت‌شده: " + depositText,
+        "باقی‌مانده: " + remainingText,
         "",
         "تاریخ شروع طراحی: " + start,
         "تاریخ و ساعت تحویل: " + delivery,
-        "تاریخ واریز بیعانه: " + (order.deposit_paid_date || "هنوز ثبت نشده"),
+        "تاریخ واریز بیعانه: " + depositPaidDate,
         "",
         "زمان پرداخت بیعانه: فقط پس از آنکه مدیر تاریخ شروع سفارش را انتخاب و برای شما ارسال کرد.",
         "مهلت واریز بیعانه: حداکثر یک روز پس از دریافت تاریخ شروع سفارش.",
