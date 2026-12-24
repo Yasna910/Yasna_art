@@ -372,8 +372,10 @@ async function loadOrders() {
         : (orderSizeForPrice === "A5"
           ? "۵۰۰٬۰۰۰ تا ۸۰۰٬۰۰۰ تومان؛ مبلغ نهایی را مدیر با توجه به طرح تعیین می‌کند."
           : "مبلغ نهایی توسط مدیر تعیین و اطلاع‌رسانی خواهد شد.");
-      const requiredDeposit = Number(order.deposit || 0);
-      const remaining = Number.isFinite(Number(order.remaining)) ? Number(order.remaining) : total - requiredDeposit;
+      const hasDeposit = order.deposit !== null && order.deposit !== undefined && String(order.deposit).trim() !== "" && Number(order.deposit) > 0;
+      const requiredDeposit = hasDeposit ? Number(order.deposit) : 0;
+      const hasRemaining = order.remaining !== null && order.remaining !== undefined && String(order.remaining).trim() !== "" && Number.isFinite(Number(order.remaining));
+      const remaining = hasRemaining ? Number(order.remaining) : (hasDeposit && total > 0 ? total - requiredDeposit : null);
       const size = order.size || order.order_type || "ثبت نشده";
       const start = order.start_date || "هنوز توسط مدیر تعیین نشده؛ مدیر درباره زمان شروع سفارش اطلاع‌رسانی خواهد کرد.";
       const delivery = order.delivery_date || "هنوز توسط مدیر تعیین نشده؛ مدیر درباره زمان تحویل سفارش اطلاع‌رسانی خواهد کرد.";
@@ -381,9 +383,9 @@ async function loadOrders() {
       const depositText = requiredDeposit > 0
         ? requiredDeposit.toLocaleString("fa-IR") + " تومان"
         : "هنوز تعیین نشده؛ مبلغ و زمان واریز بیعانه را مدیر اطلاع‌رسانی خواهد کرد.";
-      const remainingText = Number.isFinite(remaining) && remaining > 0
-        ? remaining.toLocaleString("fa-IR") + " تومان"
-        : (total > 0 && remaining === 0 ? "۰ تومان" : "هنوز مشخص نشده؛ مدیر اطلاع‌رسانی خواهد کرد.");
+      const remainingText = remaining !== null && Number.isFinite(remaining)
+        ? (remaining > 0 ? remaining.toLocaleString("fa-IR") + " تومان" : "۰ تومان")
+        : "هنوز مشخص نشده؛ مدیر پس از تعیین مبلغ بیعانه اطلاع‌رسانی خواهد کرد.";
       const message = [
         "Yasna_art | جزئیات سفارش",
         "------------------------------",
