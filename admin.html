@@ -49,9 +49,9 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 body.manager-only header,body.manager-only footer{display:none}body.manager-only main{max-width:1100px;margin:24px auto}body.manager-only main>section:not(#admin){display:none!important}body.manager-only #admin{display:block!important;max-width:none;margin:0}
 html.manager-only body>header,html.manager-only body>footer{display:none!important}html.manager-only body>main>section:not(#admin){display:none!important}html.manager-only body>main #admin{display:block!important;visibility:visible!important;max-width:none;margin:0}
 </style>
-<script>document.documentElement.classList.add("manager-only");</script>
+<script>document.documentElement.classList.add("manager-only");const u=new URL(location.href);u.searchParams.set("manager","1");history.replaceState(null,"",u.toString());</script>
 </head>
-<body>
+<body class="manager-only">
 <header>
   <h1>Yasna_art</h1>
   <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
@@ -133,7 +133,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
 <section class="panel hidden" id="admin">
   <h2>🔐 پنل مدیریت سفارش‌ها</h2>
   <p class="small">ورود مدیر با رمز اختصاصی انجام می‌شود.</p>
-  <form id="adminLogin" onsubmit="return false" style="display:grid;grid-template-columns:1fr;gap:12px">
+  <form id="adminLogin" style="display:grid;grid-template-columns:1fr;gap:12px">
     <div class="field"><label for="adminPassword">رمز عبور مدیر</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
     <div class="field"><button type="submit">ورود به پنل</button></div>
   </form>
@@ -175,7 +175,7 @@ const ADMIN_USER_ID = "2ef6b5c2-b834-4006-9e84-c2b791124a45";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 // The public customer URL never displays the management area. Only the dedicated manager shortcut reveals it.
-let managerView = true;
+let managerView = new URLSearchParams(window.location.search).get("manager") === "1";
 if (managerView) {
   document.body.classList.add("manager-only");
   $("admin").classList.remove("hidden");
@@ -186,15 +186,24 @@ window.addEventListener("hashchange", () => {
 });
 const sizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500000 };
 const money = value => Number(value).toLocaleString("fa-IR") + " تومان";
+function normalizeDigits(value) { return String(value ?? "").replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))); }
 function updatePricePreview() {
   const selectedSize = $("size").value;
   const total = sizePrices[selectedSize];
   const isA5 = selectedSize === "A5";
   $("a5PublicPrice").style.display = "";
   $("a5PriceHint").style.display = isA5 ? "" : "none";
-  $("totalPreview").textContent = isA5 ? "مبلغ کل: توسط مدیر بین ۵۰۰ تا ۸۰۰ هزار تومان تعیین می‌شود" : "مبلغ کل: " + (total ? money(total) : "—");
-  $("depositPreview").textContent = "بیعانه: پس از انتخاب بله/خیر توسط مدیر محاسبه می‌شود";
-  $("remainingPreview").textContent = "مانده: پس از انتخاب مدیر محاسبه می‌شود";
+  if (isA5) {
+    $("totalPreview").textContent = "مبلغ کل: پس از تعیین قیمت توسط مدیر (۵۰۰ تا ۸۰۰ هزار تومان)";
+    $("depositPreview").textContent = "بیعانه ۵۰٪: پس از تعیین قیمت نهایی محاسبه می‌شود";
+    $("remainingPreview").textContent = "مانده ۵۰٪: پس از تعیین قیمت نهایی محاسبه می‌شود";
+    return;
+  }
+  const deposit = total ? total / 2 : 0;
+  const remaining = total ? total - deposit : 0;
+  $("totalPreview").textContent = "مبلغ کل: " + (total ? money(total) : "—");
+  $("depositPreview").textContent = "بیعانه ۵۰٪: " + (total ? money(deposit) : "—");
+  $("remainingPreview").textContent = "مانده ۵۰٪: " + (total ? money(remaining) : "—");
 }
 $("size").addEventListener("change", updatePricePreview);
 updatePricePreview();
@@ -209,18 +218,18 @@ $("orderForm").addEventListener("submit", async event => {
   try {
     const body = new FormData();
     body.append("customer_name", $("customer").value.trim());
-    body.append("phone", $("phone").value.trim());
+    body.append("phone", normalizeDigits($("phone").value).trim());
     body.append("size", $("size").value);
     body.append("design_details", $("detail").value.trim());
     body.append("website", $("website").value.trim());
     const photo = $("photo").files?.[0];
     if (photo) body.append("photo", photo);
     const response = await fetch(SUPABASE_URL + "/functions/v1/submit-order", { method: "POST", body });
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.ok) throw new Error(result.error || "ثبت سفارش انجام نشد.");
     $("message").replaceChildren();
     const successText = document.createElement("div");
-    successText.textContent = "سفارش شما با موفقیت ثبت شد. مدیر درباره جزئیات سفارش و هماهنگی‌های لازم از طریق پیامک با شما در ارتباط خواهد بود.";
+    successText.textContent = result.sms_notification_sent ? "سفارش شما با موفقیت ثبت شد. پیامک تأیید نیز ارسال شد." : "سفارش شما با موفقیت ثبت شد. مدیر برای هماهنگی از طریق روبیکا با شما در ارتباط خواهد بود.";
     const orderNumber = document.createElement("p");
     orderNumber.textContent = "شماره سفارش: " + result.order_id;
     orderNumber.style.cssText = "margin:8px 0;font-weight:600";
@@ -369,8 +378,7 @@ async function loadOrders() {
         "وضعیت پرداخت مبلغ کل: " + (payment.value === "تسویه شده" ? "بله" : "خیر"),
         "زمان تحویل: " + (yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : delivery),
         "با سپاس - Yasna_art"
-      ].join("
-");
+      ].join("\\n");
       const smsLink = document.createElement("a");
       smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
       smsLink.style.display = "none";
@@ -801,36 +809,28 @@ async function loadOrders() {
 }
 $("adminLogin").addEventListener("submit", async e => {
   e.preventDefault();
-  e.stopPropagation();
-  const loginButton = $("adminLogin").querySelector('button[type="submit"]');
-  loginButton.disabled = true;
   $("adminMessage").textContent = "در حال ورود…";
-  try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: "Yasnawindows91@gmail.com", password: $("adminPassword").value
-    });
-    if (error) throw error;
-    if (data.user?.id !== ADMIN_USER_ID) {
-      await supabase.auth.signOut();
-      throw new Error("این حساب اجازه ورود به پنل مدیریت را ندارد.");
-    }
-    managerView = true;
-    document.documentElement.classList.add("manager-only");
-    document.body.classList.add("manager-only");
-    $("admin").classList.remove("hidden");
-    const managerUrl = new URL(window.location.href);
-    managerUrl.searchParams.set("manager", "1");
-    managerUrl.hash = "admin";
-    window.history.replaceState(null, "", managerUrl.toString());
-    $("adminLogin").classList.add("hidden");
-    $("adminDashboard").classList.remove("hidden");
-    $("adminNavLink").classList.remove("hidden");
-    await loadOrders();
-  } catch (error) {
-    $("adminMessage").textContent = error?.message || "ورود انجام نشد؛ اتصال را بررسی کنید.";
-  } finally {
-    loginButton.disabled = false;
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: "Yasnawindows91@gmail.com", password: $("adminPassword").value
+  });
+  if (error || data.user?.id !== ADMIN_USER_ID) {
+    await supabase.auth.signOut();
+    $("adminMessage").textContent = "این حساب اجازه ورود به پنل مدیریت را ندارد.";
+    return;
   }
+  // Ensure a successful manager login always stays in the dedicated manager view.
+  managerView = true;
+  document.documentElement.classList.add("manager-only");
+  document.body.classList.add("manager-only");
+  $("admin").classList.remove("hidden");
+  const managerUrl = new URL(window.location.href);
+  managerUrl.searchParams.set("manager", "1");
+  managerUrl.hash = "admin";
+  window.history.replaceState(null, "", managerUrl.toString());
+  $("adminLogin").classList.add("hidden");
+  $("adminDashboard").classList.remove("hidden");
+  $("adminNavLink").classList.remove("hidden");
+  await loadOrders();
 });
 $("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
 $("adminLogout").addEventListener("click", async () => {
