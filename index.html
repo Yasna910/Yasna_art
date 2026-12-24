@@ -351,8 +351,12 @@ async function loadOrders() {
         $("adminMessage").textContent = "شماره تماس این سفارش معتبر نیست؛ ابتدا شماره مشتری را بررسی کنید.";
         return;
       }
-      const total = Number(totalInput.value || order.total_price || 0);
-      const deposit = Number(depositInput.value ?? order.deposit ?? 0);
+      // اگر ورودی خالی باشد، از مبالغ ذخیره‌شده سفارش استفاده کن؛
+      // مقدار خالی input نباید به‌اشتباه صفر در پیامک ثبت شود.
+      const totalText = String(totalInput.value ?? "").trim();
+      const depositText = String(depositInput.value ?? "").trim();
+      const total = totalText !== "" ? Number(totalText) : Number(order.total_price || 0);
+      const deposit = depositText !== "" ? Number(depositText) : Number(order.deposit || 0);
       const remaining = Math.max(0, total - deposit);
       const size = order.size || order.order_type || "ثبت نشده";
       const delivery = order.delivery_date || "هنوز تعیین نشده";
