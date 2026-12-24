@@ -56,7 +56,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   <h1>Yasna_art</h1>
   <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
   <nav>
-    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
+    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="?manager=1" id="managerEntryLink">ورود مدیر</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
   </nav>
 </header>
 <main>
@@ -831,9 +831,16 @@ $("adminLogout").addEventListener("click", async () => {
 supabase.auth.getSession().then(async ({ data }) => {
   const sessionUserId = data.session?.user?.id;
   if (sessionUserId === ADMIN_USER_ID) {
+    managerView = true;
+    document.documentElement.classList.add("manager-only");
+    document.body.classList.add("manager-only");
+    $("admin").classList.remove("hidden");
     $("adminNavLink").classList.remove("hidden");
     $("adminLogin").classList.add("hidden");
     $("adminDashboard").classList.remove("hidden");
+    const managerUrl = new URL(window.location.href);
+    managerUrl.searchParams.set("manager", "1");
+    window.history.replaceState(null, "", managerUrl.toString());
     await loadOrders();
   } else {
     $("adminNavLink").classList.add("hidden");
