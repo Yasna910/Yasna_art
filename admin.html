@@ -93,6 +93,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   <form id="orderForm">
     <div class="field"><label for="customer">نام و نام خانوادگی</label><input id="customer" required maxlength="80" placeholder="نام مشتری"></div>
     <div class="field"><label for="phone">شماره تماس</label><input id="phone" required inputmode="tel" maxlength="20" placeholder="شماره تماس"></div>
+    <div class="field"><label for="rubikaId">آیدی روبیکا که با آن فعال هستید</label><input id="rubikaId" required maxlength="41" pattern="@?[A-Za-z0-9_]{3,40}" dir="ltr" autocomplete="off" placeholder="@Yasna_art405"><span class="small">آیدی روبیکای خود را همراه با @ وارد کنید.</span></div>
     <div class="field"><label for="size">سایز طراحی</label><select id="size" required><option value="">انتخاب سایز</option><option>A1</option><option>A2</option><option>A3</option><option>A4</option><option>A5</option></select></div>
     <div class="field full" id="pricePreview" style="background:#eff9fd;border:1px solid #d5eaf3;border-radius:15px;padding:13px;line-height:2">
       <b>محاسبه خودکار هزینه</b>
@@ -219,6 +220,7 @@ $("orderForm").addEventListener("submit", async event => {
     const body = new FormData();
     body.append("customer_name", $("customer").value.trim());
     body.append("phone", normalizeDigits($("phone").value).trim());
+    body.append("rubika_id", $("rubikaId").value.trim());
     body.append("size", $("size").value);
     body.append("design_details", $("detail").value.trim());
     body.append("website", $("website").value.trim());
@@ -339,7 +341,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ واریز بیعانه","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","آیدی روبیکا","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ واریز بیعانه","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -350,6 +352,7 @@ async function loadOrders() {
     addCell(tr, ++displayOrderNumber);
     const customerNameCell = addCell(tr, order.customer_name);
     const customerPhoneCell = addCell(tr, order.phone);
+    addCell(tr, order.rubika_id || "ثبت نشده");
     const smsCell = document.createElement("td");
     const smsButton = document.createElement("button");
     smsButton.type = "button";
@@ -403,6 +406,7 @@ async function loadOrders() {
         "شماره سفارش: " + smsOrder.id,
         "نام مشتری: " + (smsOrder.customer_name || "—"),
         "شماره تماس: " + (smsOrder.phone || "—"),
+        "آیدی روبیکا: " + (smsOrder.rubika_id || "ثبت نشده"),
         "سایز طراحی: " + size,
         "توضیحات سفارش: " + (smsOrder.design_details || "ندارد"),
         "",
