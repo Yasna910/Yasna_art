@@ -371,9 +371,8 @@ async function loadOrders() {
       const start = order.start_date || "هنوز تعیین نشده";
       const delivery = order.delivery_date || "هنوز تعیین نشده";
       const message = [
-        "━━━━━━━━━━━━━━━━━━",
-        "🦋 جزئیات سفارش شما | Yasna_art",
-        "━━━━━━━━━━━━━━━━━━",
+        "Yasna_art | جزئیات سفارش",
+        "------------------------------",
         "شماره سفارش: " + order.id,
         "نام مشتری: " + (order.customer_name || "—"),
         "شماره تماس: " + (order.phone || "—"),
