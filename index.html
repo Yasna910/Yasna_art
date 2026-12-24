@@ -193,9 +193,17 @@ function updatePricePreview() {
   const isA5 = selectedSize === "A5";
   $("a5PublicPrice").style.display = "";
   $("a5PriceHint").style.display = isA5 ? "" : "none";
-  $("totalPreview").textContent = isA5 ? "مبلغ کل: توسط مدیر بین ۵۰۰ تا ۸۰۰ هزار تومان تعیین می‌شود" : "مبلغ کل: " + (total ? money(total) : "—");
-  $("depositPreview").textContent = "بیعانه: پس از انتخاب بله/خیر توسط مدیر محاسبه می‌شود";
-  $("remainingPreview").textContent = "مانده: پس از انتخاب مدیر محاسبه می‌شود";
+  if (isA5) {
+    $("totalPreview").textContent = "مبلغ کل: پس از تعیین قیمت توسط مدیر (۵۰۰ تا ۸۰۰ هزار تومان)";
+    $("depositPreview").textContent = "بیعانه ۵۰٪: پس از تعیین قیمت نهایی محاسبه می‌شود";
+    $("remainingPreview").textContent = "مانده ۵۰٪: پس از تعیین قیمت نهایی محاسبه می‌شود";
+    return;
+  }
+  const deposit = total ? total / 2 : 0;
+  const remaining = total ? total - deposit : 0;
+  $("totalPreview").textContent = "مبلغ کل: " + (total ? money(total) : "—");
+  $("depositPreview").textContent = "بیعانه ۵۰٪: " + (total ? money(deposit) : "—");
+  $("remainingPreview").textContent = "مانده ۵۰٪: " + (total ? money(remaining) : "—");
 }
 $("size").addEventListener("change", updatePricePreview);
 updatePricePreview();
@@ -370,8 +378,7 @@ async function loadOrders() {
         "وضعیت پرداخت مبلغ کل: " + (payment.value === "تسویه شده" ? "بله" : "خیر"),
         "زمان تحویل: " + (yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : delivery),
         "با سپاس - Yasna_art"
-      ].join("
-");
+      ].join("\\n");
       const smsLink = document.createElement("a");
       smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
       smsLink.style.display = "none";
