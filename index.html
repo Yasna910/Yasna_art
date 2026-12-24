@@ -220,7 +220,7 @@ $("orderForm").addEventListener("submit", async event => {
     if (!response.ok || !result.ok) throw new Error(result.error || "ثبت سفارش انجام نشد.");
     $("message").replaceChildren();
     const successText = document.createElement("div");
-    successText.textContent = result.sms_notification_sent ? "سفارش شما با موفقیت ثبت شد. پیامک تأیید نیز ارسال شد." : "سفارش شما با موفقیت ثبت شد. مدیر برای هماهنگی از طریق روبیکا با شما در ارتباط خواهد بود.";
+    successText.textContent = result.notification_sent ? "سفارش شما با موفقیت ثبت شد و جزئیات آن، همراه با آیدی روبیکای شما، به روبیکای مدیر ارسال شد." : "سفارش شما با موفقیت ثبت شد، اما ارسال پیام روبیکا تأیید نشد؛ مدیر می‌تواند سفارش را در پنل مدیریت ببیند.";
     const orderNumber = document.createElement("p");
     orderNumber.textContent = "شماره سفارش: " + result.order_id;
     orderNumber.style.cssText = "margin:8px 0;font-weight:600";
