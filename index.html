@@ -359,15 +359,16 @@ async function loadOrders() {
       const message = [
         "Yasna_art - جزئیات سفارش",
         "شماره سفارش: " + order.id,
-        "نام: " + (order.customer_name || "—"),
+        "نام مشتری: " + (order.customer_name || "—"),
+        "شماره تماس: " + (order.phone || "—"),
         "سایز: " + size,
+        "توضیحات سفارش: " + (order.description || order.notes || "—"),
         "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
         "بیعانه: " + deposit.toLocaleString("fa-IR") + " تومان",
         "مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
         "وضعیت پرداخت مبلغ کل: " + (payment.value === "تسویه شده" ? "بله" : "خیر"),
-        "زمان تحویل: " + (yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : delivery),
-        "با سپاس - Yasna_art"
-      ].join("\\n");
+        "زمان تحویل: " + (yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : delivery)
+      ].join("\n");
       const smsLink = document.createElement("a");
       smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
       smsLink.style.display = "none";
