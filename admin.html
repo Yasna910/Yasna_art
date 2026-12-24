@@ -505,7 +505,7 @@ async function loadOrders() {
     depositCell.appendChild(depositPaidSelect); tr.appendChild(depositCell);
     depositPaidSelect.addEventListener("change", () => {
       depositInput.disabled = false;
-      depositInput.readOnly = false;
+      depositInput.readOnly = true;
       refreshDepositPreview();
     });
     const registeredAt = order.order_date || (order.created_at ? new Date(order.created_at).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—");
@@ -908,7 +908,7 @@ async function loadOrders() {
           }
         }
         saveStatus.style.color = "#267b59";
-        saveStatus.textContent = "✓ با موفقیت ذخیره شد" + (deliveryChanged ? (deliveryNotice.includes("پیام روبیکا ارسال شد") ? "؛ پیام روبیکا هم ارسال شد" : "؛ " + deliveryNotice.slice(1)) : "");
+        saveStatus.textContent = "✓ با موفقیت ذخیره شد" + ((startChanged || deliveryChanged) ? (deliveryNotice.includes("پیام روبیکا ارسال شد") ? "؛ پیام روبیکا هم ارسال شد" : "؛ " + deliveryNotice.slice(1)) : "");
         $("adminMessage").textContent = "تغییرات سفارش " + order.id + " با موفقیت ذخیره شد." + deliveryNotice;
       } catch (error) {
         saveStatus.style.color = "#a32929";
