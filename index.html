@@ -186,6 +186,7 @@ window.addEventListener("hashchange", () => {
 });
 const sizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500000 };
 const money = value => Number(value).toLocaleString("fa-IR") + " تومان";
+function normalizeDigits(value) { return String(value ?? "").replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))); }
 function updatePricePreview() {
   const selectedSize = $("size").value;
   const total = sizePrices[selectedSize];
@@ -209,18 +210,18 @@ $("orderForm").addEventListener("submit", async event => {
   try {
     const body = new FormData();
     body.append("customer_name", $("customer").value.trim());
-    body.append("phone", $("phone").value.trim());
+    body.append("phone", normalizeDigits($("phone").value).trim());
     body.append("size", $("size").value);
     body.append("design_details", $("detail").value.trim());
     body.append("website", $("website").value.trim());
     const photo = $("photo").files?.[0];
     if (photo) body.append("photo", photo);
     const response = await fetch(SUPABASE_URL + "/functions/v1/submit-order", { method: "POST", body });
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.ok) throw new Error(result.error || "ثبت سفارش انجام نشد.");
     $("message").replaceChildren();
     const successText = document.createElement("div");
-    successText.textContent = "سفارش شما با موفقیت ثبت شد. مدیر درباره جزئیات سفارش و هماهنگی‌های لازم از طریق پیامک با شما در ارتباط خواهد بود.";
+    successText.textContent = result.sms_notification_sent ? "سفارش شما با موفقیت ثبت شد. پیامک تأیید نیز ارسال شد." : "سفارش شما با موفقیت ثبت شد. مدیر برای هماهنگی از طریق روبیکا با شما در ارتباط خواهد بود.";
     const orderNumber = document.createElement("p");
     orderNumber.textContent = "شماره سفارش: " + result.order_id;
     orderNumber.style.cssText = "margin:8px 0;font-weight:600";
