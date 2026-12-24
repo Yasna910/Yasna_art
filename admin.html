@@ -377,9 +377,12 @@ async function loadOrders() {
       const hasRemaining = order.remaining !== null && order.remaining !== undefined && String(order.remaining).trim() !== "" && Number.isFinite(Number(order.remaining));
       const remaining = hasRemaining ? Number(order.remaining) : (hasDeposit && total > 0 ? total - requiredDeposit : null);
       const size = order.size || order.order_type || "ثبت نشده";
-      const start = order.start_date || "هنوز توسط مدیر تعیین نشده؛ مدیر درباره زمان شروع سفارش اطلاع‌رسانی خواهد کرد.";
-      const delivery = order.delivery_date || "هنوز توسط مدیر تعیین نشده؛ مدیر درباره زمان تحویل سفارش اطلاع‌رسانی خواهد کرد.";
-      const depositPaidDate = order.deposit_paid_date || "هنوز توسط مدیر ثبت نشده؛ مدیر درباره تاریخ واریز بیعانه اطلاع‌رسانی خواهد کرد.";
+      const hasStartDate = Boolean(order.start_date && String(order.start_date).trim());
+      const hasDeliveryDate = Boolean(order.delivery_date && String(order.delivery_date).trim());
+      const hasDepositPaidDate = Boolean(order.deposit_paid_date && String(order.deposit_paid_date).trim());
+      const start = hasStartDate ? order.start_date : "هنوز تعیین نشده؛ مدیر زمان شروع سفارش را اطلاع می‌دهد.";
+      const delivery = hasDeliveryDate ? order.delivery_date : "هنوز تعیین نشده؛ مدیر زمان تحویل را اطلاع می‌دهد.";
+      const depositPaidDate = hasDepositPaidDate ? order.deposit_paid_date : "هنوز ثبت نشده؛ مدیر زمان واریز بیعانه را اطلاع می‌دهد.";
       const depositText = requiredDeposit > 0
         ? requiredDeposit.toLocaleString("fa-IR") + " تومان"
         : "هنوز تعیین نشده؛ مبلغ و زمان واریز بیعانه را مدیر اطلاع‌رسانی خواهد کرد.";
@@ -403,9 +406,11 @@ async function loadOrders() {
         "تاریخ و ساعت تحویل: " + delivery,
         "تاریخ واریز بیعانه: " + depositPaidDate,
         "",
-        "زمان پرداخت بیعانه: فقط پس از آنکه مدیر تاریخ شروع سفارش را انتخاب و برای شما ارسال کرد.",
-        "مهلت واریز بیعانه: حداکثر یک روز پس از دریافت تاریخ شروع سفارش.",
-        "پس از واریز، تصویر فیش را در روبیکا برای مدیر ارسال کنید.",
+        ...(!hasStartDate ? [
+          "زمان پرداخت بیعانه: پس از آنکه مدیر تاریخ شروع سفارش را انتخاب و برای شما ارسال کرد.",
+          "مهلت واریز بیعانه: حداکثر یک روز پس از دریافت تاریخ شروع سفارش."
+        ] : []),
+        ...(hasDepositPaidDate ? [] : ["پس از واریز بیعانه، تصویر فیش را در روبیکا برای مدیر ارسال کنید."]),
         "مانده سفارش پس از اتمام طراحی طبق توافق پرداخت می‌شود.",
         "",
         "اطلاعات واریز:",
