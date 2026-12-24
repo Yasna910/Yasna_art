@@ -171,6 +171,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 
 const SUPABASE_URL = "https://doxnrvpanvraqovrzell.supabase.co";
 const SUPABASE_KEY = "sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X";
+const ADMIN_USER_ID = "2ef6b5c2-b834-4006-9e84-c2b791124a45";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 // The public customer URL never displays the management area. Only the dedicated manager shortcut reveals it.
@@ -797,10 +798,14 @@ async function loadOrders() {
 $("adminLogin").addEventListener("submit", async e => {
   e.preventDefault();
   $("adminMessage").textContent = "در حال ورود…";
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: "Yasnawindows91@gmail.com", password: $("adminPassword").value
   });
-  if (error) { $("adminMessage").textContent = "ورود انجام نشد؛ رمز را بررسی کنید یا حساب مدیر هنوز ساخته نشده است."; return; }
+  if (error || data.user?.id !== ADMIN_USER_ID) {
+    await supabase.auth.signOut();
+    $("adminMessage").textContent = "این حساب اجازه ورود به پنل مدیریت را ندارد.";
+    return;
+  }
   $("adminLogin").classList.add("hidden");
   $("adminDashboard").classList.remove("hidden");
   $("adminNavLink").classList.remove("hidden");
@@ -815,8 +820,8 @@ $("adminLogout").addEventListener("click", async () => {
   $("adminMessage").textContent = "از پنل خارج شدید.";
 });
 supabase.auth.getSession().then(async ({ data }) => {
-  const sessionEmail = data.session?.user?.email?.toLowerCase();
-  if (sessionEmail === "yasnawindows91@gmail.com") {
+  const sessionUserId = data.session?.user?.id;
+  if (sessionUserId === ADMIN_USER_ID) {
     $("adminNavLink").classList.remove("hidden");
     $("adminLogin").classList.add("hidden");
     $("adminDashboard").classList.remove("hidden");
