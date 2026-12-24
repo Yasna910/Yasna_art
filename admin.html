@@ -363,29 +363,43 @@ async function loadOrders() {
         return;
       }
       const total = Number(order.total_price || 0);
-      const deposit = Number(order.deposit || 0);
-      const remaining = Number(order.remaining ?? (total - deposit));
+      // The advance payment is always calculated as half of the agreed total.
+      const requiredDeposit = Math.round(total / 2);
+      const remaining = total - requiredDeposit;
       const size = order.size || order.order_type || "ثبت نشده";
+      const start = order.start_date || "هنوز تعیین نشده";
       const delivery = order.delivery_date || "هنوز تعیین نشده";
       const message = [
-        "Yasna_art - جزئیات سفارش",
+        "━━━━━━━━━━━━━━━━━━",
+        "🦋 جزئیات سفارش شما | Yasna_art",
+        "━━━━━━━━━━━━━━━━━━",
         "شماره سفارش: " + order.id,
         "نام مشتری: " + (order.customer_name || "—"),
         "شماره تماس: " + (order.phone || "—"),
-        "سایز: " + size,
+        "سایز طراحی: " + size,
         "توضیحات سفارش: " + (order.design_details || "ندارد"),
-        "مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
-        "بیعانه (۵۰٪): " + deposit.toLocaleString("fa-IR") + " تومان",
-        "باقی‌مانده: " + remaining.toLocaleString("fa-IR") + " تومان",
-        "وضعیت بیعانه: " + (order.deposit_status || "ثبت نشده"),
-        "وضعیت پرداخت: " + (order.payment_status || "تسویه نشده"),
-        "تاریخ شروع: " + (order.start_date || "ثبت نشده"),
-        "زمان تحویل: " + delivery,
-        "اطلاعات واریز بیعانه و باقی‌مانده:",
+        "",
+        "💰 مبلغ کل: " + total.toLocaleString("fa-IR") + " تومان",
+        "🔸 بیعانه (۵۰٪ مبلغ کل): " + requiredDeposit.toLocaleString("fa-IR") + " تومان",
+        "🔸 باقی‌مانده (۵۰٪): " + remaining.toLocaleString("fa-IR") + " تومان",
+        "",
+        "📅 تاریخ شروع طراحی: " + start,
+        "📦 تاریخ و ساعت تحویل: " + delivery,
+        "",
+        "❗ توجه مهم درباره پرداخت:",
+        "برای شروع طراحی، پرداخت بیعانه الزامی است.",
+        "بیعانه دقیقاً نصف مبلغ کل سفارش (۵۰٪) است و باید پیش از شروع طراحی واریز شود.",
+        "۵۰٪ باقی‌مانده پس از اتمام طراحی دریافت می‌شود.",
+        "",
+        "💳 اطلاعات واریز:",
         "شماره کارت: ۶۱۰۴۳۳۸۹۲۹۱۹۷۶۷۷",
         "به نام: یسنا عباسی",
         "لطفاً پس از واریز، رسید پرداخت را برای مدیر ارسال کنید.",
-        "با سپاس - Yasna_art"
+        "",
+        "وضعیت ثبت‌شده بیعانه: " + (order.deposit_status || "در انتظار پرداخت"),
+        "وضعیت پرداخت: " + (order.payment_status || "تسویه نشده"),
+        "━━━━━━━━━━━━━━━━━━",
+        "با سپاس از انتخاب Yasna_art 🌷"
       ].join("\\n");
       const smsLink = document.createElement("a");
       smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
