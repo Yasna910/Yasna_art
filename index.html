@@ -171,16 +171,8 @@ const SUPABASE_KEY = "sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X";
 const ADMIN_USER_ID = "2ef6b5c2-b834-4006-9e84-c2b791124a45";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
-// The public customer URL never displays the management area. Only the dedicated manager shortcut reveals it.
-let managerView = new URLSearchParams(window.location.search).get("manager") === "1";
-if (managerView) {
-  document.body.classList.add("manager-only");
-  $("admin").classList.remove("hidden");
-}
-window.addEventListener("hashchange", () => {
-  if (managerView) $("admin").classList.remove("hidden");
-  else $("admin").classList.add("hidden");
-});
+// Customer page never activates manager mode; management is handled only by admin.html.
+const managerView = false;
 const sizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500000 };
 const money = value => Number(value).toLocaleString("fa-IR") + " تومان";
 function normalizeDigits(value) { return String(value ?? "").replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))); }
@@ -815,19 +807,8 @@ $("adminLogin").addEventListener("submit", async e => {
     $("adminMessage").textContent = "این حساب اجازه ورود به پنل مدیریت را ندارد.";
     return;
   }
-  // Ensure a successful manager login always stays in the dedicated manager view.
-  managerView = true;
-  document.documentElement.classList.add("manager-only");
-  document.body.classList.add("manager-only");
-  $("admin").classList.remove("hidden");
-  const managerUrl = new URL(window.location.href);
-  managerUrl.searchParams.set("manager", "1");
-  managerUrl.hash = "admin";
-  window.history.replaceState(null, "", managerUrl.toString());
-  $("adminLogin").classList.add("hidden");
-  $("adminDashboard").classList.remove("hidden");
-  $("adminNavLink").classList.remove("hidden");
-  await loadOrders();
+  await supabase.auth.signOut();
+  $("adminMessage").textContent = "برای ورود مدیر از آدرس جداگانه پنل مدیریت استفاده کنید.";
 });
 $("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
 $("adminLogout").addEventListener("click", async () => {
@@ -837,23 +818,9 @@ $("adminLogout").addEventListener("click", async () => {
   $("adminNavLink").classList.add("hidden");
   $("adminMessage").textContent = "از پنل خارج شدید.";
 });
-supabase.auth.getSession().then(async ({ data }) => {
-  const sessionUserId = data.session?.user?.id;
-  if (sessionUserId === ADMIN_USER_ID) {
-    managerView = true;
-    document.documentElement.classList.add("manager-only");
-    document.body.classList.add("manager-only");
-    $("admin").classList.remove("hidden");
-    $("adminNavLink").classList.remove("hidden");
-    $("adminLogin").classList.add("hidden");
-    $("adminDashboard").classList.remove("hidden");
-    const managerUrl = new URL(window.location.href);
-    managerUrl.searchParams.set("manager", "1");
-    window.history.replaceState(null, "", managerUrl.toString());
-    await loadOrders();
-  } else {
-    $("adminNavLink").classList.add("hidden");
-  }
+supabase.auth.getSession().then(() => {
+  $("admin").classList.add("hidden");
+  $("adminNavLink").classList.add("hidden");
 });
 </script>
 </body></html>
