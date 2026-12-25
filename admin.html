@@ -914,12 +914,22 @@ async function loadOrders() {
         remainingInput.value = finalRemaining.toLocaleString("fa-IR") + " تومان";
         payment.title = "وضعیت تسویه ذخیره‌شده: " + payment.value;
         depositInput.title = "مبلغ بیعانه ثبت‌شده توسط مدیر: " + finalDeposit.toLocaleString("fa-IR") + " تومان";
-        const startChanged = updatePayload.start_date !== previousStartDate;
-        const deliveryChanged = updatePayload.delivery_date !== previousDeliveryDate;
-        const deliveryNotice = "؛ اطلاعات ذخیره شد. برای ارسال جزئیات سفارش، دکمه «آماده‌سازی پیام روبیکا» را بزنید؛ هیچ پیامکی یا پیام خودکاری ارسال نمی‌شود.";
-        saveStatus.style.color = "#267b59";
-        saveStatus.textContent = "✓ اطلاعات سایت ذخیره شد" + deliveryNotice;
-        $("adminMessage").textContent = "تغییرات سفارش " + order.id + " ذخیره شد" + deliveryNotice;
+        saveStatus.style.color = "#367fa2";
+        saveStatus.textContent = "✓ اطلاعات ذخیره شد؛ در حال ارسال جزئیات سفارش به روبیکا…";
+        $("adminMessage").textContent = "اطلاعات سفارش " + order.id + " ذخیره شد؛ در حال ارسال پیام روبیکا…";
+        const { data: rubikaResult, error: rubikaError } = await supabase.functions.invoke("send-order-rubika", {
+          body: { order_id: order.id }
+        });
+        if (rubikaError || !rubikaResult?.ok || !rubikaResult?.sent) {
+          const rubikaMessage = rubikaResult?.error || rubikaError?.message || "ارسال پیام تأیید نشد.";
+          saveStatus.style.color = "#a32929";
+          saveStatus.textContent = "✓ اطلاعات ذخیره شد؛ اما پیام روبیکا ارسال نشد: " + rubikaMessage;
+          $("adminMessage").textContent = "سفارش ذخیره شد، اما پیام روبیکا ارسال نشد: " + rubikaMessage;
+        } else {
+          saveStatus.style.color = "#267b59";
+          saveStatus.textContent = "✓ اطلاعات ذخیره شد و جزئیات سفارش با موفقیت به روبیکای مشتری ارسال شد.";
+          $("adminMessage").textContent = "سفارش " + order.id + " ذخیره شد و پیام جزئیات آن به روبیکای مشتری ارسال شد.";
+        }
       } catch (error) {
         saveStatus.style.color = "#a32929";
         saveStatus.textContent = "ذخیره نشد: " + (error?.message || String(error));
