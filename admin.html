@@ -436,7 +436,7 @@ async function loadOrders() {
           "وضعیت پرداخت: " + (smsOrder.payment_status || "تسویه نشده"),
           "",
           "با سپاس | Yasna_art"
-        ].join("\\n");
+        ].join("\n");
         try {
           await navigator.clipboard.writeText(message);
         } catch {
