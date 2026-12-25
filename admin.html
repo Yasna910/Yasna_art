@@ -462,8 +462,8 @@ async function loadOrders() {
           window.location.assign(rubikaUrl);
         }
       } catch (error) {
-        if (rubikaWindow) rubikaWindow.close();
-        $("adminMessage").textContent = "آماده‌سازی پیام انجام نشد: " + (error?.message || String(error));
+        // Keep the Rubika tab open even if clipboard preparation fails.
+        $("adminMessage").textContent = "روبیکا باز شد، اما آماده‌سازی یا کپی متن کامل نشد: " + (error?.message || String(error)) + "؛ متن را دوباره از دکمه امتحان کنید.";
       } finally {
         smsButton.disabled = false;
         smsButton.textContent = "ارسال پیام به روبیکا";
