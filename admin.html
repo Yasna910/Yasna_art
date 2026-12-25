@@ -341,7 +341,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","آیدی روبیکا","ارسال جزئیات سفارش با پیامک به شماره مشتری","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ واریز بیعانه","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","نام مشتری","شماره تماس","آیدی روبیکا","ارسال پیام آماده در روبیکا","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ واریز بیعانه","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -356,97 +356,112 @@ async function loadOrders() {
     const smsCell = document.createElement("td");
     const smsButton = document.createElement("button");
     smsButton.type = "button";
-    smsButton.textContent = "ارسال پیامک به مشتری";
+    smsButton.textContent = "آماده‌سازی پیام روبیکا";
     smsButton.className = "secondary";
     smsButton.style.cssText = "padding:8px 10px;font-size:12px;white-space:nowrap";
-    smsButton.title = "جزئیات همین سفارش به شماره ثبت‌شده مشتری در برنامه پیامک آماده می‌شود؛ ارسال نهایی را تأیید کنید.";
+    smsButton.title = "متن کامل سفارش کپی می‌شود و گفت‌وگوی روبیکای همین مشتری باز می‌شود؛ ارسال فقط با زدن دکمه ارسال توسط مدیر انجام می‌شود.";
     smsButton.addEventListener("click", async () => {
+      const rubikaUsername = String(order.rubika_id || "").trim().replace(/^@/, "");
+      if (!/^[A-Za-z0-9_]{3,40}$/.test(rubikaUsername)) {
+        $("adminMessage").textContent = "آیدی روبیکای معتبر برای این مشتری ثبت نشده است؛ ابتدا آیدی مشتری را بررسی کنید.";
+        return;
+      }
+      const rubikaWindow = window.open("https://rubika.ir/" + encodeURIComponent(rubikaUsername), "_blank");
       smsButton.disabled = true;
-      const { data: latestOrder, error: latestOrderError } = await supabase.from("orders").select("*").eq("id", order.id).maybeSingle();
-      smsButton.disabled = false;
-      if (latestOrderError || !latestOrder) {
-        $("adminMessage").textContent = "اطلاعات به‌روز سفارش دریافت نشد؛ ابتدا اتصال و ذخیره سفارش را بررسی کنید.";
-        return;
+      smsButton.textContent = "در حال آماده‌سازی…";
+      try {
+        const { data: latestOrder, error: latestOrderError } = await supabase.from("orders").select("*").eq("id", order.id).maybeSingle();
+        if (latestOrderError || !latestOrder) throw new Error("اطلاعات به‌روز سفارش دریافت نشد؛ ابتدا اتصال و ذخیره سفارش را بررسی کنید.");
+        const smsOrder = latestOrder;
+        const orderSizeForPrice = String(smsOrder.size || smsOrder.order_type || "").trim().toUpperCase();
+        const standardSizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000 };
+        const savedTotal = Number(smsOrder.total_price || 0);
+        const total = savedTotal > 0 ? savedTotal : Number(standardSizePrices[orderSizeForPrice] || 0);
+        const totalText = total > 0
+          ? total.toLocaleString("fa-IR") + " تومان"
+          : (orderSizeForPrice === "A5"
+            ? "۵۰۰٬۰۰۰ تا ۸۰۰٬۰۰۰ تومان؛ مبلغ نهایی را مدیر با توجه به طرح تعیین می‌کند."
+            : "مبلغ نهایی توسط مدیر تعیین و اطلاع‌رسانی خواهد شد.");
+        const hasDeposit = smsOrder.deposit !== null && smsOrder.deposit !== undefined && String(smsOrder.deposit).trim() !== "" && Number(smsOrder.deposit) > 0;
+        const requiredDeposit = hasDeposit ? Number(smsOrder.deposit) : 0;
+        const hasRemaining = smsOrder.remaining !== null && smsOrder.remaining !== undefined && String(smsOrder.remaining).trim() !== "" && Number.isFinite(Number(smsOrder.remaining));
+        const remaining = hasRemaining ? Number(smsOrder.remaining) : (hasDeposit && total > 0 ? total - requiredDeposit : null);
+        const size = smsOrder.size || smsOrder.order_type || "ثبت نشده";
+        const hasStartDate = Boolean(smsOrder.start_date && String(smsOrder.start_date).trim());
+        const hasDeliveryDate = Boolean(smsOrder.delivery_date && String(smsOrder.delivery_date).trim());
+        const hasDepositPaidDate = Boolean(smsOrder.deposit_paid_date && String(smsOrder.deposit_paid_date).trim());
+        const start = hasStartDate ? smsOrder.start_date : "هنوز تعیین نشده؛ مدیر زمان شروع سفارش را اطلاع می‌دهد.";
+        const delivery = hasDeliveryDate ? smsOrder.delivery_date : "هنوز تعیین نشده؛ مدیر زمان تحویل را اطلاع می‌دهد.";
+        const depositPaidDate = hasDepositPaidDate ? smsOrder.deposit_paid_date : "هنوز ثبت نشده؛ مدیر زمان واریز بیعانه را اطلاع می‌دهد.";
+        const depositText = requiredDeposit > 0
+          ? requiredDeposit.toLocaleString("fa-IR") + " تومان"
+          : "هنوز تعیین نشده؛ مبلغ و زمان واریز بیعانه را مدیر اطلاع‌رسانی خواهد کرد.";
+        const remainingText = remaining !== null && Number.isFinite(remaining)
+          ? (remaining > 0 ? remaining.toLocaleString("fa-IR") + " تومان" : "۰ تومان")
+          : "هنوز مشخص نشده؛ مدیر پس از تعیین مبلغ بیعانه اطلاع‌رسانی خواهد کرد.";
+        const message = [
+          "Yasna_art | جزئیات سفارش",
+          "------------------------------",
+          "شماره سفارش: " + smsOrder.id,
+          "نام مشتری: " + (smsOrder.customer_name || "—"),
+          "شماره تماس: " + (smsOrder.phone || "—"),
+          "آیدی روبیکا: " + (smsOrder.rubika_id || "ثبت نشده"),
+          "سایز طراحی: " + size,
+          "توضیحات سفارش: " + (smsOrder.design_details || "ندارد"),
+          "",
+          "مبلغ کل: " + totalText,
+          "بیعانه ثبت‌شده: " + depositText,
+          "باقی‌مانده: " + remainingText,
+          "",
+          "تاریخ شروع طراحی: " + start,
+          "تاریخ و ساعت تحویل: " + delivery,
+          "تاریخ واریز بیعانه: " + depositPaidDate,
+          "",
+          ...(!hasStartDate ? [
+            "زمان پرداخت بیعانه: پس از آنکه مدیر تاریخ شروع سفارش را انتخاب و برای شما ارسال کرد.",
+            "مهلت واریز بیعانه: حداکثر یک روز پس از دریافت تاریخ شروع سفارش."
+          ] : []),
+          ...(hasDepositPaidDate ? [] : ["پس از واریز بیعانه، تصویر فیش را در روبیکا برای مدیر ارسال کنید."]),
+          "مانده سفارش پس از اتمام طراحی طبق توافق پرداخت می‌شود.",
+          "",
+          "اطلاعات واریز:",
+          "شماره کارت: ۶۱۰۴۳۳۸۹۲۹۱۹۷۶۷۷",
+          "به نام: یسنا عباسی",
+          "",
+          "هماهنگی و ارسال فیش در روبیکا: @Yasna_art405",
+          "لینک گفت‌وگو با مدیر: https://rubika.ir/Yasna_art405",
+          "مشاهده نمونه‌کارها در کانال روبیکا: https://rubika.ir/yart678",
+          "",
+          "وضعیت بیعانه: " + (smsOrder.deposit_status || "در انتظار پرداخت"),
+          "وضعیت پرداخت: " + (smsOrder.payment_status || "تسویه نشده"),
+          "",
+          "با سپاس | Yasna_art"
+        ].join("\\n");
+        try {
+          await navigator.clipboard.writeText(message);
+        } catch {
+          const temp = document.createElement("textarea");
+          temp.value = message;
+          temp.style.position = "fixed";
+          temp.style.opacity = "0";
+          document.body.appendChild(temp);
+          temp.select();
+          const copied = document.execCommand("copy");
+          temp.remove();
+          if (!copied) throw new Error("کپی متن ممکن نشد؛ اجازه دسترسی به کلیپ‌بورد مرورگر را فعال کنید.");
+        }
+        $("adminMessage").textContent = rubikaWindow
+          ? "متن کامل سفارش کپی شد و صفحه روبیکای مشتری باز شد؛ متن را در گفت‌وگو بچسبانید و خودتان دکمه ارسال را بزنید."
+          : "متن کامل سفارش کپی شد، اما باز شدن روبیکا مسدود شد؛ اجازه بازشدن پنجره را فعال کنید و متن را در چت مشتری بچسبانید.";
+      } catch (error) {
+        if (rubikaWindow) rubikaWindow.close();
+        $("adminMessage").textContent = "آماده‌سازی پیام انجام نشد: " + (error?.message || String(error));
+      } finally {
+        smsButton.disabled = false;
+        smsButton.textContent = "آماده‌سازی پیام روبیکا";
       }
-      const smsOrder = latestOrder;
-      const phone = String(smsOrder.phone || "").replace(/[\s()-]/g, "");
-      if (!/^\+?[0-9۰-۹]{10,15}$/.test(phone)) {
-        $("adminMessage").textContent = "شماره تماس این سفارش معتبر نیست؛ ابتدا شماره مشتری را بررسی کنید.";
-        return;
-      }
-      const orderSizeForPrice = String(smsOrder.size || smsOrder.order_type || "").trim().toUpperCase();
-      const standardSizePrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000 };
-      const savedTotal = Number(smsOrder.total_price || 0);
-      const total = savedTotal > 0 ? savedTotal : Number(standardSizePrices[orderSizeForPrice] || 0);
-      const totalText = total > 0
-        ? total.toLocaleString("fa-IR") + " تومان"
-        : (orderSizeForPrice === "A5"
-          ? "۵۰۰٬۰۰۰ تا ۸۰۰٬۰۰۰ تومان؛ مبلغ نهایی را مدیر با توجه به طرح تعیین می‌کند."
-          : "مبلغ نهایی توسط مدیر تعیین و اطلاع‌رسانی خواهد شد.");
-      const hasDeposit = smsOrder.deposit !== null && smsOrder.deposit !== undefined && String(smsOrder.deposit).trim() !== "" && Number(smsOrder.deposit) > 0;
-      const requiredDeposit = hasDeposit ? Number(smsOrder.deposit) : 0;
-      const hasRemaining = smsOrder.remaining !== null && smsOrder.remaining !== undefined && String(smsOrder.remaining).trim() !== "" && Number.isFinite(Number(smsOrder.remaining));
-      const remaining = hasRemaining ? Number(smsOrder.remaining) : (hasDeposit && total > 0 ? total - requiredDeposit : null);
-      const size = smsOrder.size || smsOrder.order_type || "ثبت نشده";
-      const hasStartDate = Boolean(smsOrder.start_date && String(smsOrder.start_date).trim());
-      const hasDeliveryDate = Boolean(smsOrder.delivery_date && String(smsOrder.delivery_date).trim());
-      const hasDepositPaidDate = Boolean(smsOrder.deposit_paid_date && String(smsOrder.deposit_paid_date).trim());
-      const start = hasStartDate ? smsOrder.start_date : "هنوز تعیین نشده؛ مدیر زمان شروع سفارش را اطلاع می‌دهد.";
-      const delivery = hasDeliveryDate ? smsOrder.delivery_date : "هنوز تعیین نشده؛ مدیر زمان تحویل را اطلاع می‌دهد.";
-      const depositPaidDate = hasDepositPaidDate ? smsOrder.deposit_paid_date : "هنوز ثبت نشده؛ مدیر زمان واریز بیعانه را اطلاع می‌دهد.";
-      const depositText = requiredDeposit > 0
-        ? requiredDeposit.toLocaleString("fa-IR") + " تومان"
-        : "هنوز تعیین نشده؛ مبلغ و زمان واریز بیعانه را مدیر اطلاع‌رسانی خواهد کرد.";
-      const remainingText = remaining !== null && Number.isFinite(remaining)
-        ? (remaining > 0 ? remaining.toLocaleString("fa-IR") + " تومان" : "۰ تومان")
-        : "هنوز مشخص نشده؛ مدیر پس از تعیین مبلغ بیعانه اطلاع‌رسانی خواهد کرد.";
-      const message = [
-        "Yasna_art | جزئیات سفارش",
-        "------------------------------",
-        "شماره سفارش: " + smsOrder.id,
-        "نام مشتری: " + (smsOrder.customer_name || "—"),
-        "شماره تماس: " + (smsOrder.phone || "—"),
-        "آیدی روبیکا: " + (smsOrder.rubika_id || "ثبت نشده"),
-        "سایز طراحی: " + size,
-        "توضیحات سفارش: " + (smsOrder.design_details || "ندارد"),
-        "",
-        "مبلغ کل: " + totalText,
-        "بیعانه ثبت‌شده: " + depositText,
-        "باقی‌مانده: " + remainingText,
-        "",
-        "تاریخ شروع طراحی: " + start,
-        "تاریخ و ساعت تحویل: " + delivery,
-        "تاریخ واریز بیعانه: " + depositPaidDate,
-        "",
-        ...(!hasStartDate ? [
-          "زمان پرداخت بیعانه: پس از آنکه مدیر تاریخ شروع سفارش را انتخاب و برای شما ارسال کرد.",
-          "مهلت واریز بیعانه: حداکثر یک روز پس از دریافت تاریخ شروع سفارش."
-        ] : []),
-        ...(hasDepositPaidDate ? [] : ["پس از واریز بیعانه، تصویر فیش را در روبیکا برای مدیر ارسال کنید."]),
-        "مانده سفارش پس از اتمام طراحی طبق توافق پرداخت می‌شود.",
-        "",
-        "اطلاعات واریز:",
-        "شماره کارت: ۶۱۰۴۳۳۸۹۲۹۱۹۷۶۷۷",
-        "به نام: یسنا عباسی",
-        "",
-        "هماهنگی و ارسال فیش در روبیکا: @Yasna_art405",
-        "لینک گفت‌وگو با مدیر: https://rubika.ir/Yasna_art405",
-        "مشاهده نمونه‌کارها در کانال روبیکا: https://rubika.ir/yart678",
-        "",
-        "وضعیت بیعانه: " + (smsOrder.deposit_status || "در انتظار پرداخت"),
-        "وضعیت پرداخت: " + (smsOrder.payment_status || "تسویه نشده"),
-        "",
-        "با سپاس | Yasna_art"
-      ].join("\n");
-      const smsLink = document.createElement("a");
-      smsLink.href = "sms:" + phone + "?body=" + encodeURIComponent(message);
-      smsLink.style.display = "none";
-      document.body.appendChild(smsLink);
-      smsLink.click();
-      smsLink.remove();
-      $("adminMessage").textContent = "متن پیام برای مشتری آماده شد؛ در برنامه پیامک، آن را بررسی و دکمه ارسال را بزنید.";
     });
-    smsCell.appendChild(smsButton);
+
     tr.appendChild(smsCell);
     const paymentCell = document.createElement("td");
     const payment = document.createElement("select");
@@ -900,18 +915,8 @@ async function loadOrders() {
         depositInput.title = "مبلغ بیعانه ثبت‌شده توسط مدیر: " + finalDeposit.toLocaleString("fa-IR") + " تومان";
         const startChanged = updatePayload.start_date !== previousStartDate;
         const deliveryChanged = updatePayload.delivery_date !== previousDeliveryDate;
-        const { data: noticeResult, error: noticeError } = await supabase.functions.invoke("notify-delivery-change", {
-          body: { order_id: order.id, send_sms: startChanged || deliveryChanged }
-        });
-        let deliveryNotice = "";
-        if (noticeError || !noticeResult?.ok || !noticeResult?.rubika_sent) {
-          deliveryNotice = "؛ ذخیره انجام شد اما ارسال گزارش کامل به روبیکا ناموفق بود: " + (noticeResult?.error || noticeError?.message || "خطای نامشخص");
-        } else {
-          deliveryNotice = "؛ گزارش کامل سفارش به روبیکا ارسال شد.";
-          if (noticeResult.sms_sent) deliveryNotice += " پیامک زمان‌بندی هم ارسال شد.";
-          else if (startChanged || deliveryChanged) deliveryNotice += " (پیامک زمان‌بندی ارسال نشد.)";
-        }
-        saveStatus.style.color = (noticeError || !noticeResult?.ok || !noticeResult?.rubika_sent) ? "#a32929" : "#267b59";
+        const deliveryNotice = "؛ اطلاعات ذخیره شد. برای ارسال جزئیات سفارش، دکمه «آماده‌سازی پیام روبیکا» را بزنید؛ هیچ پیامکی یا پیام خودکاری ارسال نمی‌شود.";
+        saveStatus.style.color = "#267b59";
         saveStatus.textContent = "✓ اطلاعات سایت ذخیره شد" + deliveryNotice;
         $("adminMessage").textContent = "تغییرات سفارش " + order.id + " ذخیره شد" + deliveryNotice;
       } catch (error) {
