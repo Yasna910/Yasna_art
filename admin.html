@@ -356,10 +356,11 @@ async function loadOrders() {
     const smsCell = document.createElement("td");
     const smsButton = document.createElement("button");
     smsButton.type = "button";
-    smsButton.textContent = "آماده‌سازی پیام روبیکا";
+    smsButton.textContent = "ارسال پیام به روبیکا";
     smsButton.className = "secondary";
     smsButton.style.cssText = "padding:8px 10px;font-size:12px;white-space:nowrap";
-    smsButton.title = "متن کامل سفارش کپی می‌شود و گفت‌وگوی روبیکای همین مشتری باز می‌شود؛ ارسال فقط با زدن دکمه ارسال توسط مدیر انجام می‌شود.";
+    smsButton.title = "متن کامل سفارش کپی می‌شود و صفحه روبیکای مشتری باز می‌شود؛ متن را در گفت‌وگو بچسبانید و دکمه ارسال را خودتان بزنید.";
+    smsCell.appendChild(smsButton);
     smsButton.addEventListener("click", async () => {
       const rubikaUsername = String(order.rubika_id || "").trim().replace(/^@/, "");
       if (!/^[A-Za-z0-9_]{3,40}$/.test(rubikaUsername)) {
@@ -458,7 +459,7 @@ async function loadOrders() {
         $("adminMessage").textContent = "آماده‌سازی پیام انجام نشد: " + (error?.message || String(error));
       } finally {
         smsButton.disabled = false;
-        smsButton.textContent = "آماده‌سازی پیام روبیکا";
+        smsButton.textContent = "ارسال پیام به روبیکا";
       }
     });
 
