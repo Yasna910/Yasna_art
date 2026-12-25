@@ -368,9 +368,7 @@ async function loadOrders() {
         return;
       }
       const rubikaUrl = "https://rubika.ir/" + encodeURIComponent(rubikaUsername);
-      // Open synchronously from the tap so mobile browsers can hand off to Rubika.
-      let rubikaWindow = null;
-      try { rubikaWindow = window.open(rubikaUrl, "_blank"); } catch (_) {}
+      // Navigate the current tab directly: mobile in-app browsers often discard popup tabs.
       smsButton.disabled = true;
       smsButton.textContent = "در حال آماده‌سازی…";
       try {
@@ -454,16 +452,11 @@ async function loadOrders() {
           temp.remove();
           if (!copied) throw new Error("کپی متن ممکن نشد؛ اجازه دسترسی به کلیپ‌بورد مرورگر را فعال کنید.");
         }
-        if (rubikaWindow) {
-          $("adminMessage").textContent = "متن کامل سفارش کپی شد و روبیکا باز شد؛ متن را در گفت‌وگوی مشتری بچسبانید و ارسال کنید.";
-        } else {
-          // Popup blockers in Android in-app browsers may reject new tabs; fall back to same-tab navigation.
-          $("adminMessage").textContent = "متن کپی شد؛ در حال باز کردن روبیکا…";
-          window.location.assign(rubikaUrl);
-        }
+        $("adminMessage").textContent = "متن کامل سفارش کپی شد؛ در حال باز کردن صفحه روبیکای مشتری…";
+        // Same-tab navigation avoids transient popup tabs on Android.
+        window.location.href = rubikaUrl;
       } catch (error) {
-        // Keep the Rubika tab open even if clipboard preparation fails.
-        $("adminMessage").textContent = "روبیکا باز شد، اما آماده‌سازی یا کپی متن کامل نشد: " + (error?.message || String(error)) + "؛ متن را دوباره از دکمه امتحان کنید.";
+        $("adminMessage").textContent = "آماده‌سازی پیام انجام نشد: " + (error?.message || String(error)) + "؛ دوباره تلاش کنید.";
       } finally {
         smsButton.disabled = false;
         smsButton.textContent = "ارسال پیام به روبیکا";
