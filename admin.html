@@ -927,8 +927,8 @@ async function loadOrders() {
           $("adminMessage").textContent = "سفارش ذخیره شد، اما پیام روبیکا ارسال نشد: " + rubikaMessage;
         } else {
           saveStatus.style.color = "#267b59";
-          saveStatus.textContent = "✓ اطلاعات ذخیره شد و جزئیات سفارش با موفقیت به روبیکای مشتری ارسال شد.";
-          $("adminMessage").textContent = "سفارش " + order.id + " ذخیره شد و پیام جزئیات آن به روبیکای مشتری ارسال شد.";
+          saveStatus.textContent = "✓ اطلاعات ذخیره شد و جزئیات سفارش با موفقیت به ربات روبیکای مدیر ارسال شد.";
+          $("adminMessage").textContent = "سفارش " + order.id + " ذخیره شد و پیام جزئیات آن به ربات روبیکای مدیر ارسال شد.";
         }
       } catch (error) {
         saveStatus.style.color = "#a32929";
