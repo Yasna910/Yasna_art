@@ -66,6 +66,30 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 @media(max-width:600px){header{padding-top:32px}.panel{padding:21px 17px;border-radius:25px}.prices{gap:10px}.price{padding:18px 6px}.price b{font-size:25px}.price span{font-size:17px}form{grid-template-columns:1fr}.field.full{grid-column:auto}.intro p{font-size:17px}}
 body.manager-only header,body.manager-only footer{display:none}body.manager-only main{width:min(1100px,calc(100% - 24px));max-width:1100px;margin:16px auto}body.manager-only main>section:not(#admin){display:none!important}body.manager-only #admin{display:block!important;max-width:none;margin:0}#orderHistoryPanel{width:100%;max-width:100%;overflow:hidden}#orderHistoryList{width:100%;max-width:100%;overflow-x:hidden;overflow-y:visible}#orderHistoryList>div{width:100%;max-width:100%}.history-zoom-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.history-zoom-controls button{min-width:42px;padding:7px 14px;font-size:20px;line-height:1.2}.history-zoom-controls span{font-size:13px;color:#607987}@media(max-width:650px){body.manager-only main{width:calc(100% - 12px);margin:8px auto}body.manager-only #admin.panel{padding:16px 10px;border-radius:18px}#orderHistoryPanel{margin-top:16px!important}#orderHistoryList{padding:8px!important}.history-zoom-controls button{min-width:46px}}
 html.manager-only body>header,html.manager-only body>footer{display:none!important}html.manager-only body>main>section:not(#admin){display:none!important}html.manager-only body>main #admin{display:block!important;visibility:visible!important;max-width:none;margin:0}
+/* Keep the manager dashboard in a compact, phone-style layout on every screen size. */
+html.manager-only,html.manager-only body{width:100%;max-width:100%;overflow-x:hidden}
+html.manager-only body>main{width:calc(100% - 12px)!important;max-width:680px!important;margin:8px auto!important}
+html.manager-only body>main #admin.panel{width:100%;padding:16px 10px;border-radius:18px}
+html.manager-only #admin h2{font-size:21px}
+html.manager-only #admin .actions{gap:7px}
+html.manager-only #admin .actions button{flex:1 1 145px;padding:10px 12px;font-size:14px}
+html.manager-only #dashboardStats{display:block;width:100%;min-width:0}
+html.manager-only #dashboardStats>table{display:block;width:100%;min-width:0;font-size:13px;overflow:visible}
+html.manager-only #dashboardStats>table thead{display:none}
+html.manager-only #dashboardStats>table tbody{display:grid;grid-template-columns:1fr;gap:8px}
+html.manager-only #dashboardStats>table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:10px;border:1px solid var(--line);border-radius:13px;background:#fff}
+html.manager-only #dashboardStats>table tbody td{padding:5px;border:0;min-width:0}
+html.manager-only #dashboardStats>table tbody td:last-child{grid-column:1/-1}
+html.manager-only #dashboardStats>table tbody td>div{flex-wrap:wrap}
+html.manager-only #dashboardStats .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.manager-only #ordersList{width:100%;max-width:100%;overflow-x:hidden;overflow-y:visible}
+html.manager-only #ordersList table{width:100%;min-width:0}
+html.manager-only .order-card-content{grid-template-columns:minmax(0,1fr)!important;padding:0 10px 12px}
+html.manager-only .order-card-summary{padding:13px 12px;font-size:14px}
+html.manager-only .order-card-field{min-width:0;padding:9px}
+html.manager-only #orderHistoryPanel,html.manager-only #galleryManager{width:100%;max-width:100%;padding:14px 10px}
+html.manager-only #galleryManager .table-wrap{max-width:100%;overflow-x:auto}
+html.manager-only #admin input,html.manager-only #admin select,html.manager-only #admin textarea{max-width:100%;min-width:0}
 </style>
 <script>document.documentElement.classList.add("manager-only");const u=new URL(location.href);u.searchParams.set("manager","1");history.replaceState(null,"",u.toString());</script>
 </head>
