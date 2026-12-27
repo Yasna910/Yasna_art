@@ -1172,47 +1172,54 @@ let ready=false;
 async function isManager(){const {data}=await db.auth.getUser();return data.user?.id===MANAGER;}
 function statusText(id,text){$(id).textContent=text;}
 async function loadDashboardStats(){
- const box=$("dashboardStats");box.textContent="در حال محاسبه آمار…";
- const [ordersResult,artResult,likesResult,commentsResult,reviewsResult]=await Promise.all([
-  db.from("orders").select("id,status,order_status"),
-  db.from("artworks").select("id,title,availability"),
-  db.from("artwork_likes").select("id,artwork_id,client_key,created_at,artworks(title)").order("created_at",{ascending:false}),
-  db.from("artwork_comments").select("customer_name,approved"),
-  db.from("customer_reviews").select("customer_name,approved")
- ]);
- const failed=[ordersResult,artResult,likesResult,commentsResult,reviewsResult].find(x=>x.error);
- if(failed){box.textContent="دریافت آمار کامل نشد؛ اتصال یا دسترسی مدیر را بررسی کن.";return;}
- const orders=ordersResult.data||[],arts=artResult.data||[],likes=likesResult.data||[],comments=commentsResult.data||[],reviews=reviewsResult.data||[];
- const statusOf=o=>o.order_status||o.status||"ثبت‌شده";
- const count=fn=>orders.filter(o=>fn(statusOf(o))).length;
- const uniqueLikes=new Set(likes.map(x=>x.client_key).filter(Boolean)).size;
- const uniqueCommenters=new Set(comments.map(x=>x.customer_name).filter(Boolean)).size;
- const uniqueReviewers=new Set(reviews.map(x=>x.customer_name).filter(Boolean)).size;
- const cards=[
-  ["کل سفارش‌ها",orders.length,["*"]],
-  ["سفارش‌های جدید",count(x=>["ثبت‌شده","تصمیم گرفته نشده"].includes(x)),["ثبت‌شده","تصمیم گرفته نشده"]],
-  ["در حال انجام",count(x=>["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"].includes(x)),["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"]],
-  ["آماده تحویل",count(x=>x==="آماده تحویل"),["آماده تحویل"]],
-  ["تکمیل‌شده / تحویل‌شده",count(x=>x==="تحویل‌شده"),["تحویل‌شده"]],
-  ["لغوشده",count(x=>x==="لغوشده"),["لغوشده"]],
-  ["آماده فروش",arts.filter(a=>a.availability==="موجود").length,null],
-  ["مجموع لایک‌ها",likes.length,null],
-  ["کامنت‌ها / افراد",comments.length+" / "+uniqueCommenters,null],
-  ["نظرات رضایت / افراد",reviews.length+" / "+uniqueReviewers,null]
- ];
- box.replaceChildren();
- for(const [label,value,filters] of cards){
-  const card=make("div");card.className="stat-card";
-  const btn=make("button");btn.type="button";btn.append(make("span",label),make("b",String(value)));
-  if(filters){btn.title="برای فیلتر سفارش‌ها کلیک کن";btn.addEventListener("click",()=>{
-   const rows=[...document.querySelectorAll("#ordersList tbody tr")];
-   rows.forEach(row=>row.hidden=!(filters[0]==="*"||filters.includes(row.dataset.orderStatus)));
-   const table=document.querySelector("#ordersList table");
-   if(table)table.scrollIntoView({behavior:"smooth",block:"start"});
-  });}else{btn.disabled=true;btn.style.cursor="default";}
-  card.append(btn);box.append(card);
+ const box=$("dashboardStats");box.textContent="در حال محاسبه آمار دقیق…";
+ const exactCount=async(query)=>{
+  const {count,error}=await query;
+  if(error) throw error;
+  return Number(count||0);
+ };
+ try{
+  const statuses=[
+   ["کل سفارش‌ها",()=>db.from("orders").select("id",{count:"exact",head:true}),["*"]],
+   ["سفارش‌های جدید",()=>db.from("orders").select("id",{count:"exact",head:true}).in("order_status",["جدید","ثبت‌شده","تصمیم گرفته نشده"]),["جدید","ثبت‌شده","تصمیم گرفته نشده"]],
+   ["در حال انجام",()=>db.from("orders").select("id",{count:"exact",head:true}).in("order_status",["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"]),["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"]],
+   ["آماده تحویل",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","آماده تحویل"),["آماده تحویل"]],
+   ["تکمیل‌شده / تحویل‌شده",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","تحویل‌شده"),["تحویل‌شده"]],
+   ["لغوشده",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","لغوشده"),["لغوشده"]]
+  ];
+  const values=await Promise.all(statuses.map(async item=>({label:item[0],value:await exactCount(item[1]()),filters:item[2]})));
+  const [available,likes,comments,reviews]=await Promise.all([
+   exactCount(db.from("artworks").select("id",{count:"exact",head:true}).in("availability",["موجود","آماده فروش"])),
+   exactCount(db.from("artwork_likes").select("id",{count:"exact",head:true})),
+   exactCount(db.from("artwork_comments").select("id",{count:"exact",head:true})),
+   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}))
+  ]);
+  box.replaceChildren();
+  const table=make("table"),thead=make("thead"),head=make("tr");
+  ["عنوان آمار","تعداد دقیق","عملیات"].forEach(x=>head.append(make("th",x)));
+  thead.append(head);table.append(thead);
+  const tbody=make("tbody");
+  for(const item of values){
+   const tr=make("tr"),name=make("td",item.label),number=make("td",item.value.toLocaleString("fa-IR")),action=make("td");
+   number.style.fontWeight="800";number.style.fontSize="17px";
+   const btn=make("button","نمایش سفارش‌ها");btn.type="button";btn.className="secondary";btn.style.cssText="padding:6px 10px;font-size:12px";
+   btn.addEventListener("click",()=>{
+    const rows=[...document.querySelectorAll("#ordersList tbody tr")];
+    rows.forEach(row=>row.hidden=!(item.filters[0]==="*"||item.filters.includes(row.dataset.orderStatus)));
+    const list=document.querySelector("#ordersList table");if(list)list.scrollIntoView({behavior:"smooth",block:"start"});
+   });
+   action.append(btn);tr.append(name,number,action);tbody.append(tr);
+  }
+  table.append(tbody);box.append(table);
+  const other=make("div");other.className="stats-grid";other.style.marginTop="14px";
+  [["آثار آماده فروش",available],["مجموع لایک‌ها",likes],["کل کامنت‌ها",comments],["کل نظرات رضایت مشتری",reviews]].forEach(([label,value])=>{
+   const card=make("div");card.className="stat-card";card.append(make("span",label),make("b",Number(value).toLocaleString("fa-IR")));other.append(card);
+  });
+  box.append(other);
+  const note=make("p","تعدادها با شمارش دقیق رکوردهای پایگاه داده محاسبه می‌شوند. «آماده فروش» از وضعیت موجودی آثار خوانده می‌شود؛ لایک‌ها شناسه ناشناس دارند و هویت واقعی افراد را مشخص نمی‌کنند.");note.className="dashboard-note";box.append(note);
+ }catch(error){
+  box.textContent="محاسبه آمار انجام نشد؛ دسترسی مدیر یا اتصال پایگاه داده را بررسی کن.";
  }
- const note=make("p","شناسه لایک‌ها ناشناس است؛ تعداد افراد بر اساس شناسه مرورگر محاسبه می‌شود و لزوماً هویت واقعی اشخاص نیست.");note.className="dashboard-note";box.append(note);
 }
 async function loadManagerLikes(){
  const box=$("managerLikes");box.textContent="در حال دریافت لایک‌ها…";
