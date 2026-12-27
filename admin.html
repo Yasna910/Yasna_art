@@ -342,7 +342,7 @@ function addInput(container, labelText, value, type = "text") {
 async function loadOrders() {
   $("adminMessage").textContent = "در حال دریافت سفارش‌ها…";
   const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: true }).order("id", { ascending: true });
-  if (error) { $("adminMessage").textContent = "خطا در دریافت سفارش‌ها."; return; }
+  if (error) { $("adminMessage").textContent = "ورود انجام شده، اما دریافت سفارش‌ها ناموفق بود: " + (error.message || error.code || "خطای نامشخص"); return; }
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
@@ -1000,28 +1000,41 @@ async function loadOrders() {
 }
 $("adminLogin").addEventListener("submit", async e => {
   e.preventDefault();
-  $("adminMessage").textContent = "در حال ورود…";
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: "Yasnawindows91@gmail.com", password: $("adminPassword").value
-  });
-  if (error || data.user?.id !== ADMIN_USER_ID) {
-    await supabase.auth.signOut();
-    $("adminMessage").textContent = "این حساب اجازه ورود به پنل مدیریت را ندارد.";
-    return;
+  const loginButton = $("adminLogin").querySelector('button[type="submit"]');
+  loginButton.disabled = true;
+  loginButton.textContent = "در حال ورود…";
+  $("adminMessage").textContent = "در حال بررسی حساب مدیر…";
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: "Yasnawindows91@gmail.com", password: $("adminPassword").value
+    });
+    if (error) throw new Error("ورود ناموفق بود: " + (error.message || "اطلاعات ورود را بررسی کنید."));
+    if (data.user?.id !== ADMIN_USER_ID) {
+      await supabase.auth.signOut();
+      throw new Error("این حساب اجازه ورود به پنل مدیریت را ندارد.");
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || sessionData.session?.user?.id !== ADMIN_USER_ID) {
+      throw new Error("ورود تأیید شد، اما نشست مدیر در مرورگر ذخیره نشد. صفحه را تازه‌سازی کنید و دوباره وارد شوید.");
+    }
+    managerView = true;
+    document.documentElement.classList.add("manager-only");
+    document.body.classList.add("manager-only");
+    $("admin").classList.remove("hidden");
+    const managerUrl = new URL(window.location.href);
+    managerUrl.searchParams.set("manager", "1");
+    managerUrl.hash = "admin";
+    window.history.replaceState(null, "", managerUrl.toString());
+    $("adminLogin").classList.add("hidden");
+    $("adminDashboard").classList.remove("hidden");
+    $("adminNavLink").classList.remove("hidden");
+    await loadOrders();
+  } catch (error) {
+    $("adminMessage").textContent = error?.message || "ورود انجام نشد؛ دوباره تلاش کنید.";
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = "ورود به پنل";
   }
-  // Ensure a successful manager login always stays in the dedicated manager view.
-  managerView = true;
-  document.documentElement.classList.add("manager-only");
-  document.body.classList.add("manager-only");
-  $("admin").classList.remove("hidden");
-  const managerUrl = new URL(window.location.href);
-  managerUrl.searchParams.set("manager", "1");
-  managerUrl.hash = "admin";
-  window.history.replaceState(null, "", managerUrl.toString());
-  $("adminLogin").classList.add("hidden");
-  $("adminDashboard").classList.remove("hidden");
-  $("adminNavLink").classList.remove("hidden");
-  await loadOrders();
 });
 $("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
 $("adminLogout").addEventListener("click", async () => {
