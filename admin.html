@@ -202,7 +202,7 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
   <div id="adminDashboard" class="hidden">
     <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت گالری هنری</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <h3 style="color:var(--blue);margin:20px 0 8px">📊 داشبورد سفارشات و فعالیت‌ها</h3>
-    <p class="dashboard-note">آمار آثار آماده فروش، لایک‌ها، دیدگاه‌ها و نظرات مشتریان از پایگاه داده خوانده می‌شود و با هر تغییر به‌صورت خودکار به‌روزرسانی خواهد شد. برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن.</p>
+    <p class="dashboard-note">آمار نمونه‌کارهای منتشرشده، لایک‌ها، دیدگاه‌ها و نظرات مشتریان از پایگاه داده خوانده می‌شود و با هر تغییر به‌صورت خودکار به‌روزرسانی خواهد شد. برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن.</p>
     <div class="dashboard-zoom-controls" aria-label="تنظیم اندازه داشبورد"><button type="button" class="secondary" id="dashboardZoomOut" aria-label="کوچک‌تر کردن داشبورد">−</button><button type="button" class="secondary" id="dashboardZoomIn" aria-label="بزرگ‌تر کردن داشبورد">+</button><span id="dashboardZoomLabel">اندازه داشبورد: ۸۵٪</span></div>
     <div id="dashboardViewport">
       <div id="dashboardStats" class="stats-grid" aria-live="polite"></div>
@@ -216,17 +216,15 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
     </section>
 
     <section class="panel hidden" id="galleryManager" style="margin-top:24px">
-      <h2>🖼️ مدیریت گالری هنری</h2>
-      <p class="small">افزودن آثار، انتشار یا مخفی‌کردن آن‌ها و بررسی دیدگاه‌ها از این قسمت انجام می‌شود.</p>
+      <h2>🖼️ مدیریت نمونه‌کارها</h2>
+      <p class="small">نمونه‌کارهای انجام‌شده را برای نمایش در سایت اضافه یا مخفی کنید؛ این بخش فروش آثار آماده نیست.</p>
       <form id="artworkForm">
         <div class="field"><label for="artTitle">نام اثر</label><input id="artTitle" maxlength="120" required></div>
         <div class="field"><label for="artTechnique">تکنیک</label><input id="artTechnique" maxlength="100" value="سیاه‌قلم" required></div>
         <div class="field full"><label for="artDescription">توضیح کوتاه</label><textarea id="artDescription" rows="3" maxlength="1200"></textarea></div>
-        <div class="field"><label for="artPrice">قیمت (اختیاری، تومان)</label><input id="artPrice" type="number" min="0" step="1"></div>
-        <div class="field"><label for="artAvailability">وضعیت</label><select id="artAvailability"><option>موجود</option><option>فروخته‌شده</option></select></div>
         <div class="field full"><label for="artImage">تصویر اثر</label><input id="artImage" type="file" accept="image/*" required></div>
         <div class="field full"><label><input id="artPublished" type="checkbox" checked style="width:auto"> انتشار در سایت</label></div>
-        <div class="field full"><button type="submit">افزودن اثر به گالری</button><span id="artworkStatus" class="small" role="status"></span></div>
+        <div class="field full"><button type="submit">افزودن نمونه‌کار</button><span id="artworkStatus" class="small" role="status"></span></div>
       </form>
       <h3 style="color:var(--blue);margin-top:26px">آثار ثبت‌شده</h3><div id="managerArtworks" class="table-wrap"></div>
       <h3 style="color:var(--blue);margin-top:26px">❤️ گزارش لایک‌ها و بازدیدکنندگان ناشناس</h3><div id="managerLikes" class="table-wrap"></div>
@@ -633,6 +631,16 @@ async function loadOrders() {
     const orderSize = String(order.size || order.order_type || "").trim().toUpperCase().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
     const isA5Order = orderSize === "A5" || orderSize === "A۵";
     addCell(tr, order.size || order.order_type);
+    const detailsCell = document.createElement("td");
+    const detailsInput = document.createElement("textarea");
+    detailsInput.rows = 3;
+    detailsInput.maxLength = 2000;
+    detailsInput.value = order.design_details || "";
+    detailsInput.placeholder = "جزئیات به‌روزشده سفارش برای نمایش به مشتری";
+    detailsInput.style.cssText = "min-width:190px;width:210px;min-height:76px;padding:8px;font-size:12px;line-height:1.8;white-space:pre-wrap";
+    detailsInput.setAttribute("aria-label", "جزئیات سفارش؛ در پیگیری مشتری نمایش داده می‌شود");
+    detailsCell.appendChild(detailsInput);
+    tr.appendChild(detailsCell);
     const priceCell = document.createElement("td");
     const defaultPrices = { A1: 2500000, A2: 2000000, A3: 1500000, A4: 1000000, A5: 500000 };
     const initialTotal = Number(order.total_price || defaultPrices[orderSize] || 0);
@@ -1026,6 +1034,7 @@ async function loadOrders() {
         const previousStartDate = String(order.start_date || "");
         const previousDeliveryDate = String(order.delivery_date || "");
         const updatePayload = {
+          design_details: detailsInput.value.trim(),
           start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value && startTimeInput.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") + " " + startTimeInput.value : "",
           order_status: statusSelect.value,
           status: statusSelect.value,
@@ -1049,6 +1058,7 @@ async function loadOrders() {
         order.order_status = statusSelect.value;
         order.status = statusSelect.value;
         order.total_paid_status = totalPaidSelect.value === "yes" ? "بله" : "خیر";
+        order.design_details = updatePayload.design_details;
         order.start_date = updatePayload.start_date;
         order.deposit_paid_date = updatePayload.deposit_paid_date;
         order.delivery_date = updatePayload.delivery_date;
@@ -1376,7 +1386,7 @@ async function loadDashboardStats(){
   ];
   const values=await Promise.all(statuses.map(async item=>({label:item[0],value:await exactCount(item[1]()),filters:item[2]})));
   const [available,likes,comments,reviews]=await Promise.all([
-   exactCount(db.from("artworks").select("id",{count:"exact",head:true}).in("availability",["موجود","آماده فروش"])),
+   exactCount(db.from("artworks").select("id",{count:"exact",head:true}).eq("published",true)),
    exactCount(db.from("artwork_likes").select("id",{count:"exact",head:true})),
    exactCount(db.from("artwork_comments").select("id",{count:"exact",head:true})),
    exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}))
@@ -1414,7 +1424,7 @@ async function loadDashboardStats(){
   }
   table.append(tbody);box.append(table);
   const other=make("div");other.className="stats-grid";other.style.marginTop="14px";
-  [["آثار آماده فروش",available],["مجموع لایک‌ها",likes],["کل کامنت‌ها",comments],["کل نظرات رضایت مشتری",reviews]].forEach(([label,value])=>{
+  [["نمونه‌کارهای منتشرشده",available],["مجموع لایک‌ها",likes],["کل کامنت‌ها",comments],["کل نظرات رضایت مشتری",reviews]].forEach(([label,value])=>{
    const card=make("div");card.className="stat-card";card.append(make("span",label),make("b",Number(value).toLocaleString("fa-IR")));other.append(card);
   });
   box.append(other);
@@ -1445,10 +1455,10 @@ async function loadManagerArtworks(){
  const {data,error}=await db.from("artworks").select("*").order("created_at",{ascending:false});
  if(error){box.textContent="دریافت آثار ناموفق بود.";return;}
  if(!data?.length){box.textContent="هنوز اثری ثبت نشده است.";return;}
- const table=make("table"),head=make("tr");["اثر","وضعیت انتشار","موجودی","عملیات"].forEach(x=>head.append(make("th",x)));
+ const table=make("table"),head=make("tr");["نمونه‌کار","وضعیت انتشار","نوع محتوا","عملیات"].forEach(x=>head.append(make("th",x)));
  const thead=make("thead");thead.append(head);table.append(thead);const body=make("tbody");
  for(const a of data){
-  const tr=make("tr"),title=make("td",a.title),published=make("td",a.published?"منتشرشده":"مخفی"),availability=make("td",a.availability);
+  const tr=make("tr"),title=make("td",a.title),published=make("td",a.published?"منتشرشده":"مخفی"),availability=make("td","نمونه‌کار");
   const ops=make("td"),toggle=make("button",a.published?"مخفی‌کردن":"انتشار");toggle.type="button";toggle.className="secondary";
   toggle.addEventListener("click",async()=>{toggle.disabled=true;const {error}=await db.from("artworks").update({published:!a.published,updated_at:new Date().toISOString()}).eq("id",a.id);if(!error)loadManagerArtworks();else alert("تغییر وضعیت انجام نشد.");});
   const del=make("button","حذف");del.type="button";del.style.marginInlineStart="6px";del.addEventListener("click",async()=>{if(!confirm("این اثر از گالری حذف شود؟"))return;const {error}=await db.from("artworks").delete().eq("id",a.id);if(!error)loadManagerArtworks();else alert("حذف اثر انجام نشد.");});
@@ -1512,8 +1522,7 @@ $("artworkForm").addEventListener("submit",async e=>{
   const {error:uploadError}=await db.storage.from("artwork-images").upload(path,file,{contentType:file.type,upsert:false});
   if(uploadError)throw uploadError;
   const {data:urlData}=db.storage.from("artwork-images").getPublicUrl(path);
-  const price=$("artPrice").value.trim();
-  const {error}=await db.from("artworks").insert({title:$("artTitle").value.trim(),description:$("artDescription").value.trim(),technique:$("artTechnique").value.trim(),price:price?Number(price):null,availability:$("artAvailability").value,image_url:urlData.publicUrl,published:$("artPublished").checked});
+  const {error}=await db.from("artworks").insert({title:$("artTitle").value.trim(),description:$("artDescription").value.trim(),technique:$("artTechnique").value.trim(),image_url:urlData.publicUrl,published:$("artPublished").checked});
   if(error)throw error;
   form.reset();$("artTechnique").value="سیاه‌قلم";$("artPublished").checked=true;
   statusText("artworkStatus","اثر با موفقیت به گالری افزوده شد.");await loadManagerArtworks();
