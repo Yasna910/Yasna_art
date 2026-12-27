@@ -90,6 +90,24 @@ html.manager-only .order-card-field{min-width:0;padding:9px}
 html.manager-only #orderHistoryPanel,html.manager-only #galleryManager{width:100%;max-width:100%;padding:14px 10px}
 html.manager-only #galleryManager .table-wrap{max-width:100%;overflow-x:auto}
 html.manager-only #admin input,html.manager-only #admin select,html.manager-only #admin textarea{max-width:100%;min-width:0}
+
+/* Force the order dashboard into a narrow, phone-like column, even on desktop. */
+html.manager-only body>main{width:calc(100% - 12px)!important;max-width:560px!important;margin:8px auto!important}
+html.manager-only body>main #admin.panel{width:100%;max-width:560px!important;padding:14px 9px!important;overflow:hidden}
+html.manager-only #adminDashboard{width:100%;max-width:100%;min-width:0}
+html.manager-only #dashboardViewport{width:100%;max-width:100%;min-width:0;transform-origin:top right}
+html.manager-only #dashboardStats,html.manager-only #ordersList{width:100%;max-width:100%;min-width:0}
+html.manager-only #dashboardStats table{width:100%;min-width:0}
+html.manager-only .dashboard-zoom-controls{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:10px 0}
+html.manager-only .dashboard-zoom-controls button{min-width:46px;padding:6px 15px;font-size:21px;line-height:1.2}
+html.manager-only .dashboard-zoom-controls span{font-size:12px;color:#607987}
+html.manager-only #dashboardStats .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.manager-only #ordersList table{min-width:0!important;width:100%!important}
+@media(min-width:651px){
+ html.manager-only body>main{max-width:560px!important}
+ html.manager-only body>main #admin.panel{max-width:560px!important}
+}
+
 </style>
 <script>document.documentElement.classList.add("manager-only");const u=new URL(location.href);u.searchParams.set("manager","1");history.replaceState(null,"",u.toString());</script>
 </head>
@@ -185,8 +203,11 @@ html.manager-only #admin input,html.manager-only #admin select,html.manager-only
     <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت گالری هنری</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <h3 style="color:var(--blue);margin:20px 0 8px">📊 داشبورد سفارشات و فعالیت‌ها</h3>
     <p class="dashboard-note">برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن. آمار با اطلاعات ثبت‌شده در پایگاه داده به‌روزرسانی می‌شود.</p>
-    <div id="dashboardStats" class="stats-grid" aria-live="polite"></div>
-    <div id="ordersList" class="table-wrap" style="margin-top:14px"></div>
+    <div class="dashboard-zoom-controls" aria-label="تنظیم اندازه داشبورد"><button type="button" class="secondary" id="dashboardZoomOut" aria-label="کوچک‌تر کردن داشبورد">−</button><button type="button" class="secondary" id="dashboardZoomIn" aria-label="بزرگ‌تر کردن داشبورد">+</button><span id="dashboardZoomLabel">اندازه داشبورد: ۸۵٪</span></div>
+    <div id="dashboardViewport">
+      <div id="dashboardStats" class="stats-grid" aria-live="polite"></div>
+      <div id="ordersList" class="table-wrap" style="margin-top:14px"></div>
+    </div>
     <section id="orderHistoryPanel" class="hidden" style="margin-top:22px">
       <h2 style="font-size:21px;margin-bottom:12px">📚 حافظه و تاریخچه ذخیره‌ها</h2>
       <p class="small">هر بار که برای سفارشی «ذخیره» می‌زنی، نسخه قبلی و اطلاعات جدید همراه تاریخ و ساعت اینجا ثبت می‌شود. سوابق قبلی با ذخیره‌های بعدی پاک نمی‌شوند.</p>
@@ -1214,6 +1235,19 @@ async function loadOrderHistory(customerFilter = null) {
   target.replaceChildren(wrapper);
   $("adminMessage").textContent = customerRows.length + " نسخه ذخیره برای " + customerFilter + " نمایش داده شد.";
 }
+let dashboardZoom = 0.85;
+function updateDashboardZoom() {
+  const target = $("dashboardViewport");
+  if (!target) return;
+  target.style.zoom = String(dashboardZoom);
+  $("dashboardZoomLabel").textContent = "اندازه داشبورد: " + Math.round(dashboardZoom * 100).toLocaleString("fa-IR") + "٪";
+  $("dashboardZoomOut").disabled = dashboardZoom <= 0.6;
+  $("dashboardZoomIn").disabled = dashboardZoom >= 1.2;
+}
+$("dashboardZoomOut").addEventListener("click", () => { dashboardZoom = Math.max(0.6, Math.round((dashboardZoom - 0.05) * 100) / 100); updateDashboardZoom(); });
+$("dashboardZoomIn").addEventListener("click", () => { dashboardZoom = Math.min(1.2, Math.round((dashboardZoom + 0.05) * 100) / 100); updateDashboardZoom(); });
+updateDashboardZoom();
+
 let orderHistoryZoom = 1;
 function updateOrderHistoryZoom() {
   const target = $("orderHistoryList");
