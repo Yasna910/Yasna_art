@@ -162,8 +162,8 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
         <div class="field full"><button type="submit">افزودن اثر به گالری</button><span id="artworkStatus" class="small" role="status"></span></div>
       </form>
       <h3 style="color:var(--blue);margin-top:26px">آثار ثبت‌شده</h3><div id="managerArtworks" class="table-wrap"></div>
-      <h3 style="color:var(--blue);margin-top:26px">نظرات مشتریان در انتظار بررسی</h3><div id="managerReviews" class="table-wrap"></div>
-      <h3 style="color:var(--blue);margin-top:26px">کامنت‌های آثار در انتظار بررسی</h3><div id="managerComments" class="table-wrap"></div>
+      <h3 style="color:var(--blue);margin-top:26px">مدیریت نظرات مشتریان (تأیید و پاسخ)</h3><div id="managerReviews" class="table-wrap"></div>
+      <h3 style="color:var(--blue);margin-top:26px">مدیریت کامنت‌های آثار (تأیید و پاسخ)</h3><div id="managerComments" class="table-wrap"></div>
     </section>
   </div>
 </section>
@@ -1160,19 +1160,27 @@ async function moderationTable(tableId,tableName){
  const box=$(tableId);box.textContent="در حال دریافت…";
  const {data,error}=await db.from(tableName).select("*").order("created_at",{ascending:false});
  if(error){box.textContent="دریافت دیدگاه‌ها ناموفق بود.";return;}
- const pending=(data||[]).filter(x=>!x.approved);
- if(!pending.length){box.textContent="موردی در انتظار بررسی نیست.";return;}
+ if(!data?.length){box.textContent="هنوز نظری ثبت نشده است.";return;}
  const table=make("table"),thead=make("thead"),head=make("tr");
- ["نام","متن نظر","امتیاز/اثر","تاریخ","پاسخ مدیر","عملیات"].forEach(x=>head.append(make("th",x)));thead.append(head);table.append(thead);
+ ["نام","متن نظر","امتیاز/اثر","تاریخ","وضعیت","پاسخ مدیر","عملیات"].forEach(x=>head.append(make("th",x)));thead.append(head);table.append(thead);
  const tbody=make("tbody");
- for(const item of pending){
-  const tr=make("tr"),name=make("td",item.customer_name),body=make("td",item.body),rating=make("td",item.rating?item.rating+" از ۵":String(item.artwork_id)),date=make("td",new Date(item.created_at).toLocaleString("fa-IR"));
+ for(const item of data){
+  const tr=make("tr"),name=make("td",item.customer_name),body=make("td",item.body),rating=make("td",item.rating?item.rating+" از ۵":String(item.artwork_id)),date=make("td",new Date(item.created_at).toLocaleString("fa-IR")),state=make("td",item.approved?"تأییدشده و منتشرشده":"در انتظار بررسی");
   const replyCell=make("td"),reply=make("textarea");reply.rows=2;reply.maxLength=1200;reply.placeholder="پاسخ مدیر (اختیاری)";reply.value=item.admin_reply||"";replyCell.append(reply);
-  const ops=make("td"),approve=make("button","تأیید و انتشار");approve.type="button";
-  approve.addEventListener("click",async()=>{approve.disabled=true;const {error}=await db.from(tableName).update({approved:true,admin_reply:reply.value.trim()||null,replied_at:reply.value.trim()?new Date().toISOString():null}).eq("id",item.id);if(error){alert("تأیید انجام نشد.");approve.disabled=false;}else{await moderationTable(tableId,tableName);}});
-  const reject=make("button","رد و حذف");reject.type="button";reject.className="secondary";reject.style.marginInlineStart="6px";
-  reject.addEventListener("click",async()=>{if(!confirm("این نظر رد و حذف شود؟"))return;const {error}=await db.from(tableName).delete().eq("id",item.id);if(!error)moderationTable(tableId,tableName);else alert("حذف نظر انجام نشد.");});
-  ops.append(approve,reject);tr.append(name,body,rating,date,replyCell,ops);tbody.append(tr);
+  const ops=make("td");
+  const saveReply=make("button",item.approved?"ذخیره پاسخ":"تأیید و انتشار");saveReply.type="button";
+  saveReply.addEventListener("click",async()=>{
+   saveReply.disabled=true;
+   const replyText=reply.value.trim();
+   const payload={admin_reply:replyText||null,replied_at:replyText?new Date().toISOString():null};
+   if(!item.approved)payload.approved=true;
+   const {error}=await db.from(tableName).update(payload).eq("id",item.id);
+   if(error){alert("ذخیره پاسخ یا تأیید انجام نشد.");saveReply.disabled=false;}
+   else await moderationTable(tableId,tableName);
+  });
+  const reject=make("button",item.approved?"حذف نظر":"رد و حذف");reject.type="button";reject.className="secondary";reject.style.marginInlineStart="6px";
+  reject.addEventListener("click",async()=>{if(!confirm("این نظر حذف شود؟"))return;const {error}=await db.from(tableName).delete().eq("id",item.id);if(!error)moderationTable(tableId,tableName);else alert("حذف نظر انجام نشد.");});
+  ops.append(saveReply,reject);tr.append(name,body,rating,date,state,replyCell,ops);tbody.append(tr);
  }
  table.append(tbody);box.replaceChildren(table);
 }
