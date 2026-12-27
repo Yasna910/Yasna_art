@@ -285,7 +285,7 @@ async function loadTrackedOrder(token) {
     ["تاریخ ثبت", order.order_date || "—"],
     ["تاریخ شروع سفارش", order.start_date || "—"],
     ["تاریخ و ساعت تحویل", order.delivery_date || "هنوز توسط مدیر تعیین نشده"],
-    ["وضعیت سفارش", order.order_status || "در حال بررسی"]
+    ["وضعیت سفارش", order.order_status || "ثبت‌شده"]
   ];
   for (const [label, value] of rows) {
     const line = document.createElement("p");
@@ -607,7 +607,7 @@ async function loadOrders() {
     deliveryCell.appendChild(deliveryWrap);
     const statusCell = document.createElement("td");
     const statusSelect = document.createElement("select");
-    const orderStatuses = ["ثبت‌شده", "تصمیم‌گیری نشده", "در حال آماده‌سازی", "اطلاع‌رسانی می‌شود", "آماده تحویل", "تحویل‌شده", "لغوشده"];
+    const orderStatuses = ["ثبت‌شده", "تصمیم گرفته نشده", "در حال آماده‌سازی", "اطلاع‌رسانی می‌شود", "آماده تحویل", "تحویل‌شده", "لغوشده"];
     const currentStatus = order.order_status || order.status || "ثبت‌شده";
     if (!orderStatuses.includes(currentStatus)) orderStatuses.unshift(currentStatus);
     for (const statusOption of orderStatuses) {
