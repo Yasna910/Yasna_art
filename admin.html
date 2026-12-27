@@ -439,7 +439,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","کد پیگیری کوتاه","نام مشتری","شماره تماس","شهر","آیدی روبیکا","ارسال پیام آماده در روبیکا","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ واریز بیعانه","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","کد پیگیری کوتاه","نام مشتری","شماره تماس","شهر","آیدی روبیکا","ارسال پیام آماده در روبیکا","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ واریز بیعانه","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","تحویل داده شده؟","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -448,6 +448,7 @@ async function loadOrders() {
   for (const order of (data || [])) {
     const tr = document.createElement("tr");
     tr.dataset.orderStatus = order.order_status || order.status || "ثبت‌شده";
+    tr.dataset.delivered = String(Boolean(order.delivered) || (order.order_status || order.status) === "تحویل‌شده");
     addCell(tr, ++displayOrderNumber);
     addCell(tr, order.tracking_code || "—");
     const customerNameCell = addCell(tr, order.customer_name);
@@ -855,6 +856,14 @@ async function loadOrders() {
     statusSelect.style.cssText = "min-width:145px;padding:8px 10px;border:1px solid #cfe5ef;border-radius:10px;background:#f7fcff;font:inherit";
     statusCell.appendChild(statusSelect);
     tr.appendChild(statusCell);
+    const deliveredCell = document.createElement("td");
+    const deliveredSelect = document.createElement("select");
+    deliveredSelect.setAttribute("aria-label","تحویل داده شده؟");
+    [["yes","بله"],["no","خیر"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;deliveredSelect.appendChild(option);});
+    deliveredSelect.value = order.delivered || storedStatus === "تحویل‌شده" ? "yes" : "no";
+    deliveredSelect.style.cssText = "min-width:85px;padding:8px;border:1px solid #cfe5ef;border-radius:10px;background:#f7fcff;font:inherit";
+    deliveredCell.appendChild(deliveredSelect);
+    tr.appendChild(deliveredCell);
     const photoCell = document.createElement("td");
     if (order.photo_path) {
       const link = document.createElement("button");
@@ -1040,8 +1049,9 @@ async function loadOrders() {
         const updatePayload = {
           design_details: detailsInput.value.trim(),
           start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value && startTimeInput.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") + " " + startTimeInput.value : "",
-          order_status: statusSelect.value,
-          status: statusSelect.value,
+          order_status: deliveredSelect.value === "yes" ? "تحویل‌شده" : (statusSelect.value === "تحویل‌شده" ? "آماده تحویل" : statusSelect.value),
+          status: deliveredSelect.value === "yes" ? "تحویل‌شده" : (statusSelect.value === "تحویل‌شده" ? "آماده تحویل" : statusSelect.value),
+          delivered: deliveredSelect.value === "yes",
           deposit_paid_date: depositYearSelect.value && depositMonthSelect.value && depositDaySelect.value ? depositYearSelect.value + "/" + String(depositMonthSelect.value).padStart(2,"0") + "/" + String(depositDaySelect.value).padStart(2,"0") : "",
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
           payment_status: payment.value,
@@ -1059,8 +1069,11 @@ async function loadOrders() {
         order.deposit = finalDeposit;
         order.remaining = finalRemaining;
         order.payment_status = payment.value;
-        order.order_status = statusSelect.value;
-        order.status = statusSelect.value;
+        order.order_status = updatePayload.order_status;
+        order.status = updatePayload.status;
+        order.delivered = updatePayload.delivered;
+        tr.dataset.orderStatus = updatePayload.order_status;
+        tr.dataset.delivered = String(updatePayload.delivered);
         order.total_paid_status = totalPaidSelect.value === "yes" ? "بله" : "خیر";
         order.design_details = updatePayload.design_details;
         order.start_date = updatePayload.start_date;
@@ -1377,38 +1390,59 @@ async function loadDashboardStats(){
  const exactCount=async(query)=>{const {count,error}=await query;if(error)throw error;return Number(count||0);};
  try{
   const statuses=[
-   ["کل سفارش‌ها",()=>db.from("orders").select("id",{count:"exact",head:true}),["*"]],
-   ["سفارش‌های جدید",()=>db.from("orders").select("id",{count:"exact",head:true}).in("order_status",["جدید","ثبت‌شده","تصمیم گرفته نشده"]),["جدید","ثبت‌شده","تصمیم گرفته نشده"]],
-   ["در حال انجام",()=>db.from("orders").select("id",{count:"exact",head:true}).in("order_status",["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"]),["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"]],
-   ["آماده تحویل",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","آماده تحویل"),["آماده تحویل"]],
-   ["تکمیل‌شده / تحویل‌شده",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","تحویل‌شده"),["تحویل‌شده"]]
+   ["کل سفارش‌ها",()=>db.from("orders").select("id",{count:"exact",head:true}),["*"],"all"],
+   ["سفارش‌های جدید",()=>db.from("orders").select("id",{count:"exact",head:true}).in("order_status",["جدید","ثبت‌شده","تصمیم گرفته نشده"]),["جدید","ثبت‌شده","تصمیم گرفته نشده"],"new"],
+   ["در حال انجام",()=>db.from("orders").select("id",{count:"exact",head:true}).in("order_status",["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"]),["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"],"progress"],
+   ["آماده تحویل",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","آماده تحویل"),["آماده تحویل"],"ready"],
+   ["تحویل‌شده",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("delivered",true),["تحویل‌شده"],"delivered"]
   ];
-  const values=await Promise.all(statuses.map(async item=>({label:item[0],value:await exactCount(item[1]()),filters:item[2]})));
-  const [published,likes,comments,reviews,pendingComments,pendingReviews,rejectedComments,rejectedReviews]=await Promise.all([
+  const values=await Promise.all(statuses.map(async item=>({label:item[0],value:await exactCount(item[1]()),filters:item[2],kind:item[3]})));
+  const [published,likes,comments,reviews,pendingComments,pendingReviews]=await Promise.all([
    exactCount(db.from("artworks").select("id",{count:"exact",head:true}).eq("published",true)),
    exactCount(db.from("artwork_likes").select("id",{count:"exact",head:true})),
    exactCount(db.from("artwork_comments").select("id",{count:"exact",head:true})),
    exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true})),
    exactCount(db.from("artwork_comments").select("id",{count:"exact",head:true}).eq("approved",false).eq("rejected",false)),
-   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}).eq("approved",false).eq("rejected",false)),
-   exactCount(db.from("artwork_comments").select("id",{count:"exact",head:true}).eq("rejected",true)),
-   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}).eq("rejected",true))
+   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}).eq("approved",false).eq("rejected",false))
   ]);
   box.replaceChildren();
   const table=make("table"),thead=make("thead"),head=make("tr");
-  ["عنوان آمار","تعداد ثبت‌شده","مشاهده"].forEach(x=>head.append(make("th",x)));
+  ["عنوان آمار","تعداد ثبت‌شده","مدیریت"].forEach(x=>head.append(make("th",x)));
   thead.append(head);table.append(thead);const tbody=make("tbody");
+  const moveOne=async(kind,direction)=>{
+   let from=[],to="";
+   if(kind==="progress"&&direction==="plus"){from=["جدید","ثبت‌شده","تصمیم گرفته نشده"];to="در حال آماده‌سازی";}
+   if(kind==="progress"&&direction==="minus"){from=["در حال آماده‌سازی"];to="ثبت‌شده";}
+   if(kind==="ready"&&direction==="plus"){from=["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"];to="آماده تحویل";}
+   if(kind==="ready"&&direction==="minus"){from=["آماده تحویل"];to="در حال آماده‌سازی";}
+   const {data:order,error}=await db.from("orders").select("id").in("order_status",from).order("created_at",{ascending:true}).limit(1).maybeSingle();
+   if(error)throw error;
+   if(!order){$("adminMessage").textContent=direction==="plus"?"سفارشی برای انتقال به این مرحله وجود ندارد.":"سفارشی برای بازگرداندن از این مرحله وجود ندارد.";return;}
+   const {error:updateError}=await db.from("orders").update({order_status:to,status:to}).eq("id",order.id);
+   if(updateError)throw updateError;
+   $("adminMessage").textContent="وضعیت سفارش "+order.id+" به «"+to+"» تغییر کرد.";
+   await Promise.all([loadDashboardStats(),loadOrders()]);
+  };
   for(const item of values){
    const tr=make("tr"),name=make("td",item.label),number=make("td",item.value.toLocaleString("fa-IR")),action=make("td");
    const btn=make("button","نمایش سفارش‌ها");btn.type="button";btn.className="secondary";btn.style.cssText="padding:6px 10px;font-size:12px";
-   btn.addEventListener("click",()=>{const rows=[...document.querySelectorAll("#ordersList tbody tr")];rows.forEach(row=>row.hidden=!(item.filters[0]==="*"||item.filters.includes(row.dataset.orderStatus)));const list=document.querySelector("#ordersList table");if(list)list.scrollIntoView({behavior:"smooth",block:"start"});});
-   action.append(btn);tr.append(name,number,action);tbody.append(tr);
+   btn.addEventListener("click",()=>{const rows=[...document.querySelectorAll("#ordersList tbody tr")];rows.forEach(row=>row.hidden=!(item.kind==="all"||(item.kind==="delivered"?row.dataset.delivered==="true":item.filters.includes(row.dataset.orderStatus))));const list=document.querySelector("#ordersList table");if(list)list.scrollIntoView({behavior:"smooth",block:"start"});});
+   action.append(btn);
+   if(item.kind==="progress"||item.kind==="ready"){
+    const minus=make("button","−"),plus=make("button","+");
+    [minus,plus].forEach(b=>{b.type="button";b.className="secondary";b.style.cssText="margin-inline-start:5px;min-width:34px;padding:5px 9px;font-size:17px;font-weight:700";});
+    minus.title="انتقال یک سفارش به مرحله قبل";plus.title="انتقال یک سفارش به این مرحله";
+    minus.addEventListener("click",async()=>{minus.disabled=plus.disabled=true;try{await moveOne(item.kind,"minus");}catch(err){$("adminMessage").textContent="تغییر وضعیت انجام نشد: "+err.message;}finally{minus.disabled=plus.disabled=false;}});
+    plus.addEventListener("click",async()=>{minus.disabled=plus.disabled=true;try{await moveOne(item.kind,"plus");}catch(err){$("adminMessage").textContent="تغییر وضعیت انجام نشد: "+err.message;}finally{minus.disabled=plus.disabled=false;}});
+    action.append(minus,plus);
+   }
+   tr.append(name,number,action);tbody.append(tr);
   }
   table.append(tbody);box.append(table);
   const other=make("div");other.className="stats-grid";other.style.marginTop="14px";
-  [["نمونه‌کارهای منتشرشده",published],["مجموع لایک‌ها",likes],["کل کامنت‌ها",comments],["کل نظرات رضایت مشتری",reviews],["کامنت‌های در انتظار بررسی",pendingComments],["رضایت‌های در انتظار بررسی",pendingReviews],["کامنت‌های ردشده",rejectedComments],["رضایت‌های ردشده",rejectedReviews]].forEach(([label,value])=>{const card=make("div");card.className="stat-card";card.append(make("span",label),make("b",Number(value).toLocaleString("fa-IR")));other.append(card);});
+  [["نمونه‌کارهای منتشرشده",published],["مجموع لایک‌ها",likes],["کل کامنت‌ها",comments],["کل نظرات رضایت مشتری",reviews],["کامنت‌های در انتظار بررسی",pendingComments],["رضایت‌های در انتظار بررسی",pendingReviews]].forEach(([label,value])=>{const card=make("div");card.className="stat-card";card.append(make("span",label),make("b",Number(value).toLocaleString("fa-IR")));other.append(card);});
   box.append(other);
-  const note=make("p","همه آمار از تعداد واقعی رکوردهای پایگاه داده خوانده می‌شود و دستی قابل تغییر نیست. موارد در انتظار بررسی فقط پس از تأیید مدیر در سایت منتشر می‌شوند.");note.className="dashboard-note";box.append(note);
+  const note=make("p","دکمه‌های + و − یک سفارش واقعی را بین مراحل جابه‌جا می‌کنند؛ آمار پس از ذخیره از پایگاه داده دوباره خوانده می‌شود. موارد در انتظار بررسی فقط پس از تأیید مدیر منتشر می‌شوند.");note.className="dashboard-note";box.append(note);
  }catch(error){box.textContent="محاسبه آمار انجام نشد؛ دسترسی مدیر یا اتصال پایگاه داده را بررسی کن.";}
 }
 async function loadManagerLikes(){
@@ -1486,6 +1520,7 @@ async function loadAll(){
    managerReloadTimer=setTimeout(()=>{if(ready)loadAll();},450);
   };
   liveManagerChannel=db.channel("yasna-manager-live-stats")
+   .on("postgres_changes",{event:"*",schema:"public",table:"orders"},scheduleRefresh)
    .on("postgres_changes",{event:"*",schema:"public",table:"artworks"},scheduleRefresh)
    .on("postgres_changes",{event:"*",schema:"public",table:"artwork_likes"},scheduleRefresh)
    .on("postgres_changes",{event:"*",schema:"public",table:"artwork_comments"},scheduleRefresh)
