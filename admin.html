@@ -732,51 +732,76 @@ async function loadOrders() {
     addCell(tr, order.order_status || order.status || "جدید");
     const photoCell = document.createElement("td");
     if (order.photo_path) {
-      const link = document.createElement("a"); link.href = "#"; link.textContent = "نمایش عکس";
-      link.style.cssText = "display:inline-block;margin:3px 6px;padding:6px 9px;border-radius:8px;background:#e8f6ff;color:#176b9b;text-decoration:none;white-space:nowrap";
-      link.addEventListener("click", async e => {
-        e.preventDefault();
-        const photoWindow = window.open("about:blank", "_blank");
-        if (!photoWindow) {
-          $("adminMessage").textContent = "مرورگر باز شدن صفحه عکس را مسدود کرد؛ اجازه بازشدن پنجره را فعال کنید.";
-          return;
+      const link = document.createElement("button");
+      link.type = "button";
+      link.textContent = "نمایش عکس";
+      link.style.cssText = "display:inline-block;margin:3px 6px;padding:6px 9px;border:0;border-radius:8px;background:#e8f6ff;color:#176b9b;text-decoration:none;white-space:nowrap;font:inherit;cursor:pointer";
+      link.addEventListener("click", async () => {
+        link.disabled = true;
+        link.textContent = "در حال بارگذاری…";
+        try {
+          const { data: signed, error: signError } = await supabase.storage.from("order-photos").createSignedUrl(order.photo_path, 600);
+          if (signError || !signed?.signedUrl) throw signError || new Error("لینک امن عکس ساخته نشد.");
+          const overlay = document.createElement("div");
+          overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:#000d;display:flex;align-items:center;justify-content:center;padding:18px";
+          const frame = document.createElement("div");
+          frame.style.cssText = "position:relative;background:#fff;border-radius:14px;padding:48px 12px 12px;max-width:min(96vw,1100px);max-height:94vh;overflow:auto";
+          const close = document.createElement("button");
+          close.type = "button"; close.textContent = "بستن";
+          close.style.cssText = "position:absolute;top:8px;right:8px;padding:7px 16px";
+          close.addEventListener("click", () => overlay.remove());
+          const image = document.createElement("img");
+          image.alt = "عکس مرجع سفارش";
+          image.src = signed.signedUrl;
+          image.style.cssText = "display:block;max-width:90vw;max-height:78vh;object-fit:contain";
+          image.onerror = () => {
+            image.remove();
+            const errorText = document.createElement("p");
+            errorText.textContent = "باز کردن تصویر ممکن نشد. دوباره تلاش کنید یا عکس را دانلود کنید.";
+            frame.appendChild(errorText);
+          };
+          overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
+          frame.append(close, image);
+          overlay.appendChild(frame);
+          document.body.appendChild(overlay);
+          $( "adminMessage" ).textContent = "عکس مرجع سفارش نمایش داده شد.";
+        } catch (error) {
+          $( "adminMessage" ).textContent = "نمایش عکس ناموفق بود: " + (error?.message || String(error));
+        } finally {
+          link.disabled = false;
+          link.textContent = "نمایش عکس";
         }
-        photoWindow.document.title = "عکس مرجع سفارش";
-        photoWindow.document.body.style.cssText = "margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh";
-        photoWindow.document.body.textContent = "در حال دریافت عکس…";
-        const { data: signed, error: signError } = await supabase.storage.from("order-photos").createSignedUrl(order.photo_path, 300);
-        if (signError || !signed?.signedUrl) {
-          photoWindow.close();
-          $("adminMessage").textContent = "دریافت عکس ممکن نشد؛ دسترسی مدیر و مسیر عکس را بررسی کنید.";
-          return;
-        }
-        photoWindow.location.replace(signed.signedUrl);
       });
-      const downloadLink = document.createElement("a");
-      downloadLink.href = "#";
+      const downloadLink = document.createElement("button");
+      downloadLink.type = "button";
       downloadLink.textContent = "⬇ دانلود عکس";
       downloadLink.setAttribute("aria-label", "دانلود عکس مرجع سفارش");
-      downloadLink.style.cssText = "display:inline-block;margin:3px 6px;padding:6px 9px;border-radius:8px;background:#e8f6ff;color:#176b9b;text-decoration:none;white-space:nowrap";
-      downloadLink.addEventListener("click", async e => {
-        e.preventDefault();
+      downloadLink.style.cssText = "display:inline-block;margin:3px 6px;padding:6px 9px;border:0;border-radius:8px;background:#e8f6ff;color:#176b9b;text-decoration:none;white-space:nowrap;font:inherit;cursor:pointer";
+      downloadLink.addEventListener("click", async () => {
+        downloadLink.disabled = true;
         downloadLink.textContent = "در حال آماده‌سازی…";
-        downloadLink.style.pointerEvents = "none";
-        const { data: signed, error: signError } = await supabase.storage.from("order-photos").createSignedUrl(order.photo_path, 300, { download: true });
-        if (signError || !signed?.signedUrl) {
-          $("adminMessage").textContent = "ساخت لینک دانلود عکس ممکن نشد.";
+        try {
+          const { data: signed, error: signError } = await supabase.storage.from("order-photos").createSignedUrl(order.photo_path, 600, { download: true });
+          if (signError || !signed?.signedUrl) throw signError || new Error("ساخت لینک دانلود ممکن نشد.");
+          const response = await fetch(signed.signedUrl);
+          if (!response.ok) throw new Error("دریافت فایل ناموفق بود (" + response.status + ").");
+          const blob = await response.blob();
+          const objectUrl = URL.createObjectURL(blob);
+          const temp = document.createElement("a");
+          const extension = (blob.type.split("/")[1] || "jpg").replace(/[^a-z0-9]/gi, "");
+          temp.href = objectUrl;
+          temp.download = "reference-order-" + String(order.id).slice(0, 8) + "." + extension;
+          document.body.appendChild(temp);
+          temp.click();
+          temp.remove();
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+          $( "adminMessage" ).textContent = "دانلود عکس مرجع آغاز شد.";
+        } catch (error) {
+          $( "adminMessage" ).textContent = "دانلود عکس ناموفق بود: " + (error?.message || String(error));
+        } finally {
+          downloadLink.disabled = false;
           downloadLink.textContent = "⬇ دانلود عکس";
-          downloadLink.style.pointerEvents = "";
-          return;
         }
-        const temp = document.createElement("a");
-        temp.href = signed.signedUrl;
-        temp.download = "";
-        document.body.appendChild(temp);
-        temp.click();
-        temp.remove();
-        downloadLink.textContent = "⬇ دانلود عکس";
-        downloadLink.style.pointerEvents = "";
-        $("adminMessage").textContent = "درخواست دانلود عکس مرجع ارسال شد.";
       });
       photoCell.appendChild(link);
       photoCell.appendChild(downloadLink);
