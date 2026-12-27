@@ -202,7 +202,7 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
   <div id="adminDashboard" class="hidden">
     <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت گالری هنری</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <h3 style="color:var(--blue);margin:20px 0 8px">📊 داشبورد سفارشات و فعالیت‌ها</h3>
-    <p class="dashboard-note">برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن. آمار با اطلاعات ثبت‌شده در پایگاه داده به‌روزرسانی می‌شود.</p>
+    <p class="dashboard-note">آمار آثار آماده فروش، لایک‌ها، دیدگاه‌ها و نظرات مشتریان از پایگاه داده خوانده می‌شود و با هر تغییر به‌صورت خودکار به‌روزرسانی خواهد شد. برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن.</p>
     <div class="dashboard-zoom-controls" aria-label="تنظیم اندازه داشبورد"><button type="button" class="secondary" id="dashboardZoomOut" aria-label="کوچک‌تر کردن داشبورد">−</button><button type="button" class="secondary" id="dashboardZoomIn" aria-label="بزرگ‌تر کردن داشبورد">+</button><span id="dashboardZoomLabel">اندازه داشبورد: ۸۵٪</span></div>
     <div id="dashboardViewport">
       <div id="dashboardStats" class="stats-grid" aria-live="polite"></div>
@@ -1354,6 +1354,8 @@ const MANAGER="2ef6b5c2-b834-4006-9e84-c2b791124a45";
 const $=id=>document.getElementById(id);
 const make=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 let ready=false;
+let liveManagerChannel=null;
+let managerReloadTimer=null;
 async function isManager(){const {data}=await db.auth.getUser();return data.user?.id===MANAGER;}
 function statusText(id,text){$(id).textContent=text;}
 async function loadDashboardStats(){
@@ -1485,6 +1487,18 @@ async function moderationTable(tableId,tableName){
 async function loadAll(){
  if(!(await isManager()))return;
  await Promise.all([loadDashboardStats(),loadManagerLikes(),loadManagerArtworks(),moderationTable("managerReviews","customer_reviews"),moderationTable("managerComments","artwork_comments")]);
+ if(!liveManagerChannel){
+  const scheduleRefresh=()=>{
+   if(managerReloadTimer)clearTimeout(managerReloadTimer);
+   managerReloadTimer=setTimeout(()=>{if(ready)loadAll();},450);
+  };
+  liveManagerChannel=db.channel("yasna-manager-live-stats")
+   .on("postgres_changes",{event:"*",schema:"public",table:"artworks"},scheduleRefresh)
+   .on("postgres_changes",{event:"*",schema:"public",table:"artwork_likes"},scheduleRefresh)
+   .on("postgres_changes",{event:"*",schema:"public",table:"artwork_comments"},scheduleRefresh)
+   .on("postgres_changes",{event:"*",schema:"public",table:"customer_reviews"},scheduleRefresh)
+   .subscribe();
+ }
 }
 $("artworkForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!(await isManager())){statusText("artworkStatus","نشست مدیر معتبر نیست؛ دوباره وارد شوید.");return;}
@@ -1507,7 +1521,14 @@ $("artworkForm").addEventListener("submit",async e=>{
  finally{button.disabled=false;}
 });
 $("refreshOrders").addEventListener("click",()=>{loadDashboardStats();loadManagerLikes();});
-db.auth.onAuthStateChange((_event,session)=>{if(session?.user?.id===MANAGER&&!ready){ready=true;loadAll();}if(session?.user?.id!==MANAGER)ready=false;});
+db.auth.onAuthStateChange((_event,session)=>{
+ if(session?.user?.id===MANAGER&&!ready){ready=true;loadAll();}
+ if(session?.user?.id!==MANAGER){
+  ready=false;
+  if(managerReloadTimer)clearTimeout(managerReloadTimer);
+  if(liveManagerChannel){db.removeChannel(liveManagerChannel);liveManagerChannel=null;}
+ }
+});
 db.auth.getSession().then(({data})=>{if(data.session?.user?.id===MANAGER){ready=true;loadAll();}});
 </script>
 
