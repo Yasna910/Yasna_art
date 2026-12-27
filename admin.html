@@ -42,6 +42,23 @@ table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
 th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th{color:var(--blue);background:#eff9fd}
 .table-wrap{overflow:auto;border-radius:15px;border:1px solid var(--line)}
+/* Compact order cards: open details inline instead of sending the manager to a huge table. */
+#ordersList{overflow:visible;border:0}
+#ordersList table{min-width:0;width:100%;border-collapse:separate;border-spacing:0 10px}
+#ordersList thead{display:none}
+#ordersList tbody tr{display:block;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 12px #6e9db010;overflow:hidden}
+#ordersList tbody td{border:0;padding:0}
+.order-card-summary{display:block;cursor:pointer;padding:15px 18px;color:var(--blue);font-weight:700;list-style:none}
+.order-card-summary::-webkit-details-marker{display:none}
+.order-card-summary:after{content:"＋";float:left;font-size:20px}
+.order-card[open]>.order-card-summary:after{content:"−"}
+.order-card-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px 14px}
+.order-card-field{min-width:0;background:#f5fbfe;border:1px solid #e1f0f6;border-radius:12px;padding:10px;overflow-wrap:anywhere}
+.order-card-field>strong{display:block;color:#477e98;font-size:12px;margin-bottom:6px}
+.order-card-field>*{max-width:100%}
+.order-card-field input,.order-card-field select,.order-card-field textarea{min-width:0!important;width:100%!important}
+@media(max-width:650px){#ordersList{width:100%;max-width:100%}.order-card-content{grid-template-columns:1fr}.order-card-summary{padding:14px;font-size:14px}.order-card-field{padding:9px}}
+
 .status{border-radius:20px;padding:4px 10px;background:#eaf6fc;color:#367fa2;white-space:nowrap}
 footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 #message{margin-top:12px;color:#267b59;font-weight:600}
@@ -1022,7 +1039,30 @@ async function loadOrders() {
         saveCell.appendChild(save);
     saveCell.appendChild(saveStatus);
     tr.appendChild(saveCell);
-    tbody.appendChild(tr);
+    const cardRow = document.createElement("tr");
+    cardRow.dataset.orderStatus = tr.dataset.orderStatus;
+    const cardCell = document.createElement("td");
+    const card = document.createElement("details");
+    card.className = "order-card";
+    const summary = document.createElement("summary");
+    summary.className = "order-card-summary";
+    summary.textContent = "سفارش " + displayOrderNumber + "  |  " + (order.customer_name || "بدون نام") + "  |  " + (order.order_status || order.status || "ثبت‌شده");
+    const content = document.createElement("div");
+    content.className = "order-card-content";
+    Array.from(tr.cells).forEach((cell, index) => {
+      const field = document.createElement("div");
+      field.className = "order-card-field";
+      const label = document.createElement("strong");
+      label.textContent = head.children[index]?.textContent || ("جزئیات " + (index + 1));
+      const value = document.createElement("div");
+      while (cell.firstChild) value.appendChild(cell.firstChild);
+      field.append(label, value);
+      content.appendChild(field);
+    });
+    card.append(summary, content);
+    cardCell.appendChild(card);
+    cardRow.appendChild(cardCell);
+    tbody.appendChild(cardRow);
   }
   table.appendChild(tbody);
   $("ordersList").replaceChildren(table);
@@ -1035,34 +1075,119 @@ async function loadOrderHistory(customerFilter = null) {
   const { data, error } = await supabase.from("order_history")
     .select("id, order_id, customer_name, tracking_code, changed_at, old_data, new_data")
     .order("changed_at", { ascending: false }).limit(1000);
-  if (error) { target.textContent = "دریافت تاریخچه ناموفق بود: " + (error.message || error.code || "خطای نامشخص"); return; }
-  let rows = data || [];
-  if (!rows.length) { target.textContent = "هنوز سابقه‌ای ثبت نشده است."; return; }
-  if (customerFilter !== null) rows = rows.filter(x => (x.customer_name || "") === customerFilter);
-  const labels = {status:"وضعیت سفارش",order_status:"وضعیت سفارش",payment_status:"وضعیت پرداخت",deposit_status:"وضعیت بیعانه",total_paid_status:"تسویه کامل",total_price:"مبلغ کل",deposit:"بیعانه",remaining:"مانده",start_date:"تاریخ شروع",deposit_paid_date:"تاریخ پرداخت بیعانه",delivery_date:"تاریخ تحویل"};
-  const wrapper=document.createElement("div");
-  if(customerFilter !== null){
-    const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="نمایش همه مشتریان";back.addEventListener("click",()=>loadOrderHistory());wrapper.append(back);
-    const heading=document.createElement("h3");heading.textContent="تمام تاریخچه سفارش‌های "+customerFilter;wrapper.append(heading);
+  if (error) {
+    target.textContent = "دریافت تاریخچه ناموفق بود: " + (error.message || error.code || "خطای نامشخص");
+    return;
   }
-  if(!rows.length){wrapper.append(document.createTextNode("برای این مشتری سابقه‌ای ثبت نشده است."));target.replaceChildren(wrapper);return;}
-  const table=document.createElement("table");table.style.minWidth="760px";
-  const thead=document.createElement("thead"),head=document.createElement("tr");
-  ["زمان ذخیره","نام مشتری","کد پیگیری","شماره سفارش","جزئیات نسخه‌ها"].forEach(x=>{const th=document.createElement("th");th.textContent=x;head.append(th);});thead.append(head);table.append(thead);
-  const tbody=document.createElement("tbody");
-  for(const item of rows){
-    const tr=document.createElement("tr"),date=document.createElement("td");date.textContent=item.changed_at?new Date(item.changed_at).toLocaleString("fa-IR"):"—";tr.append(date);
-    const nameCell=document.createElement("td"),nameButton=document.createElement("button");nameButton.type="button";nameButton.className="secondary";nameButton.textContent=item.customer_name||"—";nameButton.addEventListener("click",()=>loadOrderHistory(item.customer_name||""));nameCell.append(nameButton);tr.append(nameCell);
-    for(const value of [item.tracking_code||"—",String(item.order_id)]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
-    const detail=document.createElement("td"),details=document.createElement("details"),summary=document.createElement("summary"),pre=document.createElement("pre");
-    summary.textContent="مشاهده قبل و بعد از ذخیره";summary.style.cursor="pointer";
-    pre.style.cssText="white-space:pre-wrap;direction:rtl;text-align:right;font:12px/2 Vazirmatn,Tahoma,sans-serif;background:#f2f9fc;padding:10px;border-radius:10px;max-width:520px;overflow:auto";
-    const oldData=item.old_data||{},newData=item.new_data||{};
-    pre.textContent=Object.keys(labels).filter(k=>k!=="status"||!("order_status" in oldData)).map(k=>labels[k]+":\n  قبل: "+(oldData[k]??"—")+"\n  بعد: "+(newData[k]??"—")).join("\n\n");
-    details.append(summary,pre);detail.append(details);tr.append(detail);tbody.append(tr);
+  const rows = data || [];
+  if (!rows.length) {
+    target.textContent = "هنوز سابقه‌ای ثبت نشده است.";
+    return;
   }
-  table.append(tbody);wrapper.append(table);target.replaceChildren(wrapper);
-  $("adminMessage").textContent=rows.length+" سابقه برای "+(customerFilter||"همه مشتریان")+" نمایش داده شد.";
+
+  const wrapper = document.createElement("div");
+  if (customerFilter === null) {
+    const names = [...new Set(rows.map(item => String(item.customer_name || "").trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, "fa"));
+    if (!names.length) {
+      target.textContent = "نام مشتری‌ای در تاریخچه ثبت نشده است.";
+      return;
+    }
+    const list = document.createElement("div");
+    list.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px";
+    names.forEach(name => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.style.cssText = "width:100%;text-align:right;padding:14px 16px";
+      button.textContent = name;
+      button.addEventListener("click", () => loadOrderHistory(name));
+      list.appendChild(button);
+    });
+    wrapper.appendChild(list);
+    target.replaceChildren(wrapper);
+    $("adminMessage").textContent = names.length + " مشتری در تاریخچه ثبت شده است.";
+    return;
+  }
+
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "secondary";
+  back.textContent = "← بازگشت به فهرست نام مشتری‌ها";
+  back.addEventListener("click", () => loadOrderHistory());
+  const heading = document.createElement("h3");
+  heading.textContent = "تمام تاریخچه سفارش‌های " + customerFilter;
+  heading.style.cssText = "color:var(--blue);margin:16px 0";
+  wrapper.append(back, heading);
+
+  const customerRows = rows.filter(item => String(item.customer_name || "").trim() === customerFilter);
+  if (!customerRows.length) {
+    wrapper.append(document.createTextNode("برای این مشتری سابقه‌ای ثبت نشده است."));
+    target.replaceChildren(wrapper);
+    return;
+  }
+
+  const labels = {
+    id:"شناسه سفارش",customer_name:"نام مشتری",phone:"شماره تماس",city:"شهر",rubika_id:"آیدی روبیکا",
+    order_type:"نوع سفارش",size:"سایز طراحی",design_details:"توضیحات سفارش",photo_path:"مسیر عکس مرجع",
+    tracking_code:"کد پیگیری",created_at:"زمان ثبت",order_date:"تاریخ سفارش",delivery_date:"تاریخ تحویل",
+    start_date:"تاریخ شروع",deposit_paid_date:"تاریخ پرداخت بیعانه",status:"وضعیت",order_status:"وضعیت سفارش",
+    payment_status:"وضعیت پرداخت",deposit_status:"وضعیت بیعانه",total_paid_status:"تسویه کامل",
+    total_price:"مبلغ کل",deposit:"بیعانه",remaining:"مانده",tracking_token_hash:"شناسه امن پیگیری"
+  };
+  const displayValue = value => {
+    if (value === null || value === undefined || value === "") return "—";
+    if (typeof value === "object") return JSON.stringify(value, null, 2);
+    return String(value);
+  };
+  const renderSnapshot = (title, snapshot) => {
+    const section = document.createElement("section");
+    section.style.cssText = "background:#f4fafe;border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0";
+    const caption = document.createElement("h4");
+    caption.textContent = title;
+    caption.style.cssText = "margin:0 0 10px;color:var(--blue)";
+    section.appendChild(caption);
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px";
+    const entries = Object.entries(snapshot || {});
+    if (!entries.length) {
+      grid.textContent = "اطلاعاتی برای این نسخه ثبت نشده است.";
+    } else {
+      entries.forEach(([key, value]) => {
+        const item = document.createElement("div");
+        item.style.cssText = "background:#fff;border-radius:9px;padding:9px;min-width:0;overflow-wrap:anywhere";
+        const label = document.createElement("strong");
+        label.style.cssText = "display:block;color:#477e98;font-size:12px;margin-bottom:4px";
+        label.textContent = labels[key] || key;
+        const text = document.createElement("div");
+        text.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";
+        text.textContent = displayValue(value);
+        item.append(label, text);
+        grid.appendChild(item);
+      });
+    }
+    section.appendChild(grid);
+    return section;
+  };
+
+  customerRows.forEach(item => {
+    const details = document.createElement("details");
+    details.style.cssText = "border:1px solid var(--line);border-radius:15px;background:#fff;margin:10px 0;padding:12px";
+    const summary = document.createElement("summary");
+    summary.style.cssText = "cursor:pointer;color:var(--blue);font-weight:700;line-height:2";
+    const date = item.changed_at ? new Date(item.changed_at).toLocaleString("fa-IR") : "زمان نامشخص";
+    summary.textContent = "سفارش شماره " + item.order_id + "  |  " + date + "  |  مشاهده نسخه قبل و بعد";
+    const snapshots = document.createElement("div");
+    snapshots.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:12px";
+    snapshots.append(
+      renderSnapshot("اطلاعات قبل از ذخیره", item.old_data),
+      renderSnapshot("اطلاعات بعد از ذخیره", item.new_data)
+    );
+    details.append(summary, snapshots);
+    wrapper.appendChild(details);
+  });
+  target.replaceChildren(wrapper);
+  $("adminMessage").textContent = customerRows.length + " نسخه ذخیره برای " + customerFilter + " نمایش داده شد.";
 }
 $("setOrderHistoryPassword").addEventListener("click", async () => {
   const first = window.prompt("یک رمز عددی ۵ رقمی برای تاریخچه سفارشات انتخاب کن:");
