@@ -1022,69 +1022,40 @@ async function loadOrders() {
   $("adminMessage").textContent = (data || []).length + " سفارش دریافت شد.";
 }
 
-async function loadOrderHistory() {
+async function loadOrderHistory(customerFilter = null) {
   const target = $("orderHistoryList");
   target.textContent = "در حال دریافت تاریخچه…";
-  const { data, error } = await supabase
-    .from("order_history")
+  const { data, error } = await supabase.from("order_history")
     .select("id, order_id, customer_name, tracking_code, changed_at, old_data, new_data")
-    .order("changed_at", { ascending: false })
-    .limit(300);
-  if (error) {
-    target.textContent = "دریافت تاریخچه ناموفق بود: " + (error.message || error.code || "خطای نامشخص");
-    return;
+    .order("changed_at", { ascending: false }).limit(1000);
+  if (error) { target.textContent = "دریافت تاریخچه ناموفق بود: " + (error.message || error.code || "خطای نامشخص"); return; }
+  let rows = data || [];
+  if (!rows.length) { target.textContent = "هنوز سابقه‌ای ثبت نشده است."; return; }
+  if (customerFilter !== null) rows = rows.filter(x => (x.customer_name || "") === customerFilter);
+  const labels = {status:"وضعیت سفارش",order_status:"وضعیت سفارش",payment_status:"وضعیت پرداخت",deposit_status:"وضعیت بیعانه",total_paid_status:"تسویه کامل",total_price:"مبلغ کل",deposit:"بیعانه",remaining:"مانده",start_date:"تاریخ شروع",deposit_paid_date:"تاریخ پرداخت بیعانه",delivery_date:"تاریخ تحویل"};
+  const wrapper=document.createElement("div");
+  if(customerFilter !== null){
+    const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="نمایش همه مشتریان";back.addEventListener("click",()=>loadOrderHistory());wrapper.append(back);
+    const heading=document.createElement("h3");heading.textContent="تمام تاریخچه سفارش‌های "+customerFilter;wrapper.append(heading);
   }
-  if (!data?.length) {
-    target.textContent = "هنوز ذخیره‌ای در تاریخچه ثبت نشده است. از این به بعد هر بار ذخیره سفارش انجام شود، اینجا باقی می‌ماند.";
-    return;
+  if(!rows.length){wrapper.append(document.createTextNode("برای این مشتری سابقه‌ای ثبت نشده است."));target.replaceChildren(wrapper);return;}
+  const table=document.createElement("table");table.style.minWidth="760px";
+  const thead=document.createElement("thead"),head=document.createElement("tr");
+  ["زمان ذخیره","نام مشتری","کد پیگیری","شماره سفارش","جزئیات نسخه‌ها"].forEach(x=>{const th=document.createElement("th");th.textContent=x;head.append(th);});thead.append(head);table.append(thead);
+  const tbody=document.createElement("tbody");
+  for(const item of rows){
+    const tr=document.createElement("tr"),date=document.createElement("td");date.textContent=item.changed_at?new Date(item.changed_at).toLocaleString("fa-IR"):"—";tr.append(date);
+    const nameCell=document.createElement("td"),nameButton=document.createElement("button");nameButton.type="button";nameButton.className="secondary";nameButton.textContent=item.customer_name||"—";nameButton.addEventListener("click",()=>loadOrderHistory(item.customer_name||""));nameCell.append(nameButton);tr.append(nameCell);
+    for(const value of [item.tracking_code||"—",String(item.order_id)]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
+    const detail=document.createElement("td"),details=document.createElement("details"),summary=document.createElement("summary"),pre=document.createElement("pre");
+    summary.textContent="مشاهده قبل و بعد از ذخیره";summary.style.cursor="pointer";
+    pre.style.cssText="white-space:pre-wrap;direction:rtl;text-align:right;font:12px/2 Vazirmatn,Tahoma,sans-serif;background:#f2f9fc;padding:10px;border-radius:10px;max-width:520px;overflow:auto";
+    const oldData=item.old_data||{},newData=item.new_data||{};
+    pre.textContent=Object.keys(labels).filter(k=>k!=="status"||!("order_status" in oldData)).map(k=>labels[k]+":\n  قبل: "+(oldData[k]??"—")+"\n  بعد: "+(newData[k]??"—")).join("\n\n");
+    details.append(summary,pre);detail.append(details);tr.append(detail);tbody.append(tr);
   }
-  const labels = {
-    status: "وضعیت سفارش", order_status: "وضعیت سفارش", payment_status: "وضعیت پرداخت",
-    deposit_status: "وضعیت بیعانه", total_paid_status: "تسویه کامل",
-    total_price: "مبلغ کل", deposit: "بیعانه", remaining: "مانده",
-    start_date: "تاریخ شروع", deposit_paid_date: "تاریخ پرداخت بیعانه",
-    delivery_date: "تاریخ تحویل"
-  };
-  const table = document.createElement("table");
-  table.style.minWidth = "760px";
-  const thead = document.createElement("thead");
-  const headRow = document.createElement("tr");
-  ["زمان ذخیره", "نام مشتری", "کد پیگیری", "شماره سفارش", "جزئیات نسخه‌ها"].forEach(label => {
-    const th = document.createElement("th"); th.textContent = label; headRow.appendChild(th);
-  });
-  thead.appendChild(headRow); table.appendChild(thead);
-  const tbody = document.createElement("tbody");
-  for (const item of data) {
-    const tr = document.createElement("tr");
-    const dateCell = document.createElement("td");
-    dateCell.textContent = item.changed_at ? new Date(item.changed_at).toLocaleString("fa-IR") : "—";
-    tr.appendChild(dateCell);
-    for (const value of [item.customer_name || "—", item.tracking_code || "—", String(item.order_id)]) {
-      const td = document.createElement("td"); td.textContent = value; tr.appendChild(td);
-    }
-    const detailCell = document.createElement("td");
-    const details = document.createElement("details");
-    const summary = document.createElement("summary");
-    summary.textContent = "مشاهده قبل و بعد از ذخیره";
-    summary.style.cursor = "pointer";
-    const pre = document.createElement("pre");
-    pre.style.cssText = "white-space:pre-wrap;direction:rtl;text-align:right;font:12px/2 Vazirmatn,Tahoma,sans-serif;background:#f2f9fc;padding:10px;border-radius:10px;max-width:520px;overflow:auto";
-    const oldData = item.old_data || {};
-    const newData = item.new_data || {};
-    const lines = Object.keys(labels).filter(key => key !== "status" || !("order_status" in oldData))
-      .map(key => {
-        const before = oldData[key] ?? "—";
-        const after = newData[key] ?? "—";
-        return labels[key] + ":\n  قبل: " + before + "\n  بعد: " + after;
-      });
-    pre.textContent = lines.join("\n\n");
-    details.append(summary, pre);
-    detailCell.appendChild(details); tr.appendChild(detailCell);
-    tbody.appendChild(tr);
-  }
-  table.appendChild(tbody);
-  target.replaceChildren(table);
-  $("adminMessage").textContent = data.length + " سابقه ذخیره از تاریخچه نمایش داده شد.";
+  table.append(tbody);wrapper.append(table);target.replaceChildren(wrapper);
+  $("adminMessage").textContent=rows.length+" سابقه برای "+(customerFilter||"همه مشتریان")+" نمایش داده شد.";
 }
 $("toggleOrderHistory").addEventListener("click", async () => {
   const panel = $("orderHistoryPanel");
