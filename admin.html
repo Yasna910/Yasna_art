@@ -45,6 +45,7 @@ th{color:var(--blue);background:#eff9fd}
 .status{border-radius:20px;padding:4px 10px;background:#eaf6fc;color:#367fa2;white-space:nowrap}
 footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 #message{margin-top:12px;color:#267b59;font-weight:600}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}.stat-card{background:#eff9fd;border:1px solid #d5eaf3;border-radius:18px;padding:14px;text-align:center}.stat-card button{width:100%;background:transparent;color:var(--blue);padding:4px;font:inherit}.stat-card b{display:block;font-size:27px;margin:5px 0}.stat-card small{display:block;color:#607987;font-size:12px}.stat-card button:focus{outline:2px solid #367fa2;outline-offset:3px}.dashboard-note{font-size:12px;color:#607987;line-height:1.8;margin:6px 0 14px}
 @media(max-width:600px){header{padding-top:32px}.panel{padding:21px 17px;border-radius:25px}.prices{gap:10px}.price{padding:18px 6px}.price b{font-size:25px}.price span{font-size:17px}form{grid-template-columns:1fr}.field.full{grid-column:auto}.intro p{font-size:17px}}
 body.manager-only header,body.manager-only footer{display:none}body.manager-only main{max-width:1100px;margin:24px auto}body.manager-only main>section:not(#admin){display:none!important}body.manager-only #admin{display:block!important;max-width:none;margin:0}
 html.manager-only body>header,html.manager-only body>footer{display:none!important}html.manager-only body>main>section:not(#admin){display:none!important}html.manager-only body>main #admin{display:block!important;visibility:visible!important;max-width:none;margin:0}
@@ -141,6 +142,9 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
     <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="setOrderHistoryPassword">🔑 تنظیم/تغییر رمز تاریخچه</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت گالری هنری</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <h3 style="color:var(--blue);margin:20px 0 8px">📊 داشبورد سفارشات و فعالیت‌ها</h3>
+    <p class="dashboard-note">برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن. آمار با اطلاعات ثبت‌شده در پایگاه داده به‌روزرسانی می‌شود.</p>
+    <div id="dashboardStats" class="stats-grid" aria-live="polite"></div>
     <div id="ordersList" class="table-wrap" style="margin-top:14px"></div>
     <section id="orderHistoryPanel" class="hidden" style="margin-top:22px">
       <h2 style="font-size:21px;margin-bottom:12px">📚 حافظه و تاریخچه ذخیره‌ها</h2>
@@ -162,6 +166,8 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
         <div class="field full"><button type="submit">افزودن اثر به گالری</button><span id="artworkStatus" class="small" role="status"></span></div>
       </form>
       <h3 style="color:var(--blue);margin-top:26px">آثار ثبت‌شده</h3><div id="managerArtworks" class="table-wrap"></div>
+      <h3 style="color:var(--blue);margin-top:26px">❤️ گزارش لایک‌ها و بازدیدکنندگان ناشناس</h3><div id="managerLikes" class="table-wrap"></div>
+      <p class="small">لایک‌ها بدون نام و مشخصات واقعی ثبت می‌شوند؛ در اینجا تعداد لایک‌ها، اثر مربوط و شناسه ناشناسِ کوتاه‌شده نمایش داده می‌شود.</p>
       <h3 style="color:var(--blue);margin-top:26px">مدیریت نظرات مشتریان (تأیید و پاسخ)</h3><div id="managerReviews" class="table-wrap"></div>
       <h3 style="color:var(--blue);margin-top:26px">مدیریت کامنت‌های آثار (تأیید و پاسخ)</h3><div id="managerComments" class="table-wrap"></div>
     </section>
@@ -377,6 +383,7 @@ async function loadOrders() {
   let displayOrderNumber = 0;
   for (const order of (data || [])) {
     const tr = document.createElement("tr");
+    tr.dataset.orderStatus = order.order_status || order.status || "ثبت‌شده";
     addCell(tr, ++displayOrderNumber);
     addCell(tr, order.tracking_code || "—");
     const customerNameCell = addCell(tr, order.customer_name);
@@ -1164,6 +1171,66 @@ const make=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)
 let ready=false;
 async function isManager(){const {data}=await db.auth.getUser();return data.user?.id===MANAGER;}
 function statusText(id,text){$(id).textContent=text;}
+async function loadDashboardStats(){
+ const box=$("dashboardStats");box.textContent="در حال محاسبه آمار…";
+ const [ordersResult,artResult,likesResult,commentsResult,reviewsResult]=await Promise.all([
+  db.from("orders").select("id,status,order_status"),
+  db.from("artworks").select("id,title,availability"),
+  db.from("artwork_likes").select("id,artwork_id,client_key,created_at,artworks(title)").order("created_at",{ascending:false}),
+  db.from("artwork_comments").select("customer_name,approved"),
+  db.from("customer_reviews").select("customer_name,approved")
+ ]);
+ const failed=[ordersResult,artResult,likesResult,commentsResult,reviewsResult].find(x=>x.error);
+ if(failed){box.textContent="دریافت آمار کامل نشد؛ اتصال یا دسترسی مدیر را بررسی کن.";return;}
+ const orders=ordersResult.data||[],arts=artResult.data||[],likes=likesResult.data||[],comments=commentsResult.data||[],reviews=reviewsResult.data||[];
+ const statusOf=o=>o.order_status||o.status||"ثبت‌شده";
+ const count=fn=>orders.filter(o=>fn(statusOf(o))).length;
+ const uniqueLikes=new Set(likes.map(x=>x.client_key).filter(Boolean)).size;
+ const uniqueCommenters=new Set(comments.map(x=>x.customer_name).filter(Boolean)).size;
+ const uniqueReviewers=new Set(reviews.map(x=>x.customer_name).filter(Boolean)).size;
+ const cards=[
+  ["کل سفارش‌ها",orders.length,["*"]],
+  ["سفارش‌های جدید",count(x=>["ثبت‌شده","تصمیم گرفته نشده"].includes(x)),["ثبت‌شده","تصمیم گرفته نشده"]],
+  ["در حال انجام",count(x=>["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"].includes(x)),["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"]],
+  ["آماده تحویل",count(x=>x==="آماده تحویل"),["آماده تحویل"]],
+  ["تکمیل‌شده / تحویل‌شده",count(x=>x==="تحویل‌شده"),["تحویل‌شده"]],
+  ["لغوشده",count(x=>x==="لغوشده"),["لغوشده"]],
+  ["آماده فروش",arts.filter(a=>a.availability==="موجود").length,null],
+  ["مجموع لایک‌ها",likes.length,null],
+  ["کامنت‌ها / افراد",comments.length+" / "+uniqueCommenters,null],
+  ["نظرات رضایت / افراد",reviews.length+" / "+uniqueReviewers,null]
+ ];
+ box.replaceChildren();
+ for(const [label,value,filters] of cards){
+  const card=make("div");card.className="stat-card";
+  const btn=make("button");btn.type="button";btn.append(make("span",label),make("b",String(value)));
+  if(filters){btn.title="برای فیلتر سفارش‌ها کلیک کن";btn.addEventListener("click",()=>{
+   const rows=[...document.querySelectorAll("#ordersList tbody tr")];
+   rows.forEach(row=>row.hidden=!(filters[0]==="*"||filters.includes(row.dataset.orderStatus)));
+   const table=document.querySelector("#ordersList table");
+   if(table)table.scrollIntoView({behavior:"smooth",block:"start"});
+  });}else{btn.disabled=true;btn.style.cursor="default";}
+  card.append(btn);box.append(card);
+ }
+ const note=make("p","شناسه لایک‌ها ناشناس است؛ تعداد افراد بر اساس شناسه مرورگر محاسبه می‌شود و لزوماً هویت واقعی اشخاص نیست.");note.className="dashboard-note";box.append(note);
+}
+async function loadManagerLikes(){
+ const box=$("managerLikes");box.textContent="در حال دریافت لایک‌ها…";
+ const {data,error}=await db.from("artwork_likes").select("id,artwork_id,client_key,created_at,artworks(title)").order("created_at",{ascending:false}).limit(1000);
+ if(error){box.textContent="دریافت لایک‌ها ناموفق بود.";return;}
+ if(!data?.length){box.textContent="هنوز لایکی ثبت نشده است.";return;}
+ const table=make("table"),thead=make("thead"),head=make("tr");
+ ["اثر","شناسه ناشناس بازدیدکننده","تاریخ ثبت"].forEach(x=>head.append(make("th",x)));
+ thead.append(head);table.append(thead);const tbody=make("tbody");
+ data.forEach((item,index)=>{
+  const tr=make("tr");
+  tr.append(make("td",item.artworks?.title||("اثر شماره "+item.artwork_id)));
+  tr.append(make("td","بازدیدکننده "+(item.client_key?String(item.client_key).slice(0,8):"نامشخص")));
+  tr.append(make("td",item.created_at?new Date(item.created_at).toLocaleString("fa-IR"):"—"));
+  tbody.append(tr);
+ });
+ table.append(tbody);box.replaceChildren(table);
+}
 async function loadManagerArtworks(){
  const box=$("managerArtworks");box.textContent="در حال دریافت آثار…";
  const {data,error}=await db.from("artworks").select("*").order("created_at",{ascending:false});
@@ -1210,7 +1277,7 @@ async function moderationTable(tableId,tableName){
 }
 async function loadAll(){
  if(!(await isManager()))return;
- await Promise.all([loadManagerArtworks(),moderationTable("managerReviews","customer_reviews"),moderationTable("managerComments","artwork_comments")]);
+ await Promise.all([loadDashboardStats(),loadManagerLikes(),loadManagerArtworks(),moderationTable("managerReviews","customer_reviews"),moderationTable("managerComments","artwork_comments")]);
 }
 $("artworkForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!(await isManager())){statusText("artworkStatus","نشست مدیر معتبر نیست؛ دوباره وارد شوید.");return;}
@@ -1232,6 +1299,7 @@ $("artworkForm").addEventListener("submit",async e=>{
  }catch(err){statusText("artworkStatus","ثبت اثر انجام نشد: "+(err.message||"خطای نامشخص"));}
  finally{button.disabled=false;}
 });
+$("refreshOrders").addEventListener("click",()=>{loadDashboardStats();loadManagerLikes();});
 db.auth.onAuthStateChange((_event,session)=>{if(session?.user?.id===MANAGER&&!ready){ready=true;loadAll();}if(session?.user?.id!==MANAGER)ready=false;});
 db.auth.getSession().then(({data})=>{if(data.session?.user?.id===MANAGER){ready=true;loadAll();}});
 </script>
