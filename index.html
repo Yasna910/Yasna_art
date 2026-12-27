@@ -46,6 +46,26 @@ th{color:var(--blue);background:#eff9fd}
 footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 #message{margin-top:12px;color:#267b59;font-weight:600}
 @media(max-width:600px){header{padding-top:32px}.panel{padding:21px 17px;border-radius:25px}.prices{gap:10px}.price{padding:18px 6px}.price b{font-size:25px}.price span{font-size:17px}form{grid-template-columns:1fr}.field.full{grid-column:auto}.intro p{font-size:17px}}
+
+.art-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+.art-card,.review-card{overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 6px 20px #6e9db010}
+.art-image{width:100%;height:280px;object-fit:cover;background:#edf6fa;display:block}
+.art-content{padding:18px}.art-content h3{margin:0 0 7px;color:var(--blue);font-size:21px}
+.art-technique,.muted{color:#718894;font-size:13px}.art-description{line-height:2;white-space:pre-wrap}
+.art-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:12px 0;color:#557b8c;font-size:14px}
+.like-button,.secondary-button{padding:9px 16px;border-radius:20px;margin:6px 0}
+.like-button{background:#fff0f2;color:#a33c55;border:1px solid #f1d2da}
+.comments-title{margin:18px 0 8px;color:var(--blue)}
+.comment-list{display:grid;gap:8px}.public-comment{background:#f5fafc;border-radius:13px;padding:10px;font-size:14px}
+.public-comment p{margin:5px 0;line-height:1.9}.public-comment small{color:#81939c}
+.admin-reply{background:#eaf6fb;padding:9px;border-radius:10px;color:#326f8b;font-size:13px}
+.comment-form{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+.form-status{color:#367f65;line-height:1.8}
+.review-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.review-card{padding:17px}.review-heading{font-weight:700;color:var(--blue)}
+.stars{color:#d39a2d;letter-spacing:3px;margin:7px 0}.review-card p{line-height:2}
+@media(max-width:600px){.art-image{height:240px}}
+
 </style>
 </head>
 <body>
@@ -53,7 +73,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
   <h1>Yasna_art</h1>
   <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
   <nav>
-    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="admin.html?manager=1" id="managerEntryLink">ورود مدیر</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
+    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#gallery">گالری آثار</a><a href="#customerReviews">نظرات مشتریان</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="admin.html?manager=1" id="managerEntryLink">ورود مدیر</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
   </nav>
 </header>
 <main>
@@ -82,6 +102,25 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
     <span>کانال رسمی نمونه‌کارها و اطلاع‌رسانی</span>
   </div>
   <p><a href="https://rubika.ir/yart678" target="_blank" rel="noopener">مشاهده کانال رسمی Yasna_art در روبیکا (@yart678)</a></p>
+</section>
+
+
+<section class="panel" id="gallery">
+  <h2>🖤 گالری آثار سیاه‌قلم</h2>
+  <p class="small">آثار منتشرشده را ببینید، لایک کنید و برای هر اثر دیدگاه بگذارید.</p>
+  <div id="artworkGrid" class="art-grid" aria-live="polite">در حال بارگذاری آثار…</div>
+</section>
+<section class="panel" id="customerReviews">
+  <h2>⭐ نظر مشتریان</h2>
+  <p class="small">نظرها پس از بررسی و تأیید مدیر برای همه نمایش داده می‌شوند.</p>
+  <div id="publicReviews" class="review-list" aria-live="polite"></div>
+  <h3 style="color:var(--blue);margin-top:24px">ثبت تجربه خرید</h3>
+  <form id="customerReviewForm">
+    <div class="field"><label for="reviewName">نام شما</label><input id="reviewName" maxlength="80" required placeholder="نام مشتری"></div>
+    <div class="field"><label for="reviewRating">امتیاز شما</label><select id="reviewRating" required><option value="">انتخاب امتیاز</option><option value="5">۵ ستاره - عالی</option><option value="4">۴ ستاره - خیلی خوب</option><option value="3">۳ ستاره - خوب</option><option value="2">۲ ستاره - معمولی</option><option value="1">۱ ستاره</option></select></div>
+    <div class="field full"><label for="reviewBody">متن نظر</label><textarea id="reviewBody" rows="4" maxlength="1600" required placeholder="تجربه خود را درباره سفارش بنویسید…"></textarea></div>
+    <div class="field full"><button type="submit">ثبت نظر برای بررسی</button><div id="reviewStatus" class="form-status" role="status"></div></div>
+  </form>
 </section>
 
 <section class="panel" id="order">
@@ -865,4 +904,103 @@ supabase.auth.getSession().then(() => {
   $("adminNavLink").classList.add("hidden");
 });
 </script>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
+const db = createClient("https://doxnrvpanvraqovrzell.supabase.co","sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X");
+const el = id => document.getElementById(id);
+const faDate = value => new Date(value).toLocaleDateString("fa-IR");
+function clientKey(){
+  let key=localStorage.getItem("yasna_art_like_key");
+  if(!key){key=crypto.randomUUID();localStorage.setItem("yasna_art_like_key",key);}
+  return key;
+}
+function node(tag, cls, value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;}
+async function loadGallery(){
+  const target=el("artworkGrid"); target.textContent="در حال بارگذاری آثار…";
+  const [{data:works,error},{data:likes},{data:comments}] = await Promise.all([
+    db.from("artworks").select("id,title,description,technique,price,availability,image_url,created_at").eq("published",true).order("created_at",{ascending:false}),
+    db.from("artwork_likes").select("artwork_id"),
+    db.from("artwork_comments").select("id,artwork_id,customer_name,body,admin_reply,created_at").eq("approved",true).order("created_at",{ascending:false})
+  ]);
+  if(error){target.textContent="بارگذاری گالری انجام نشد. لطفاً بعداً دوباره تلاش کنید.";return;}
+  if(!works?.length){target.textContent="هنوز اثری در گالری منتشر نشده است. به‌زودی آثار سیاه‌قلم اینجا قرار می‌گیرند.";return;}
+  const counts={};(likes||[]).forEach(x=>counts[x.artwork_id]=(counts[x.artwork_id]||0)+1);
+  target.replaceChildren();
+  for(const work of works){
+    const card=node("article","art-card");
+    const img=node("img","art-image");img.src=work.image_url;img.alt=work.title;img.loading="lazy";
+    const content=node("div","art-content");
+    content.append(node("h3","",work.title),node("p","art-technique",work.technique||"سیاه‌قلم"));
+    if(work.description)content.append(node("p","art-description",work.description));
+    const meta=node("div","art-meta");
+    meta.append(node("span","",work.availability||"موجود"));
+    if(work.price!==null&&work.price!==undefined)meta.append(node("strong","",Number(work.price).toLocaleString("fa-IR")+" تومان"));
+    content.append(meta);
+    const like=node("button","like-button","♡ پسندیدم · "+(counts[work.id]||0));
+    like.type="button";
+    like.addEventListener("click",async()=>{
+      like.disabled=true;
+      const {error}=await db.from("artwork_likes").insert({artwork_id:work.id,client_key:clientKey()});
+      if(error?.code==="23505"){like.textContent="♥ قبلاً پسندیده‌اید · "+(counts[work.id]||0);}
+      else if(error){like.textContent="ثبت لایک انجام نشد";}
+      else{counts[work.id]=(counts[work.id]||0)+1;like.textContent="♥ پسندیدم · "+counts[work.id];}
+      like.disabled=false;
+    });
+    content.append(like);
+    const commentTitle=node("h4","comments-title","دیدگاه‌های این اثر");
+    content.append(commentTitle);
+    const workComments=(comments||[]).filter(c=>c.artwork_id===work.id);
+    if(workComments.length){
+      const list=node("div","comment-list");
+      for(const c of workComments){
+        const item=node("div","public-comment");
+        item.append(node("b","",c.customer_name),node("p","",c.body),node("small","",faDate(c.created_at)));
+        if(c.admin_reply)item.append(node("p","admin-reply","پاسخ هنرمند: "+c.admin_reply));
+        list.append(item);
+      }
+      content.append(list);
+    }else content.append(node("p","muted","هنوز دیدگاهی برای این اثر ثبت نشده است."));
+    const form=node("form","comment-form");
+    const name=node("input");name.placeholder="نام شما";name.maxLength=80;name.required=true;name.setAttribute("aria-label","نام شما");
+    const body=node("textarea");body.placeholder="دیدگاه خود را بنویسید…";body.maxLength=1200;body.required=true;body.rows=3;body.setAttribute("aria-label","متن دیدگاه");
+    const send=node("button","secondary-button","ارسال دیدگاه");send.type="submit";
+    const status=node("small","form-status","");
+    form.append(name,body,send,status);
+    form.addEventListener("submit",async e=>{
+      e.preventDefault();send.disabled=true;status.textContent="در حال ارسال…";
+      const {error}=await db.from("artwork_comments").insert({artwork_id:work.id,customer_name:name.value.trim(),body:body.value.trim(),approved:false});
+      if(error)status.textContent="ارسال انجام نشد؛ دوباره تلاش کنید.";
+      else{status.textContent="دیدگاه شما برای بررسی مدیر ارسال شد و پس از تأیید نمایش داده می‌شود.";form.reset();}
+      send.disabled=false;
+    });
+    content.append(form);card.append(img,content);target.append(card);
+  }
+}
+async function loadCustomerReviews(){
+  const target=el("publicReviews");target.textContent="در حال بارگذاری دیدگاه‌ها…";
+  const {data,error}=await db.from("customer_reviews").select("id,customer_name,rating,body,admin_reply,created_at").eq("approved",true).order("created_at",{ascending:false});
+  if(error){target.textContent="نمایش دیدگاه‌ها در حال حاضر ممکن نیست.";return;}
+  target.replaceChildren();
+  if(!data?.length){target.append(node("p","muted","هنوز نظری منتشر نشده است."));return;}
+  for(const r of data){
+    const card=node("article","review-card");
+    card.append(node("div","review-heading",r.customer_name),node("div","stars","★".repeat(r.rating)+"☆".repeat(5-r.rating)),node("p","",r.body),node("small","muted",faDate(r.created_at)));
+    if(r.admin_reply)card.append(node("p","admin-reply","پاسخ هنرمند: "+r.admin_reply));
+    target.append(card);
+  }
+}
+el("customerReviewForm").addEventListener("submit",async e=>{
+  e.preventDefault();const form=e.currentTarget,button=form.querySelector("button[type=submit]"),status=el("reviewStatus");
+  button.disabled=true;status.textContent="در حال ارسال نظر…";
+  const {error}=await db.from("customer_reviews").insert({
+    customer_name:el("reviewName").value.trim(),rating:Number(el("reviewRating").value),
+    body:el("reviewBody").value.trim(),approved:false
+  });
+  status.textContent=error?"ثبت نظر انجام نشد؛ دوباره تلاش کنید.":"نظر شما ثبت شد و پس از بررسی و تأیید مدیر در سایت نمایش داده می‌شود.";
+  if(!error)form.reset();button.disabled=false;
+});
+loadGallery();loadCustomerReviews();
+</script>
+
 </body></html>
