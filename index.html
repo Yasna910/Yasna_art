@@ -116,7 +116,8 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
   <div id="publicReviews" class="review-list" aria-live="polite"></div>
   <h3 style="color:var(--blue);margin-top:24px">ثبت تجربه خرید</h3>
   <form id="customerReviewForm">
-    <div class="field"><label for="reviewName">نام شما</label><input id="reviewName" maxlength="80" required placeholder="نام مشتری"></div>
+    <div class="field"><label for="reviewTrackingCode">کد پیگیری سفارش</label><input id="reviewTrackingCode" maxlength="18" required autocomplete="off" placeholder="YA-ABCD-EFGH-JK23"><small class="small">نام شما به‌صورت خودکار از سفارش ثبت‌شده و با کد پیگیری دریافت می‌شود.</small></div>
+    <div class="field"><label for="reviewName">نام ثبت‌شده در سفارش</label><input id="reviewName" readonly aria-readonly="true" placeholder="پس از بررسی کد پیگیری نمایش داده می‌شود"></div>
     <div class="field"><label>امتیاز شما (از ۱ تا ۵ ستاره)</label><div id="reviewStars" class="rating-stars" role="radiogroup" aria-label="امتیاز از یک تا پنج"><button type="button" class="rating-star" data-rating="1" role="radio" aria-checked="false" aria-label="۱ ستاره">★</button><button type="button" class="rating-star" data-rating="2" role="radio" aria-checked="false" aria-label="۲ ستاره">★</button><button type="button" class="rating-star" data-rating="3" role="radio" aria-checked="false" aria-label="۳ ستاره">★</button><button type="button" class="rating-star" data-rating="4" role="radio" aria-checked="false" aria-label="۴ ستاره">★</button><button type="button" class="rating-star" data-rating="5" role="radio" aria-checked="false" aria-label="۵ ستاره">★</button></div><input id="reviewRating" type="hidden" required><small id="ratingHint" class="small">برای ثبت نظر، امتیاز خود را انتخاب کنید.</small></div>
     <div class="field full"><label for="reviewBody">متن نظر</label><textarea id="reviewBody" rows="4" maxlength="1600" required placeholder="تجربه خود را درباره سفارش بنویسید…"></textarea></div>
     <div class="field full"><button type="submit">ثبت نظر برای بررسی</button><div id="reviewStatus" class="form-status" role="status"></div></div>
@@ -916,6 +917,12 @@ function clientKey(){
   return key;
 }
 function node(tag, cls, value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;}
+async function resolveOrderCustomerName(code){
+  const normalized=String(code||"").trim().toUpperCase();
+  const {data,error}=await db.functions.invoke("track-order",{body:{code:normalized}});
+  if(error||!data?.ok||!data?.order?.customer_name)throw new Error(data?.error||error?.message||"کد پیگیری معتبر نیست.");
+  return data.order.customer_name;
+}
 async function loadGallery(){
   const target=el("artworkGrid"); target.textContent="در حال بارگذاری آثار…";
   const [{data:works,error},{data:likes},{data:comments}] = await Promise.all([
@@ -962,16 +969,22 @@ async function loadGallery(){
       content.append(list);
     }else content.append(node("p","muted","هنوز دیدگاهی برای این اثر ثبت نشده است."));
     const form=node("form","comment-form");
-    const name=node("input");name.placeholder="نام شما";name.maxLength=80;name.required=true;name.setAttribute("aria-label","نام شما");
+    const code=node("input");code.placeholder="کد پیگیری سفارش (YA-ABCD-EFGH-JK23)";code.maxLength=18;code.required=true;code.autocomplete="off";code.setAttribute("aria-label","کد پیگیری سفارش");
+    const name=node("input");name.placeholder="نام از سفارش دریافت می‌شود";name.readOnly=true;name.setAttribute("aria-label","نام ثبت‌شده در سفارش");
     const body=node("textarea");body.placeholder="دیدگاه خود را بنویسید…";body.maxLength=1200;body.required=true;body.rows=3;body.setAttribute("aria-label","متن دیدگاه");
     const send=node("button","secondary-button","ارسال دیدگاه");send.type="submit";
     const status=node("small","form-status","");
-    form.append(name,body,send,status);
+    code.addEventListener("change",async()=>{if(!code.value.trim())return;name.value="در حال بررسی کد…";try{name.value=await resolveOrderCustomerName(code.value);}catch(error){name.value="";status.textContent=error.message;}});
+    form.append(code,name,body,send,status);
     form.addEventListener("submit",async e=>{
-      e.preventDefault();send.disabled=true;status.textContent="در حال ارسال…";
-      const {error}=await db.from("artwork_comments").insert({artwork_id:work.id,customer_name:name.value.trim(),body:body.value.trim(),approved:false});
-      if(error)status.textContent="ارسال انجام نشد؛ دوباره تلاش کنید.";
-      else{status.textContent="دیدگاه شما برای بررسی مدیر ارسال شد و پس از تأیید نمایش داده می‌شود.";form.reset();}
+      e.preventDefault();send.disabled=true;status.textContent="در حال بررسی سفارش و ارسال دیدگاه…";
+      try{
+        const customerName=await resolveOrderCustomerName(code.value);
+        name.value=customerName;
+        const {error}=await db.from("artwork_comments").insert({artwork_id:work.id,order_tracking_code:code.value.trim().toUpperCase(),customer_name:customerName,body:body.value.trim(),approved:false});
+        if(error)throw error;
+        status.textContent="دیدگاه "+customerName+" برای بررسی مدیر ارسال شد و فقط پس از تأیید منتشر می‌شود.";form.reset();
+      }catch(error){status.textContent=error.message||"ارسال انجام نشد؛ کد پیگیری را بررسی کنید.";}
       send.disabled=false;
     });
     content.append(form);card.append(img,content);target.append(card);
@@ -1001,15 +1014,28 @@ document.querySelectorAll("#reviewStars .rating-star").forEach(star=>{
   el("ratingHint").textContent=selectedRating+" از ۵ ستاره انتخاب شد.";
  });
 });
+el("reviewTrackingCode").addEventListener("change",async()=>{
+  const field=el("reviewName");if(!el("reviewTrackingCode").value.trim())return;
+  field.value="در حال بررسی کد…";
+  try{field.value=await resolveOrderCustomerName(el("reviewTrackingCode").value);}
+  catch(error){field.value="";el("reviewStatus").textContent=error.message;}
+});
 el("customerReviewForm").addEventListener("submit",async e=>{
   e.preventDefault();const form=e.currentTarget,button=form.querySelector("button[type=submit]"),status=el("reviewStatus");
-  button.disabled=true;status.textContent="در حال ارسال نظر…";
-  const {error}=await db.from("customer_reviews").insert({
-    customer_name:el("reviewName").value.trim(),rating:Number(el("reviewRating").value),
-    body:el("reviewBody").value.trim(),approved:false
-  });
-  status.textContent=error?"ثبت نظر انجام نشد؛ دوباره تلاش کنید.":"نظر شما ثبت شد و پس از بررسی و تأیید مدیر در سایت نمایش داده می‌شود.";
-  if(!error){form.reset();selectedRating=0;el("reviewRating").value="";document.querySelectorAll("#reviewStars .rating-star").forEach(item=>{item.classList.remove("active");item.setAttribute("aria-checked","false");});el("ratingHint").textContent="برای ثبت نظر، امتیاز خود را انتخاب کنید.";}button.disabled=false;
+  button.disabled=true;status.textContent="در حال بررسی سفارش و ارسال نظر…";
+  try{
+    const customerName=await resolveOrderCustomerName(el("reviewTrackingCode").value);
+    el("reviewName").value=customerName;
+    const {error}=await db.from("customer_reviews").insert({
+      order_tracking_code:el("reviewTrackingCode").value.trim().toUpperCase(),
+      customer_name:customerName,rating:Number(el("reviewRating").value),
+      body:el("reviewBody").value.trim(),approved:false
+    });
+    if(error)throw error;
+    status.textContent="نظر "+customerName+" ثبت شد و فقط پس از تأیید مدیر در سایت نمایش داده می‌شود.";
+    form.reset();selectedRating=0;el("reviewRating").value="";document.querySelectorAll("#reviewStars .rating-star").forEach(item=>{item.classList.remove("active");item.setAttribute("aria-checked","false");});el("ratingHint").textContent="برای ثبت نظر، امتیاز خود را انتخاب کنید.";
+  }catch(error){status.textContent=error.message||"ثبت نظر انجام نشد؛ کد پیگیری را بررسی کنید.";}
+  button.disabled=false;
 });
 loadGallery();loadCustomerReviews();
 </script>
