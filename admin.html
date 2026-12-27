@@ -140,7 +140,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   </form>
   <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
-    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت گالری هنری</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="setOrderHistoryPassword">🔑 تنظیم/تغییر رمز تاریخچه</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت گالری هنری</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <div id="ordersList" class="table-wrap" style="margin-top:14px"></div>
     <section id="orderHistoryPanel" class="hidden" style="margin-top:22px">
       <h2 style="font-size:21px;margin-bottom:12px">📚 حافظه و تاریخچه ذخیره‌ها</h2>
@@ -1057,12 +1057,30 @@ async function loadOrderHistory(customerFilter = null) {
   table.append(tbody);wrapper.append(table);target.replaceChildren(wrapper);
   $("adminMessage").textContent=rows.length+" سابقه برای "+(customerFilter||"همه مشتریان")+" نمایش داده شد.";
 }
+$("setOrderHistoryPassword").addEventListener("click", async () => {
+  const first = window.prompt("رمز جداگانه تاریخچه سفارشات را انتخاب کن (حداقل ۱۰ نویسه):");
+  if (first === null) return;
+  if (first.length < 10) { alert("رمز باید حداقل ۱۰ نویسه داشته باشد."); return; }
+  const second = window.prompt("برای تأیید، رمز را دوباره وارد کن:");
+  if (second === null) return;
+  if (first !== second) { alert("دو رمز یکسان نیستند. دوباره تلاش کن."); return; }
+  const { error } = await supabase.rpc("set_order_history_password", { p_password: first });
+  if (error) { alert("تنظیم رمز انجام نشد: " + error.message); return; }
+  alert("رمز جداگانه تاریخچه با موفقیت تنظیم شد.");
+});
 $("toggleOrderHistory").addEventListener("click", async () => {
   const panel = $("orderHistoryPanel");
   const opening = panel.classList.contains("hidden");
+  if (opening) {
+    const password = window.prompt("برای مشاهده تاریخچه سفارشات، رمز جداگانه را وارد کن:");
+    if (password === null) return;
+    const { data, error } = await supabase.rpc("verify_order_history_password", { p_password: password });
+    if (error) { alert("بررسی رمز انجام نشد: " + error.message); return; }
+    if (data !== true) { alert("رمز اشتباه است یا هنوز برای تاریخچه رمزی تنظیم نشده است. از گزینه «تنظیم/تغییر رمز تاریخچه» استفاده کن."); return; }
+    await loadOrderHistory();
+  }
   panel.classList.toggle("hidden", !opening);
   $("toggleOrderHistory").textContent = opening ? "بستن تاریخچه" : "📚 تاریخچه سفارش‌ها";
-  if (opening) await loadOrderHistory();
 });
 
 $("adminLogin").addEventListener("submit", async e => {
