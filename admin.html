@@ -1330,7 +1330,7 @@ $("adminLogin").addEventListener("submit", async e => {
 $("toggleGalleryManager").addEventListener("click", () => {
   const panel = $("galleryManager");
   panel.classList.toggle("hidden");
-  $("toggleGalleryManager").textContent = panel.classList.contains("hidden") ? "🖼️ مدیریت گالری هنری" : "بستن مدیریت گالری";
+  $("toggleGalleryManager").textContent = panel.classList.contains("hidden") ? "🖼️ مدیریت نمونه‌کارها و پیام‌ها" : "بستن مدیریت نمونه‌کارها و پیام‌ها";
   if (!panel.classList.contains("hidden")) panel.scrollIntoView({behavior:"smooth",block:"start"});
 });
 $("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
