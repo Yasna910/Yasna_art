@@ -140,7 +140,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   </form>
   <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
-    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت گالری هنری</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <div id="ordersList" class="table-wrap" style="margin-top:14px"></div>
     <section id="orderHistoryPanel" class="hidden" style="margin-top:22px">
       <h2 style="font-size:21px;margin-bottom:12px">📚 حافظه و تاریخچه ذخیره‌ها</h2>
@@ -148,8 +148,8 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
       <div id="orderHistoryList" class="table-wrap"></div>
     </section>
 
-    <section class="panel" id="galleryManager" style="margin-top:24px">
-      <h2>🖼️ مدیریت گالری و نظرات</h2>
+    <section class="panel hidden" id="galleryManager" style="margin-top:24px">
+      <h2>🖼️ مدیریت گالری هنری</h2>
       <p class="small">افزودن آثار، انتشار یا مخفی‌کردن آن‌ها و بررسی دیدگاه‌ها از این قسمت انجام می‌شود.</p>
       <form id="artworkForm">
         <div class="field"><label for="artTitle">نام اثر</label><input id="artTitle" maxlength="120" required></div>
@@ -1102,6 +1102,12 @@ $("adminLogin").addEventListener("submit", async e => {
     loginButton.disabled = false;
     loginButton.textContent = "ورود به پنل";
   }
+});
+$("toggleGalleryManager").addEventListener("click", () => {
+  const panel = $("galleryManager");
+  panel.classList.toggle("hidden");
+  $("toggleGalleryManager").textContent = panel.classList.contains("hidden") ? "🖼️ مدیریت گالری هنری" : "بستن مدیریت گالری";
+  if (!panel.classList.contains("hidden")) panel.scrollIntoView({behavior:"smooth",block:"start"});
 });
 $("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
 $("adminLogout").addEventListener("click", async () => {
