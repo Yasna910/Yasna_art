@@ -293,13 +293,16 @@ $("orderForm").addEventListener("submit", async event => {
   }
 });
 
-async function loadTrackedOrder(token) {
+let trackingRefreshTimer = null;
+async function loadTrackedOrder(token, quiet = false) {
   const cleanCode = String(token || "").trim().toUpperCase().replace(/\s/g, "");
   const shortCodePattern = /^YA-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
   const isShortCode = shortCodePattern.test(cleanCode);
   const isLegacyToken = /^[a-f0-9]{64}$/i.test(cleanCode);
-  $("trackingDetails").classList.add("hidden");
-  $("trackingMessage").textContent = "در حال دریافت اطلاعات سفارش…";
+  if (!quiet) {
+    $("trackingDetails").classList.add("hidden");
+    $("trackingMessage").textContent = "در حال دریافت اطلاعات سفارش…";
+  }
   if (!isShortCode && !isLegacyToken) {
     $("trackingMessage").textContent = "کد پیگیری معتبر نیست. نمونه کد: YA-ABCD-EFGH-JK23";
     return;
@@ -337,8 +340,15 @@ async function loadTrackedOrder(token) {
     line.append(strong, span);
     details.appendChild(line);
   }
-  $("trackingMessage").textContent = "اطلاعات سفارش شما (فقط قابل مشاهده)؛ برای دیدن آخرین تغییرات، دوباره پیگیری کنید.";
+  $("trackingMessage").textContent = "اطلاعات سفارش شما (فقط قابل مشاهده)؛ تغییرات ذخیره‌شده مدیر به‌صورت خودکار در همین صفحه به‌روزرسانی می‌شود.";
   details.classList.remove("hidden");
+  if (!trackingRefreshTimer) {
+    trackingRefreshTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && $("trackingCode").value.trim()) {
+        loadTrackedOrder($("trackingCode").value, true);
+      }
+    }, 30000);
+  }
 }
 $("trackingForm").addEventListener("submit", async event => {
   event.preventDefault();
