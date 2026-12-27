@@ -200,7 +200,7 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
   </form>
   <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
-    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت گالری هنری</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت نمونه‌کارها و پیام‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <h3 style="color:var(--blue);margin:20px 0 8px">📊 داشبورد سفارشات و فعالیت‌ها</h3>
     <p class="dashboard-note">آمار نمونه‌کارهای منتشرشده، لایک‌ها، دیدگاه‌ها و نظرات مشتریان از پایگاه داده خوانده می‌شود و با هر تغییر به‌صورت خودکار به‌روزرسانی خواهد شد. برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن.</p>
     <div class="dashboard-zoom-controls" aria-label="تنظیم اندازه داشبورد"><button type="button" class="secondary" id="dashboardZoomOut" aria-label="کوچک‌تر کردن داشبورد">−</button><button type="button" class="secondary" id="dashboardZoomIn" aria-label="بزرگ‌تر کردن داشبورد">+</button><span id="dashboardZoomLabel">اندازه داشبورد: ۸۵٪</span></div>
@@ -227,10 +227,13 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
         <div class="field full"><button type="submit">افزودن نمونه‌کار</button><span id="artworkStatus" class="small" role="status"></span></div>
       </form>
       <h3 style="color:var(--blue);margin-top:26px">آثار ثبت‌شده</h3><div id="managerArtworks" class="table-wrap"></div>
+      <h3 style="color:var(--blue);margin-top:26px">💬 پیام‌ها و رضایت مشتریان</h3>
+      <p class="small">پیام‌های ثبت‌شده را اینجا بررسی کن. فقط با انتخاب «تأیید و انتشار» در سایت نمایش داده می‌شوند؛ با «عدم اجازه انتشار» برای همیشه از نمایش عمومی خارج می‌مانند.</p>
+      <p class="actions"><a href="#managerReviewsHeading">مشاهده پیام‌های رضایت</a><a href="#managerCommentsHeading">مشاهده کامنت‌ها</a></p>
       <h3 style="color:var(--blue);margin-top:26px">❤️ گزارش لایک‌ها و بازدیدکنندگان ناشناس</h3><div id="managerLikes" class="table-wrap"></div>
       <p class="small">لایک‌ها بدون نام و مشخصات واقعی ثبت می‌شوند؛ در اینجا تعداد لایک‌ها، اثر مربوط و شناسه ناشناسِ کوتاه‌شده نمایش داده می‌شود.</p>
-      <h3 style="color:var(--blue);margin-top:26px">مدیریت نظرات مشتریان (تأیید و پاسخ)</h3><div id="managerReviews" class="table-wrap"></div>
-      <h3 style="color:var(--blue);margin-top:26px">مدیریت کامنت‌های آثار (تأیید و پاسخ)</h3><div id="managerComments" class="table-wrap"></div>
+      <h3 style="color:var(--blue);margin-top:26px" id="managerReviewsHeading">⭐ پیام‌های رضایت مشتریان</h3><div id="managerReviews" class="table-wrap"></div>
+      <h3 style="color:var(--blue);margin-top:26px" id="managerCommentsHeading">💬 پیام‌های کامنت مشتریان</h3><div id="managerComments" class="table-wrap"></div>
     </section>
   </div>
 </section>
@@ -838,8 +841,9 @@ async function loadOrders() {
     tr.appendChild(deliveryCell);
     const statusCell = document.createElement("td");
     const statusSelect = document.createElement("select");
-    const orderStatuses = ["ثبت‌شده", "تصمیم گرفته نشده", "در حال آماده‌سازی", "اطلاع‌رسانی می‌شود", "آماده تحویل", "تحویل‌شده", "لغوشده"];
-    const currentStatus = order.order_status || order.status || "ثبت‌شده";
+    const orderStatuses = ["ثبت‌شده", "تصمیم گرفته نشده", "در حال آماده‌سازی", "اطلاع‌رسانی می‌شود", "آماده تحویل", "تحویل‌شده"];
+    const storedStatus = order.order_status || order.status || "ثبت‌شده";
+    const currentStatus = storedStatus === "لغوشده" ? "ثبت‌شده" : storedStatus;
     if (!orderStatuses.includes(currentStatus)) orderStatuses.unshift(currentStatus);
     for (const statusOption of orderStatuses) {
       const option = document.createElement("option");
@@ -1370,68 +1374,42 @@ async function isManager(){const {data}=await db.auth.getUser();return data.user
 function statusText(id,text){$(id).textContent=text;}
 async function loadDashboardStats(){
  const box=$("dashboardStats");box.textContent="در حال محاسبه آمار دقیق…";
- const exactCount=async(query)=>{
-  const {count,error}=await query;
-  if(error) throw error;
-  return Number(count||0);
- };
+ const exactCount=async(query)=>{const {count,error}=await query;if(error)throw error;return Number(count||0);};
  try{
   const statuses=[
    ["کل سفارش‌ها",()=>db.from("orders").select("id",{count:"exact",head:true}),["*"]],
    ["سفارش‌های جدید",()=>db.from("orders").select("id",{count:"exact",head:true}).in("order_status",["جدید","ثبت‌شده","تصمیم گرفته نشده"]),["جدید","ثبت‌شده","تصمیم گرفته نشده"]],
    ["در حال انجام",()=>db.from("orders").select("id",{count:"exact",head:true}).in("order_status",["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"]),["در حال آماده‌سازی","اطلاع‌رسانی می‌شود"]],
    ["آماده تحویل",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","آماده تحویل"),["آماده تحویل"]],
-   ["تکمیل‌شده / تحویل‌شده",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","تحویل‌شده"),["تحویل‌شده"]],
-   ["لغوشده",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","لغوشده"),["لغوشده"]]
+   ["تکمیل‌شده / تحویل‌شده",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("order_status","تحویل‌شده"),["تحویل‌شده"]]
   ];
   const values=await Promise.all(statuses.map(async item=>({label:item[0],value:await exactCount(item[1]()),filters:item[2]})));
-  const [available,likes,comments,reviews]=await Promise.all([
+  const [published,likes,comments,reviews,pendingComments,pendingReviews,rejectedComments,rejectedReviews]=await Promise.all([
    exactCount(db.from("artworks").select("id",{count:"exact",head:true}).eq("published",true)),
    exactCount(db.from("artwork_likes").select("id",{count:"exact",head:true})),
    exactCount(db.from("artwork_comments").select("id",{count:"exact",head:true})),
-   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}))
+   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true})),
+   exactCount(db.from("artwork_comments").select("id",{count:"exact",head:true}).eq("approved",false).eq("rejected",false)),
+   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}).eq("approved",false).eq("rejected",false)),
+   exactCount(db.from("artwork_comments").select("id",{count:"exact",head:true}).eq("rejected",true)),
+   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}).eq("rejected",true))
   ]);
   box.replaceChildren();
   const table=make("table"),thead=make("thead"),head=make("tr");
-  ["عنوان آمار","تعداد دقیق","عملیات"].forEach(x=>head.append(make("th",x)));
-  thead.append(head);table.append(thead);
-  const tbody=make("tbody");
+  ["عنوان آمار","تعداد ثبت‌شده","مشاهده"].forEach(x=>head.append(make("th",x)));
+  thead.append(head);table.append(thead);const tbody=make("tbody");
   for(const item of values){
-   const tr=make("tr"),name=make("td",item.label),number=make("td"),action=make("td");
-   const key="yasna_dashboard_manual_"+item.label;
-   let current=Number(localStorage.getItem(key));
-   if(!Number.isFinite(current)||localStorage.getItem(key)===null)current=Math.min(100,Math.max(0,item.value));
-   current=Math.min(100,Math.max(0,Math.trunc(current)));
-   const controls=make("div");controls.style.cssText="display:flex;align-items:center;gap:7px;flex-wrap:wrap";
-   const value=make("strong",current.toLocaleString("fa-IR"));value.style.cssText="font-size:17px;min-width:28px;text-align:center";
-   const change=(delta)=>{
-    current=Math.min(100,Math.max(0,current+delta));
-    localStorage.setItem(key,String(current));
-    value.textContent=current.toLocaleString("fa-IR");
-    minus.disabled=current===0;plus.disabled=current===100;
-   };
-   const minus=make("button","−");minus.type="button";minus.className="secondary";minus.setAttribute("aria-label","کم کردن یک واحد از "+item.label);minus.style.cssText="padding:3px 12px;font-size:20px;line-height:1.3";minus.addEventListener("click",()=>change(-1));
-   const plus=make("button","+");plus.type="button";plus.className="secondary";plus.setAttribute("aria-label","اضافه کردن یک واحد به "+item.label);plus.style.cssText="padding:3px 12px;font-size:20px;line-height:1.3";plus.addEventListener("click",()=>change(1));
-   minus.disabled=current===0;plus.disabled=current===100;
-   controls.append(minus,value,plus);number.append(controls);
+   const tr=make("tr"),name=make("td",item.label),number=make("td",item.value.toLocaleString("fa-IR")),action=make("td");
    const btn=make("button","نمایش سفارش‌ها");btn.type="button";btn.className="secondary";btn.style.cssText="padding:6px 10px;font-size:12px";
-   btn.addEventListener("click",()=>{
-    const rows=[...document.querySelectorAll("#ordersList tbody tr")];
-    rows.forEach(row=>row.hidden=!(item.filters[0]==="*"||item.filters.includes(row.dataset.orderStatus)));
-    const list=document.querySelector("#ordersList table");if(list)list.scrollIntoView({behavior:"smooth",block:"start"});
-   });
+   btn.addEventListener("click",()=>{const rows=[...document.querySelectorAll("#ordersList tbody tr")];rows.forEach(row=>row.hidden=!(item.filters[0]==="*"||item.filters.includes(row.dataset.orderStatus)));const list=document.querySelector("#ordersList table");if(list)list.scrollIntoView({behavior:"smooth",block:"start"});});
    action.append(btn);tr.append(name,number,action);tbody.append(tr);
   }
   table.append(tbody);box.append(table);
   const other=make("div");other.className="stats-grid";other.style.marginTop="14px";
-  [["نمونه‌کارهای منتشرشده",available],["مجموع لایک‌ها",likes],["کل کامنت‌ها",comments],["کل نظرات رضایت مشتری",reviews]].forEach(([label,value])=>{
-   const card=make("div");card.className="stat-card";card.append(make("span",label),make("b",Number(value).toLocaleString("fa-IR")));other.append(card);
-  });
+  [["نمونه‌کارهای منتشرشده",published],["مجموع لایک‌ها",likes],["کل کامنت‌ها",comments],["کل نظرات رضایت مشتری",reviews],["کامنت‌های در انتظار بررسی",pendingComments],["رضایت‌های در انتظار بررسی",pendingReviews],["کامنت‌های ردشده",rejectedComments],["رضایت‌های ردشده",rejectedReviews]].forEach(([label,value])=>{const card=make("div");card.className="stat-card";card.append(make("span",label),make("b",Number(value).toLocaleString("fa-IR")));other.append(card);});
   box.append(other);
-  const note=make("p","تعدادها با شمارش دقیق رکوردهای پایگاه داده محاسبه می‌شوند. «آماده فروش» از وضعیت موجودی آثار خوانده می‌شود؛ لایک‌ها شناسه ناشناس دارند و هویت واقعی افراد را مشخص نمی‌کنند.");note.className="dashboard-note";box.append(note);
- }catch(error){
-  box.textContent="محاسبه آمار انجام نشد؛ دسترسی مدیر یا اتصال پایگاه داده را بررسی کن.";
- }
+  const note=make("p","همه آمار از تعداد واقعی رکوردهای پایگاه داده خوانده می‌شود و دستی قابل تغییر نیست. موارد در انتظار بررسی فقط پس از تأیید مدیر در سایت منتشر می‌شوند.");note.className="dashboard-note";box.append(note);
+ }catch(error){box.textContent="محاسبه آمار انجام نشد؛ دسترسی مدیر یا اتصال پایگاه داده را بررسی کن.";}
 }
 async function loadManagerLikes(){
  const box=$("managerLikes");box.textContent="در حال دریافت لایک‌ها…";
@@ -1467,30 +1445,37 @@ async function loadManagerArtworks(){
  table.append(body);box.replaceChildren(table);
 }
 async function moderationTable(tableId,tableName){
- const box=$(tableId);box.textContent="در حال دریافت…";
+ const box=$(tableId);box.textContent="در حال دریافت پیام‌ها…";
  const {data,error}=await db.from(tableName).select("*").order("created_at",{ascending:false});
- if(error){box.textContent="دریافت دیدگاه‌ها ناموفق بود.";return;}
- if(!data?.length){box.textContent="هنوز نظری ثبت نشده است.";return;}
+ if(error){box.textContent="دریافت پیام‌ها ناموفق بود.";return;}
+ if(!data?.length){box.textContent="هنوز پیامی ثبت نشده است.";return;}
  const table=make("table"),thead=make("thead"),head=make("tr");
- ["نام","متن نظر","امتیاز/اثر","تاریخ","وضعیت","پاسخ مدیر","عملیات"].forEach(x=>head.append(make("th",x)));thead.append(head);table.append(thead);
+ ["نام ثبت‌شده در سفارش","متن پیام","امتیاز/اثر","تاریخ","وضعیت انتشار","پاسخ مدیر","عملیات"].forEach(x=>head.append(make("th",x)));thead.append(head);table.append(thead);
  const tbody=make("tbody");
  for(const item of data){
-  const tr=make("tr"),name=make("td",item.customer_name),body=make("td",item.body),rating=make("td",item.rating?item.rating+" از ۵":String(item.artwork_id)),date=make("td",new Date(item.created_at).toLocaleString("fa-IR")),state=make("td",item.approved?"تأییدشده و منتشرشده":"در انتظار بررسی");
+  const tr=make("tr"),name=make("td",item.customer_name||"نام ثبت نشده"),body=make("td",item.body||"—"),rating=make("td",item.rating?item.rating+" از ۵":String(item.artwork_id)),date=make("td",item.created_at?new Date(item.created_at).toLocaleString("fa-IR"):"—");
+  const stateText=item.approved?"تأییدشده و منتشرشده":item.rejected?"عدم اجازه انتشار":"در انتظار تأیید مدیر";
+  const state=make("td",stateText);state.style.fontWeight="700";
   const replyCell=make("td"),reply=make("textarea");reply.rows=2;reply.maxLength=1200;reply.placeholder="پاسخ مدیر (اختیاری)";reply.value=item.admin_reply||"";replyCell.append(reply);
   const ops=make("td");
-  const saveReply=make("button",item.approved?"ذخیره پاسخ":"تأیید و انتشار");saveReply.type="button";
-  saveReply.addEventListener("click",async()=>{
-   saveReply.disabled=true;
+  const approve=make("button",item.approved?"ذخیره پاسخ":"تأیید و انتشار");approve.type="button";
+  approve.addEventListener("click",async()=>{
+   approve.disabled=true;
    const replyText=reply.value.trim();
-   const payload={admin_reply:replyText||null,replied_at:replyText?new Date().toISOString():null};
-   if(!item.approved)payload.approved=true;
+   const payload={approved:true,rejected:false,admin_reply:replyText||null,replied_at:replyText?new Date().toISOString():null};
    const {error}=await db.from(tableName).update(payload).eq("id",item.id);
-   if(error){alert("ذخیره پاسخ یا تأیید انجام نشد.");saveReply.disabled=false;}
+   if(error){alert("تأیید یا ذخیره پاسخ انجام نشد.");approve.disabled=false;}
    else await moderationTable(tableId,tableName);
   });
-  const reject=make("button",item.approved?"حذف نظر":"رد و حذف");reject.type="button";reject.className="secondary";reject.style.marginInlineStart="6px";
-  reject.addEventListener("click",async()=>{if(!confirm("این نظر حذف شود؟"))return;const {error}=await db.from(tableName).delete().eq("id",item.id);if(!error)moderationTable(tableId,tableName);else alert("حذف نظر انجام نشد.");});
-  ops.append(saveReply,reject);tr.append(name,body,rating,date,state,replyCell,ops);tbody.append(tr);
+  const reject=make("button","عدم اجازه انتشار");reject.type="button";reject.className="secondary";reject.style.marginInlineStart="6px";
+  reject.addEventListener("click",async()=>{
+   if(!confirm("این پیام رد شود و در سایت نمایش داده نشود؟"))return;
+   reject.disabled=true;
+   const {error}=await db.from(tableName).update({approved:false,rejected:true}).eq("id",item.id);
+   if(error){alert("ثبت وضعیت عدم اجازه انتشار انجام نشد.");reject.disabled=false;}
+   else await moderationTable(tableId,tableName);
+  });
+  ops.append(approve,reject);tr.append(name,body,rating,date,state,replyCell,ops);tbody.append(tr);
  }
  table.append(tbody);box.replaceChildren(table);
 }
