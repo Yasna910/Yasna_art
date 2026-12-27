@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#62c5f5">
+<title>رضایت مشتریان | Yasna_art</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{--blue:#367fa2;--ink:#263f4c;--line:#d5eaf3}
+*{box-sizing:border-box}body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ink);background:linear-gradient(180deg,#bce7fb 0,#eaf8ff 390px,#f5fbfe 100%);min-height:100vh}
+header{text-align:center;padding:36px 16px 24px;color:var(--blue)}h1{font-size:clamp(28px,7vw,44px);margin:0 0 8px}header p{margin:0;line-height:2}
+main{width:min(900px,calc(100% - 24px));margin:0 auto 40px}.panel{background:#ffffffed;border:1px solid var(--line);border-radius:24px;padding:24px;margin:18px 0;box-shadow:0 8px 25px #6e9db010}
+h2{margin:0 0 12px;color:var(--blue)}.small{font-size:13px;color:#6c818c;line-height:1.9}
+.review-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.review-card{padding:18px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 20px #6e9db010}
+.review-name{font-weight:800;color:var(--blue);font-size:18px}.stars{color:#d39a2d;letter-spacing:3px;margin:8px 0}.review-card p{line-height:2;white-space:pre-wrap;margin:8px 0}.muted{color:#81939c;font-size:12px}.admin-reply{background:#eaf6fb;padding:10px;border-radius:12px;color:#326f8b;font-size:13px}
+a{color:var(--blue)}.back{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:30px;padding:10px 18px;text-decoration:none}
+footer{text-align:center;color:#64889a;padding:10px 16px 30px}
+</style>
+</head>
+<body>
+<header><h1>⭐ رضایت مشتریان</h1><p>تجربه مشتریان از سفارش‌های انجام‌شده در Yasna_art</p></header>
+<main>
+<section class="panel">
+<h2>پیام‌های تأییدشده مشتریان</h2>
+<p class="small">پیام‌ها پس از بررسی و تأیید مدیر در این صفحه نمایش داده می‌شوند. نام هر مشتری از نام ثبت‌شده در درخواست سفارش او گرفته می‌شود.</p>
+<div id="reviews" class="review-list" aria-live="polite">در حال بارگذاری پیام‌ها…</div>
+</section>
+<p><a class="back" href="index.html">بازگشت به صفحه اصلی</a></p>
+</main>
+<footer>🦋 Yasna_art | هنر در ظرافت جزئیات 🖤</footer>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
+const db=createClient("https://doxnrvpanvraqovrzell.supabase.co","sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X");
+const target=document.getElementById("reviews");
+const make=(tag,text,className)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;};
+const dateText=value=>value?new Date(value).toLocaleDateString("fa-IR"):"";
+async function loadReviews(){
+ const {data,error}=await db.from("customer_reviews").select("customer_name,rating,body,admin_reply,created_at").eq("approved",true).eq("rejected",false).order("created_at",{ascending:false});
+ if(error){target.textContent="فعلاً امکان دریافت پیام‌ها وجود ندارد.";return;}
+ target.replaceChildren();
+ if(!data?.length){target.append(make("p","هنوز رضایت تأییدشده‌ای ثبت نشده است.","small"));return;}
+ for(const item of data){
+  const card=make("article",undefined,"review-card");
+  card.append(make("div",item.customer_name||"مشتری","review-name"));
+  card.append(make("div","★".repeat(Math.max(0,Math.min(5,Number(item.rating)||0)))+"☆".repeat(5-Math.max(0,Math.min(5,Number(item.rating)||0))),"stars"));
+  card.append(make("p",item.body||""));
+  card.append(make("div",dateText(item.created_at),"muted"));
+  if(item.admin_reply)card.append(make("div","پاسخ هنرمند: "+item.admin_reply,"admin-reply"));
+  target.append(card);
+ }
+}
+loadReviews();
+</script>
+</body>
+</html>
