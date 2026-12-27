@@ -140,8 +140,13 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   </form>
   <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
-    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <div id="ordersList" class="table-wrap" style="margin-top:14px"></div>
+    <section id="orderHistoryPanel" class="hidden" style="margin-top:22px">
+      <h2 style="font-size:21px;margin-bottom:12px">📚 حافظه و تاریخچه ذخیره‌ها</h2>
+      <p class="small">هر بار که برای سفارشی «ذخیره» می‌زنی، نسخه قبلی و اطلاعات جدید همراه تاریخ و ساعت اینجا ثبت می‌شود. سوابق قبلی با ذخیره‌های بعدی پاک نمی‌شوند.</p>
+      <div id="orderHistoryList" class="table-wrap"></div>
+    </section>
   </div>
 </section>
 
@@ -998,6 +1003,79 @@ async function loadOrders() {
   $("ordersList").replaceChildren(table);
   $("adminMessage").textContent = (data || []).length + " سفارش دریافت شد.";
 }
+
+async function loadOrderHistory() {
+  const target = $("orderHistoryList");
+  target.textContent = "در حال دریافت تاریخچه…";
+  const { data, error } = await supabase
+    .from("order_history")
+    .select("id, order_id, customer_name, tracking_code, changed_at, old_data, new_data")
+    .order("changed_at", { ascending: false })
+    .limit(300);
+  if (error) {
+    target.textContent = "دریافت تاریخچه ناموفق بود: " + (error.message || error.code || "خطای نامشخص");
+    return;
+  }
+  if (!data?.length) {
+    target.textContent = "هنوز ذخیره‌ای در تاریخچه ثبت نشده است. از این به بعد هر بار ذخیره سفارش انجام شود، اینجا باقی می‌ماند.";
+    return;
+  }
+  const labels = {
+    status: "وضعیت سفارش", order_status: "وضعیت سفارش", payment_status: "وضعیت پرداخت",
+    deposit_status: "وضعیت بیعانه", total_paid_status: "تسویه کامل",
+    total_price: "مبلغ کل", deposit: "بیعانه", remaining: "مانده",
+    start_date: "تاریخ شروع", deposit_paid_date: "تاریخ پرداخت بیعانه",
+    delivery_date: "تاریخ تحویل"
+  };
+  const table = document.createElement("table");
+  table.style.minWidth = "760px";
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  ["زمان ذخیره", "نام مشتری", "کد پیگیری", "شماره سفارش", "جزئیات نسخه‌ها"].forEach(label => {
+    const th = document.createElement("th"); th.textContent = label; headRow.appendChild(th);
+  });
+  thead.appendChild(headRow); table.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  for (const item of data) {
+    const tr = document.createElement("tr");
+    const dateCell = document.createElement("td");
+    dateCell.textContent = item.changed_at ? new Date(item.changed_at).toLocaleString("fa-IR") : "—";
+    tr.appendChild(dateCell);
+    for (const value of [item.customer_name || "—", item.tracking_code || "—", String(item.order_id)]) {
+      const td = document.createElement("td"); td.textContent = value; tr.appendChild(td);
+    }
+    const detailCell = document.createElement("td");
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "مشاهده قبل و بعد از ذخیره";
+    summary.style.cursor = "pointer";
+    const pre = document.createElement("pre");
+    pre.style.cssText = "white-space:pre-wrap;direction:rtl;text-align:right;font:12px/2 Vazirmatn,Tahoma,sans-serif;background:#f2f9fc;padding:10px;border-radius:10px;max-width:520px;overflow:auto";
+    const oldData = item.old_data || {};
+    const newData = item.new_data || {};
+    const lines = Object.keys(labels).filter(key => key !== "status" || !("order_status" in oldData))
+      .map(key => {
+        const before = oldData[key] ?? "—";
+        const after = newData[key] ?? "—";
+        return labels[key] + ":\n  قبل: " + before + "\n  بعد: " + after;
+      });
+    pre.textContent = lines.join("\n\n");
+    details.append(summary, pre);
+    detailCell.appendChild(details); tr.appendChild(detailCell);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  target.replaceChildren(table);
+  $("adminMessage").textContent = data.length + " سابقه ذخیره از تاریخچه نمایش داده شد.";
+}
+$("toggleOrderHistory").addEventListener("click", async () => {
+  const panel = $("orderHistoryPanel");
+  const opening = panel.classList.contains("hidden");
+  panel.classList.toggle("hidden", !opening);
+  $("toggleOrderHistory").textContent = opening ? "بستن تاریخچه" : "📚 تاریخچه سفارش‌ها";
+  if (opening) await loadOrderHistory();
+});
+
 $("adminLogin").addEventListener("submit", async e => {
   e.preventDefault();
   const loginButton = $("adminLogin").querySelector('button[type="submit"]');
