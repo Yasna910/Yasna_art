@@ -63,7 +63,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 .form-status{color:#367f65;line-height:1.8}
 .review-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .review-card{padding:17px}.review-heading{font-weight:700;color:var(--blue)}
-.stars{color:#d39a2d;letter-spacing:3px;margin:7px 0}.review-card p{line-height:2}
+.stars{color:#d39a2d;letter-spacing:3px;margin:7px 0}.rating-stars{display:flex;gap:7px;direction:ltr;align-items:center}.rating-star{border:0;background:transparent;color:#c7cdd1;font-size:32px;line-height:1;cursor:pointer;padding:2px}.rating-star.active{color:#d39a2d}.rating-star:focus-visible{outline:2px solid #477f9b;outline-offset:3px;border-radius:6px}.review-card p{line-height:2}
 @media(max-width:600px){.art-image{height:240px}}
 
 </style>
@@ -117,7 +117,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
   <h3 style="color:var(--blue);margin-top:24px">ثبت تجربه خرید</h3>
   <form id="customerReviewForm">
     <div class="field"><label for="reviewName">نام شما</label><input id="reviewName" maxlength="80" required placeholder="نام مشتری"></div>
-    <div class="field"><label for="reviewRating">امتیاز شما</label><select id="reviewRating" required><option value="">انتخاب امتیاز</option><option value="5">۵ ستاره - عالی</option><option value="4">۴ ستاره - خیلی خوب</option><option value="3">۳ ستاره - خوب</option><option value="2">۲ ستاره - معمولی</option><option value="1">۱ ستاره</option></select></div>
+    <div class="field"><label>امتیاز شما (از ۱ تا ۵ ستاره)</label><div id="reviewStars" class="rating-stars" role="radiogroup" aria-label="امتیاز از یک تا پنج"><button type="button" class="rating-star" data-rating="1" role="radio" aria-checked="false" aria-label="۱ ستاره">★</button><button type="button" class="rating-star" data-rating="2" role="radio" aria-checked="false" aria-label="۲ ستاره">★</button><button type="button" class="rating-star" data-rating="3" role="radio" aria-checked="false" aria-label="۳ ستاره">★</button><button type="button" class="rating-star" data-rating="4" role="radio" aria-checked="false" aria-label="۴ ستاره">★</button><button type="button" class="rating-star" data-rating="5" role="radio" aria-checked="false" aria-label="۵ ستاره">★</button></div><input id="reviewRating" type="hidden" required><small id="ratingHint" class="small">برای ثبت نظر، امتیاز خود را انتخاب کنید.</small></div>
     <div class="field full"><label for="reviewBody">متن نظر</label><textarea id="reviewBody" rows="4" maxlength="1600" required placeholder="تجربه خود را درباره سفارش بنویسید…"></textarea></div>
     <div class="field full"><button type="submit">ثبت نظر برای بررسی</button><div id="reviewStatus" class="form-status" role="status"></div></div>
   </form>
@@ -990,6 +990,17 @@ async function loadCustomerReviews(){
     target.append(card);
   }
 }
+let selectedRating=0;
+document.querySelectorAll("#reviewStars .rating-star").forEach(star=>{
+ star.addEventListener("click",()=>{
+  selectedRating=Number(star.dataset.rating);el("reviewRating").value=String(selectedRating);
+  document.querySelectorAll("#reviewStars .rating-star").forEach(item=>{
+   const active=Number(item.dataset.rating)<=selectedRating;
+   item.classList.toggle("active",active);item.setAttribute("aria-checked",Number(item.dataset.rating)===selectedRating?"true":"false");
+  });
+  el("ratingHint").textContent=selectedRating+" از ۵ ستاره انتخاب شد.";
+ });
+});
 el("customerReviewForm").addEventListener("submit",async e=>{
   e.preventDefault();const form=e.currentTarget,button=form.querySelector("button[type=submit]"),status=el("reviewStatus");
   button.disabled=true;status.textContent="در حال ارسال نظر…";
@@ -998,7 +1009,7 @@ el("customerReviewForm").addEventListener("submit",async e=>{
     body:el("reviewBody").value.trim(),approved:false
   });
   status.textContent=error?"ثبت نظر انجام نشد؛ دوباره تلاش کنید.":"نظر شما ثبت شد و پس از بررسی و تأیید مدیر در سایت نمایش داده می‌شود.";
-  if(!error)form.reset();button.disabled=false;
+  if(!error){form.reset();selectedRating=0;el("reviewRating").value="";document.querySelectorAll("#reviewStars .rating-star").forEach(item=>{item.classList.remove("active");item.setAttribute("aria-checked","false");});el("ratingHint").textContent="برای ثبت نظر، امتیاز خود را انتخاب کنید.";}button.disabled=false;
 });
 loadGallery();loadCustomerReviews();
 </script>
