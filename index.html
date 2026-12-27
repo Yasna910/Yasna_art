@@ -934,70 +934,46 @@ async function resolveOrderCustomerName(code){
   return data.order.customer_name;
 }
 async function loadGallery(){
-  const target=el("artworkGrid"); target.textContent="در حال بارگذاری آثار…";
-  const [{data:works,error},{data:likes},{data:comments}] = await Promise.all([
-    db.from("artworks").select("id,title,description,technique,price,availability,image_url,created_at").eq("published",true).order("created_at",{ascending:false}),
-    db.from("artwork_likes").select("artwork_id"),
-    db.from("artwork_comments").select("id,artwork_id,customer_name,body,admin_reply,created_at").eq("approved",true).order("created_at",{ascending:false})
-  ]);
-  if(error){target.textContent="بارگذاری گالری انجام نشد. لطفاً بعداً دوباره تلاش کنید.";return;}
-  if(!works?.length){target.textContent="هنوز اثری در گالری منتشر نشده است. به‌زودی آثار سیاه‌قلم اینجا قرار می‌گیرند.";return;}
-  const counts={};(likes||[]).forEach(x=>counts[x.artwork_id]=(counts[x.artwork_id]||0)+1);
-  target.replaceChildren();
-  for(const work of works){
-    const card=node("article","art-card");
-    const img=node("img","art-image");img.src=work.image_url;img.alt=work.title;img.loading="lazy";
-    const content=node("div","art-content");
-    content.append(node("h3","",work.title),node("p","art-technique",work.technique||"سیاه‌قلم"));
-    if(work.description)content.append(node("p","art-description",work.description));
-    const sampleNote=node("div","art-meta");
-    sampleNote.append(node("span","","نمونه‌کار انجام‌شده"));
-    content.append(sampleNote);
-    const like=node("button","like-button","♡ پسندیدم · "+(counts[work.id]||0));
-    like.type="button";
-    like.addEventListener("click",async()=>{
-      like.disabled=true;
-      const {error}=await db.from("artwork_likes").insert({artwork_id:work.id,client_key:clientKey()});
-      if(error?.code==="23505"){like.textContent="♥ قبلاً پسندیده‌اید · "+(counts[work.id]||0);}
-      else if(error){like.textContent="ثبت لایک انجام نشد";}
-      else{counts[work.id]=(counts[work.id]||0)+1;like.textContent="♥ پسندیدم · "+counts[work.id];}
-      like.disabled=false;
-    });
-    content.append(like);
-    const commentTitle=node("h4","comments-title","دیدگاه‌های این اثر");
-    content.append(commentTitle);
-    const workComments=(comments||[]).filter(c=>c.artwork_id===work.id);
-    if(workComments.length){
-      const list=node("div","comment-list");
-      for(const c of workComments){
-        const item=node("div","public-comment");
-        item.append(node("b","",c.customer_name),node("p","",c.body),node("small","",faDate(c.created_at)));
-        if(c.admin_reply)item.append(node("p","admin-reply","پاسخ هنرمند: "+c.admin_reply));
-        list.append(item);
-      }
-      content.append(list);
-    }else content.append(node("p","muted","هنوز دیدگاهی برای این اثر ثبت نشده است."));
-    const form=node("form","comment-form");
-    const code=node("input");code.placeholder="کد پیگیری سفارش (YA-ABCD-EFGH-JK23)";code.maxLength=18;code.required=true;code.autocomplete="off";code.setAttribute("aria-label","کد پیگیری سفارش");
-    const name=node("input");name.placeholder="نام از سفارش دریافت می‌شود";name.readOnly=true;name.setAttribute("aria-label","نام ثبت‌شده در سفارش");
-    const body=node("textarea");body.placeholder="دیدگاه خود را بنویسید…";body.maxLength=1200;body.required=true;body.rows=3;body.setAttribute("aria-label","متن دیدگاه");
-    const send=node("button","secondary-button","ارسال دیدگاه");send.type="submit";
-    const status=node("small","form-status","");
-    code.addEventListener("change",async()=>{if(!code.value.trim())return;name.value="در حال بررسی کد…";try{name.value=await resolveOrderCustomerName(code.value);}catch(error){name.value="";status.textContent=error.message;}});
-    form.append(code,name,body,send,status);
-    form.addEventListener("submit",async e=>{
-      e.preventDefault();send.disabled=true;status.textContent="در حال بررسی سفارش و ارسال دیدگاه…";
-      try{
-        const customerName=await resolveOrderCustomerName(code.value);
-        name.value=customerName;
-        const {error}=await db.from("artwork_comments").insert({artwork_id:work.id,order_tracking_code:code.value.trim().toUpperCase(),customer_name:customerName,body:body.value.trim(),approved:false});
-        if(error)throw error;
-        status.textContent="دیدگاه "+customerName+" برای بررسی مدیر ارسال شد و فقط پس از تأیید منتشر می‌شود.";form.reset();
-      }catch(error){status.textContent=error.message||"ارسال انجام نشد؛ کد پیگیری را بررسی کنید.";}
-      send.disabled=false;
-    });
-    content.append(form);card.append(img,content);target.append(card);
-  }
+ const target=el("artworkGrid");target.textContent="در حال بارگذاری آثار…";
+ const [{data:works,error},{data:likes},{data:comments}]=await Promise.all([
+  db.from("artworks").select("id,title,description,technique,price,availability,image_url,created_at").eq("published",true).order("created_at",{ascending:false}),
+  db.from("artwork_likes").select("artwork_id"),
+  db.from("artwork_comments").select("id,artwork_id,customer_name,body,admin_reply,created_at").eq("approved",true).eq("rejected",false).order("created_at",{ascending:false})
+ ]);
+ if(error){target.textContent="بارگذاری گالری انجام نشد. لطفاً بعداً دوباره تلاش کنید.";return;}
+ if(!works?.length){target.textContent="هنوز اثری در گالری منتشر نشده است.";return;}
+ const counts={};(likes||[]).forEach(x=>counts[x.artwork_id]=(counts[x.artwork_id]||0)+1);target.replaceChildren();
+ for(const work of works){
+  const card=node("article","art-card"),img=node("img","art-image"),content=node("div","art-content");
+  img.src=work.image_url;img.alt=work.title;img.loading="lazy";
+  content.append(node("h3","",work.title),node("p","art-technique",work.technique||"سیاه‌قلم"));
+  if(work.description)content.append(node("p","art-description",work.description));
+  content.append(node("div","art-meta","نمونه‌کار انجام‌شده"));
+  const likeForm=node("form","comment-form"),likeCode=node("input"),likeName=node("input"),like=node("button","like-button","♡ ثبت لایک · "+(counts[work.id]||0)),likeStatus=node("small","form-status","");
+  likeCode.placeholder="برای لایک، کد پیگیری سفارش را وارد کنید";likeCode.maxLength=18;likeCode.required=true;likeCode.autocomplete="off";
+  likeName.placeholder="نام مشتری پس از بررسی سفارش";likeName.readOnly=true;like.type="submit";
+  likeCode.addEventListener("change",async()=>{if(!likeCode.value.trim())return;try{likeName.value=await resolveOrderCustomerName(likeCode.value);likeStatus.textContent="سفارش تأیید شد.";}catch(err){likeName.value="";likeStatus.textContent=err.message;}});
+  likeForm.append(likeCode,likeName,like,likeStatus);
+  likeForm.addEventListener("submit",async ev=>{
+   ev.preventDefault();like.disabled=true;likeStatus.textContent="در حال بررسی سفارش…";
+   try{const customerName=await resolveOrderCustomerName(likeCode.value);likeName.value=customerName;
+    const {error}=await db.from("artwork_likes").insert({artwork_id:work.id,client_key:clientKey(),order_tracking_code:likeCode.value.trim().toUpperCase()});
+    if(error)throw error;counts[work.id]=(counts[work.id]||0)+1;like.textContent="♥ لایک ثبت شد · "+counts[work.id];likeStatus.textContent="لایک نمونه‌کار «"+work.title+"» ثبت شد.";
+   }catch(err){likeStatus.textContent=err.message||"ثبت لایک انجام نشد.";}like.disabled=false;
+  });content.append(likeForm);
+  content.append(node("h4","comments-title","دیدگاه‌های این اثر"));
+  const own=(comments||[]).filter(c=>c.artwork_id===work.id);
+  if(own.length){const list=node("div","comment-list");for(const c of own){const item=node("div","public-comment");item.append(node("b","",c.customer_name),node("p","",c.body),node("small","",faDate(c.created_at)));if(c.admin_reply)item.append(node("p","admin-reply","پاسخ هنرمند: "+c.admin_reply));list.append(item);}content.append(list);}
+  else content.append(node("p","muted","هنوز دیدگاهی برای این اثر ثبت نشده است."));
+  const form=node("form","comment-form"),code=node("input"),name=node("input"),body=node("textarea"),send=node("button","secondary-button","ارسال دیدگاه"),status=node("small","form-status","");
+  code.placeholder="کد پیگیری سفارش";code.maxLength=18;code.required=true;code.autocomplete="off";
+  name.placeholder="نام از سفارش دریافت می‌شود";name.readOnly=true;
+  body.placeholder="دیدگاه خود را بنویسید…";body.maxLength=1200;body.required=true;body.rows=3;send.type="submit";
+  code.addEventListener("change",async()=>{if(!code.value.trim())return;try{name.value=await resolveOrderCustomerName(code.value);}catch(err){name.value="";status.textContent=err.message;}});
+  form.append(code,name,body,send,status);
+  form.addEventListener("submit",async ev=>{ev.preventDefault();send.disabled=true;status.textContent="در حال بررسی سفارش…";try{const customerName=await resolveOrderCustomerName(code.value);name.value=customerName;const {error}=await db.from("artwork_comments").insert({artwork_id:work.id,order_tracking_code:code.value.trim().toUpperCase(),customer_name:customerName,body:body.value.trim(),approved:false});if(error)throw error;status.textContent="دیدگاه "+customerName+" برای بررسی مدیر ارسال شد.";form.reset();}catch(err){status.textContent=err.message||"ارسال دیدگاه انجام نشد.";}send.disabled=false;});
+  content.append(form);card.append(img,content);target.append(card);
+ }
 }
 async function loadCustomerReviews(){
   const target=el("publicReviews");target.textContent="در حال بارگذاری دیدگاه‌ها…";
