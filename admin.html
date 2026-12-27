@@ -1058,9 +1058,9 @@ async function loadOrderHistory(customerFilter = null) {
   $("adminMessage").textContent=rows.length+" سابقه برای "+(customerFilter||"همه مشتریان")+" نمایش داده شد.";
 }
 $("setOrderHistoryPassword").addEventListener("click", async () => {
-  const first = window.prompt("رمز جداگانه تاریخچه سفارشات را انتخاب کن (حداقل ۱۰ نویسه):");
+  const first = window.prompt("یک رمز عددی ۵ رقمی برای تاریخچه سفارشات انتخاب کن:");
   if (first === null) return;
-  if (first.length < 10) { alert("رمز باید حداقل ۱۰ نویسه داشته باشد."); return; }
+  if (!/^[0-9]{5}$/.test(first)) { alert("رمز باید دقیقاً ۵ رقم انگلیسی باشد."); return; }
   const second = window.prompt("برای تأیید، رمز را دوباره وارد کن:");
   if (second === null) return;
   if (first !== second) { alert("دو رمز یکسان نیستند. دوباره تلاش کن."); return; }
