@@ -73,7 +73,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
   <h1>Yasna_art</h1>
   <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
   <nav>
-    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#gallery">گالری آثار</a><a href="#customerReviews">نظرات مشتریان</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="admin.html?manager=1" id="managerEntryLink">ورود مدیر</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
+    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#gallery">نمونه‌کارها</a><a href="#customerReviews">نظرات مشتریان</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="admin.html?manager=1" id="managerEntryLink">ورود مدیر</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
   </nav>
 </header>
 <main>
@@ -106,15 +106,15 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 
 
 <section class="panel" id="gallery">
-  <h2>🖤 گالری آثار سیاه‌قلم</h2>
-  <p class="small">آثار منتشرشده را ببینید، لایک کنید و برای هر اثر دیدگاه بگذارید.</p>
+  <h2>🖤 نمونه‌کارهای سیاه‌قلم</h2>
+  <p class="small">نمونه‌کارهای انجام‌شده را ببینید. این بخش برای نمایش سبک و کیفیت طراحی است و اثری برای فروش ارائه نمی‌کند.</p>
   <div id="artworkGrid" class="art-grid" aria-live="polite">در حال بارگذاری آثار…</div>
 </section>
 <section class="panel" id="customerReviews">
   <h2>⭐ نظر مشتریان</h2>
-  <p class="small">نظرها پس از بررسی و تأیید مدیر برای همه نمایش داده می‌شوند.</p>
+  <p class="small">فقط مشتریانی که سفارش ثبت کرده‌اند و کد پیگیری معتبر دارند می‌توانند نظر یا کامنت بفرستند. سایر بازدیدکنندگان فقط نظرها و دیدگاه‌های تأییدشده را می‌بینند.</p>
   <div id="publicReviews" class="review-list" aria-live="polite"></div>
-  <h3 style="color:var(--blue);margin-top:24px">ثبت تجربه خرید</h3>
+  <h3 style="color:var(--blue);margin-top:24px">ثبت نظر درباره سفارش ثبت‌شده</h3>
   <form id="customerReviewForm">
     <div class="field"><label for="reviewTrackingCode">کد پیگیری سفارش</label><input id="reviewTrackingCode" maxlength="18" required autocomplete="off" placeholder="YA-ABCD-EFGH-JK23"><small class="small">نام شما به‌صورت خودکار از سفارش ثبت‌شده و با کد پیگیری دریافت می‌شود.</small></div>
     <div class="field"><label for="reviewName">نام ثبت‌شده در سفارش</label><input id="reviewName" readonly aria-readonly="true" placeholder="پس از بررسی کد پیگیری نمایش داده می‌شود"></div>
@@ -160,7 +160,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 
 <section class="panel" id="tracking">
   <h2>🔎 پیگیری سفارش من</h2>
-  <p class="small">کد پیگیری اختصاصی را وارد کنید تا فقط اطلاعات همان سفارش نمایش داده شود. این صفحه فقط برای مشاهده است و امکان ویرایش یا حذف ندارد.</p>
+  <p class="small">کد پیگیری اختصاصی را وارد کنید تا آخرین اطلاعات ذخیره‌شده سفارش را ببینید. هر تغییری که مدیر در پنل ذخیره کند، در پیگیری بعدی نمایش داده می‌شود. این صفحه فقط برای مشاهده است.</p>
   <form id="trackingForm" style="display:grid;grid-template-columns:1fr;gap:12px">
     <div class="field"><label for="trackingCode">کد پیگیری اختصاصی</label><input id="trackingCode" inputmode="text" autocomplete="off" maxlength="18" placeholder="مثلاً YA-ABCD-EFGH-JK23" required></div>
     <div class="field"><button type="submit">نمایش وضعیت سفارش</button></div>
@@ -940,10 +940,9 @@ async function loadGallery(){
     const content=node("div","art-content");
     content.append(node("h3","",work.title),node("p","art-technique",work.technique||"سیاه‌قلم"));
     if(work.description)content.append(node("p","art-description",work.description));
-    const meta=node("div","art-meta");
-    meta.append(node("span","",work.availability||"موجود"));
-    if(work.price!==null&&work.price!==undefined)meta.append(node("strong","",Number(work.price).toLocaleString("fa-IR")+" تومان"));
-    content.append(meta);
+    const sampleNote=node("div","art-meta");
+    sampleNote.append(node("span","","نمونه‌کار انجام‌شده"));
+    content.append(sampleNote);
     const like=node("button","like-button","♡ پسندیدم · "+(counts[work.id]||0));
     like.type="button";
     like.addEventListener("click",async()=>{
