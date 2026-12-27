@@ -124,7 +124,7 @@ html.manager-only body>header,html.manager-only body>footer{display:none!importa
   <h2>🔎 پیگیری سفارش من</h2>
   <p class="small">کد پیگیری اختصاصی را وارد کنید تا فقط اطلاعات همان سفارش نمایش داده شود. این صفحه فقط برای مشاهده است و امکان ویرایش یا حذف ندارد.</p>
   <form id="trackingForm" style="display:grid;grid-template-columns:1fr;gap:12px">
-    <div class="field"><label for="trackingCode">کد پیگیری اختصاصی</label><input id="trackingCode" inputmode="text" autocomplete="off" maxlength="64" placeholder="کد پیگیری ۶۴ کاراکتری" required></div>
+    <div class="field"><label for="trackingCode">کد پیگیری اختصاصی</label><input id="trackingCode" inputmode="text" autocomplete="off" maxlength="18" placeholder="مثلاً YA-ABCD-EFGH-JK23" required></div>
     <div class="field"><button type="submit">نمایش وضعیت سفارش</button></div>
   </form>
   <div id="trackingMessage" class="small" role="status" aria-live="polite"></div>
@@ -239,21 +239,22 @@ $("orderForm").addEventListener("submit", async event => {
     trackingLabel.textContent = "کد پیگیری اختصاصی شما (برای پیگیری‌های بعدی آن را نگه دارید):";
     trackingLabel.style.cssText = "margin:12px 0 5px";
     const trackingCodeDisplay = document.createElement("code");
-    trackingCodeDisplay.textContent = result.tracking_token;
+    const shortTrackingCode = result.tracking_code || result.tracking_token;
+    trackingCodeDisplay.textContent = shortTrackingCode;
     trackingCodeDisplay.dir = "ltr";
     trackingCodeDisplay.style.cssText = "display:block;direction:ltr;text-align:center;overflow-wrap:anywhere;background:#eff9fd;border:1px solid #d5eaf3;border-radius:12px;padding:12px;font-size:14px;user-select:all";
     const trackingLink = document.createElement("a");
     const trackingUrl = new URL(window.location.href);
-    trackingUrl.searchParams.set("track", result.tracking_token);
+    trackingUrl.searchParams.set("track", shortTrackingCode);
     trackingUrl.hash = "tracking";
     trackingLink.href = trackingUrl.toString();
     trackingLink.textContent = "باز کردن صفحه پیگیری سفارش";
     trackingLink.style.cssText = "display:inline-block;margin:8px 0;padding:8px 12px;background:#e8f5fb;border-radius:12px;color:#367fa2;text-decoration:none";
     $("message").append(successText, orderNumber, trackingLabel, trackingCodeDisplay, trackingLink);
     form.reset();
-    $("trackingCode").value = result.tracking_token;
+    $("trackingCode").value = shortTrackingCode;
     $("tracking").classList.remove("hidden");
-    await loadTrackedOrder(result.tracking_token);
+    await loadTrackedOrder(shortTrackingCode);
   } catch (error) {
     $("message").textContent = error.message || "خطا در ثبت سفارش. دوباره تلاش کنید.";
   } finally {
@@ -262,14 +263,18 @@ $("orderForm").addEventListener("submit", async event => {
 });
 
 async function loadTrackedOrder(token) {
-  const cleanToken = String(token || "").trim().toLowerCase();
+  const cleanCode = String(token || "").trim().toUpperCase().replace(/\s/g, "");
+  const shortCodePattern = /^YA-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+  const isShortCode = shortCodePattern.test(cleanCode);
+  const isLegacyToken = /^[a-f0-9]{64}$/i.test(cleanCode);
   $("trackingDetails").classList.add("hidden");
   $("trackingMessage").textContent = "در حال دریافت اطلاعات سفارش…";
-  if (!/^[a-f0-9]{64}$/.test(cleanToken)) {
-    $("trackingMessage").textContent = "کد پیگیری معتبر نیست. لطفاً کد ۶۴ کاراکتری را کامل وارد کنید.";
+  if (!isShortCode && !isLegacyToken) {
+    $("trackingMessage").textContent = "کد پیگیری معتبر نیست. نمونه کد: YA-ABCD-EFGH-JK23";
     return;
   }
-  const { data, error } = await supabase.functions.invoke("track-order", { body: { token: cleanToken } });
+  const requestBody = isShortCode ? { code: cleanCode } : { token: cleanCode.toLowerCase() };
+  const { data, error } = await supabase.functions.invoke("track-order", { body: requestBody });
   if (error || !data?.ok || !data?.order) {
     $("trackingMessage").textContent = data?.error || error?.message || "سفارش پیدا نشد؛ کد پیگیری را بررسی کنید.";
     return;
@@ -341,7 +346,7 @@ async function loadOrders() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const head = document.createElement("tr");
-  ["شماره سفارش","نام مشتری","شماره تماس","شهر","آیدی روبیکا","ارسال پیام آماده در روبیکا","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ واریز بیعانه","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
+  ["شماره سفارش","کد پیگیری کوتاه","نام مشتری","شماره تماس","شهر","آیدی روبیکا","ارسال پیام آماده در روبیکا","وضعیت تسویه","بیعانه واریز شده؟","تاریخ ثبت","سایز","توضیحات سفارش","مبلغ کل (تومان)","بیعانه (تومان)","مانده (تومان)","تاریخ واریز بیعانه","تاریخ شروع سفارش","تاریخ و ساعت تحویل","وضعیت سفارش","عکس مرجع","پاک کردن اطلاعات مشتری","ذخیره تغییرات"].forEach(x => {
     const th = document.createElement("th"); th.textContent = x; head.appendChild(th);
   });
   thead.appendChild(head); table.appendChild(thead);
@@ -350,6 +355,7 @@ async function loadOrders() {
   for (const order of (data || [])) {
     const tr = document.createElement("tr");
     addCell(tr, ++displayOrderNumber);
+    addCell(tr, order.tracking_code || "—");
     const customerNameCell = addCell(tr, order.customer_name);
     const customerPhoneCell = addCell(tr, order.phone);
     addCell(tr, order.city || "ثبت نشده");
@@ -729,7 +735,21 @@ async function loadOrders() {
     tr.appendChild(startDateCell);
     deliveryCell.appendChild(deliveryWrap);
     tr.appendChild(deliveryCell);
-    addCell(tr, order.order_status || order.status || "جدید");
+    const statusCell = document.createElement("td");
+    const statusSelect = document.createElement("select");
+    const orderStatuses = ["ثبت‌شده", "تصمیم‌گیری نشده", "در حال آماده‌سازی", "اطلاع‌رسانی می‌شود", "آماده تحویل", "تحویل‌شده", "لغوشده"];
+    const currentStatus = order.order_status || order.status || "ثبت‌شده";
+    if (!orderStatuses.includes(currentStatus)) orderStatuses.unshift(currentStatus);
+    for (const statusOption of orderStatuses) {
+      const option = document.createElement("option");
+      option.value = statusOption;
+      option.textContent = statusOption;
+      statusSelect.appendChild(option);
+    }
+    statusSelect.value = currentStatus;
+    statusSelect.style.cssText = "min-width:145px;padding:8px 10px;border:1px solid #cfe5ef;border-radius:10px;background:#f7fcff;font:inherit";
+    statusCell.appendChild(statusSelect);
+    tr.appendChild(statusCell);
     const photoCell = document.createElement("td");
     if (order.photo_path) {
       const link = document.createElement("button");
@@ -914,6 +934,8 @@ async function loadOrders() {
         const previousDeliveryDate = String(order.delivery_date || "");
         const updatePayload = {
           start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value && startTimeInput.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") + " " + startTimeInput.value : "",
+          order_status: statusSelect.value,
+          status: statusSelect.value,
           deposit_paid_date: depositYearSelect.value && depositMonthSelect.value && depositDaySelect.value ? depositYearSelect.value + "/" + String(depositMonthSelect.value).padStart(2,"0") + "/" + String(depositDaySelect.value).padStart(2,"0") : "",
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
           payment_status: payment.value,
@@ -931,6 +953,8 @@ async function loadOrders() {
         order.deposit = finalDeposit;
         order.remaining = finalRemaining;
         order.payment_status = payment.value;
+        order.order_status = statusSelect.value;
+        order.status = statusSelect.value;
         order.total_paid_status = totalPaidSelect.value === "yes" ? "بله" : "خیر";
         order.start_date = updatePayload.start_date;
         order.deposit_paid_date = updatePayload.deposit_paid_date;
