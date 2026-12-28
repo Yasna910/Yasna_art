@@ -81,6 +81,12 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 .tracking-step.current{color:var(--blue);font-weight:800}
 .tracking-step.current .tracking-step-dot{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 0 0 4px #367fa21a}
 .tracking-current-status{margin:4px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--blue);font-weight:700}
+
+.order-guide{margin:14px 0 18px;padding:17px 18px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #25475a0a;line-height:2}
+.order-guide h3{margin:0 0 8px;color:var(--blue)}
+.order-guide ol{margin:8px 0;padding-right:22px}
+.order-guide li{padding:3px 0}
+.order-guide .small{margin:10px 0 0;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -141,6 +147,18 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 
 <section class="panel" id="order">
   <h2>💌 ثبت درخواست سفارش</h2>
+  <div class="order-guide" role="note" aria-label="راهنمای ثبت سفارش">
+    <h3>راهنمای ثبت سفارش، مرحله‌به‌مرحله</h3>
+    <ol>
+      <li>نام و نام خانوادگی، شماره تماس و شهر محل سکونت را دقیق وارد کنید.</li>
+      <li>نام کاربری روبیکای خود را بنویسید تا برای هماهنگی سفارش از آن استفاده شود.</li>
+      <li>سایز طراحی را انتخاب کنید و مبلغ کل، بیعانه و مانده را در کادر محاسبه بررسی کنید.</li>
+      <li>اگر توضیح یا جزئیات خاصی برای طراحی دارید، در قسمت توضیحات بنویسید و عکس مرجع واضح را بارگذاری کنید.</li>
+      <li>اطلاعات را بازبینی و روی «ثبت درخواست سفارش» بزنید. پس از ثبت موفق، شماره سفارش و کد پیگیری اختصاصی نمایش داده می‌شود.</li>
+      <li>کد پیگیری را کپی و در جای امن نگهداری کنید؛ برای مشاهده وضعیت و مراحل سفارش در مراجعات بعدی به آن نیاز دارید.</li>
+    </ol>
+    <p class="small">توجه: ثبت درخواست به معنی نهایی‌شدن قیمت یا شروع طراحی نیست؛ هماهنگی جزئیات و پرداخت طبق شرایط سفارش انجام می‌شود.</p>
+  </div>
   <p class="small">اطلاعات زیر را وارد کنید. عکس مرجع نیز می‌توانید در همین فرم انتخاب کنید.</p>
   <form id="orderForm">
     <div class="field"><label for="customer">نام و نام خانوادگی</label><input id="customer" required maxlength="80" placeholder="نام مشتری"></div>
@@ -295,7 +313,34 @@ $("orderForm").addEventListener("submit", async event => {
     trackingLink.href = trackingUrl.toString();
     trackingLink.textContent = "باز کردن صفحه پیگیری سفارش";
     trackingLink.style.cssText = "display:inline-block;margin:8px 0;padding:8px 12px;background:#e8f5fb;border-radius:12px;color:#367fa2;text-decoration:none";
-    $("message").append(successText, orderNumber, trackingLabel, trackingCodeDisplay, trackingLink);
+    const copyTrackingButton = document.createElement("button");
+    copyTrackingButton.type = "button";
+    copyTrackingButton.textContent = "📋 کپی کد پیگیری";
+    copyTrackingButton.style.cssText = "display:inline-block;margin:8px 8px 8px 0;padding:10px 16px;border:0;border-radius:12px;background:#367fa2;color:#fff;font:inherit;cursor:pointer";
+    copyTrackingButton.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(shortTrackingCode);
+        } else {
+          const temporaryInput = document.createElement("textarea");
+          temporaryInput.value = shortTrackingCode;
+          temporaryInput.setAttribute("readonly", "");
+          temporaryInput.style.position = "fixed";
+          temporaryInput.style.opacity = "0";
+          document.body.appendChild(temporaryInput);
+          temporaryInput.select();
+          const copied = document.execCommand("copy");
+          temporaryInput.remove();
+          if (!copied) throw new Error("copy failed");
+        }
+        copyTrackingButton.textContent = "✓ کد پیگیری کپی شد";
+        copyTrackingButton.style.background = "#27845c";
+      } catch {
+        copyTrackingButton.textContent = "کپی نشد؛ کد را انتخاب و دستی کپی کنید";
+        trackingCodeDisplay.focus?.();
+      }
+    });
+    $("message").append(successText, orderNumber, trackingLabel, trackingCodeDisplay, copyTrackingButton, trackingLink);
     form.reset();
     $("trackingCode").value = shortTrackingCode;
     $("tracking").classList.remove("hidden");
