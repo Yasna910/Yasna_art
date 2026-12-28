@@ -267,6 +267,7 @@ const SUPABASE_URL = "https://doxnrvpanvraqovrzell.supabase.co";
 const SUPABASE_KEY = "sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X";
 const ADMIN_USER_ID = "2ef6b5c2-b834-4006-9e84-c2b791124a45";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+window.__yasnaSupabase = supabase;
 const $ = id => document.getElementById(id);
 // The public customer URL never displays the management area. Only the dedicated manager shortcut reveals it.
 let managerView = new URLSearchParams(window.location.search).get("manager") === "1";
@@ -1431,14 +1432,14 @@ supabase.auth.getSession().then(async ({ data }) => {
 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
-const db=createClient("https://doxnrvpanvraqovrzell.supabase.co","sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X");
+const db=window.__yasnaSupabase || createClient("https://doxnrvpanvraqovrzell.supabase.co","sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X");
 const MANAGER="2ef6b5c2-b834-4006-9e84-c2b791124a45";
 const $=id=>document.getElementById(id);
 const make=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 let ready=false;
 let liveManagerChannel=null;
 let managerReloadTimer=null;
-async function isManager(){const {data}=await db.auth.getUser();return data.user?.id===MANAGER;}
+async function isManager(){try{const {data,error}=await db.auth.getSession();if(error||data.session?.user?.id!==MANAGER)return false;const {data:userData,error:userError}=await db.auth.getUser(data.session.access_token);return !userError&&userData.user?.id===MANAGER;}catch{return false;}}
 function statusText(id,text){$(id).textContent=text;}
 async function loadDashboardStats(){
  const box=$("dashboardStats");box.textContent="در حال محاسبه آمار دقیق…";
@@ -1562,7 +1563,15 @@ async function moderationTable(tableId,tableName){
    if(error){alert("ثبت وضعیت عدم اجازه انتشار انجام نشد.");reject.disabled=false;}
    else await moderationTable(tableId,tableName);
   });
-  ops.append(approve,reject);tr.append(name,body,rating,date,state,replyCell,ops);tbody.append(tr);
+  const remove=make("button","حذف پیام");remove.type="button";remove.className="secondary";remove.style.marginInlineStart="6px";
+  remove.addEventListener("click",async()=>{
+   if(!confirm("این پیام برای همیشه حذف شود؟"))return;
+   remove.disabled=true;
+   const {error}=await db.from(tableName).delete().eq("id",item.id);
+   if(error){alert("حذف پیام انجام نشد: "+error.message);remove.disabled=false;}
+   else await moderationTable(tableId,tableName);
+  });
+  ops.append(approve,reject,remove);tr.append(name,body,rating,date,state,replyCell,ops);tbody.append(tr);
  }
  table.append(tbody);box.replaceChildren(table);
 }
