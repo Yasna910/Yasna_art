@@ -94,7 +94,7 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
   <h1>Yasna_art</h1>
   <p class="tagline">✏️ طراحی چهره و پرتره به سبک سیاه‌قلم</p>
   <nav>
-    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="#gallery">نمونه‌کارها</a><a href="reviews.html">رضایت مشتریان</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="admin.html?manager=1" id="managerEntryLink">ورود مدیر</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
+    <a href="#prices">لیست قیمت</a><a href="#portfolio">نمونه‌کارها</a><a href="reviews.html">رضایت مشتریان</a><a href="#order">ثبت سفارش</a><a href="#tracking">پیگیری سفارش</a><a href="#terms">شرایط سفارش</a><a href="#contact">ارتباط روبیکا</a><a href="admin.html?manager=1" id="managerEntryLink">ورود مدیر</a><a href="#admin" id="adminNavLink" class="hidden">پنل مدیریت</a>
   </nav>
 </header>
 <main>
@@ -126,11 +126,6 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 </section>
 
 
-<section class="panel" id="gallery">
-  <h2>🖤 نمونه‌کارهای سیاه‌قلم</h2>
-  <p class="small">نمونه‌کارهای انجام‌شده را ببینید. همه بازدیدکنندگان، بدون نیاز به ثبت سفارش یا عضویت، می‌توانند آثار را لایک کنند. برای ثبت کامنت، کد پیگیری سفارش معتبر لازم است.</p>
-  <div id="artworkGrid" class="art-grid" aria-live="polite">در حال بارگذاری آثار…</div>
-</section>
 <section class="panel" id="customerReviews">
   <h2>⭐ نظر مشتریان</h2>
   <p class="small">فقط مشتریانی که سفارش ثبت کرده‌اند و کد پیگیری معتبر دارند می‌توانند نظر یا کامنت بفرستند. سایر بازدیدکنندگان فقط نظرها و دیدگاه‌های تأییدشده را می‌بینند.</p>
@@ -1038,46 +1033,6 @@ async function resolveOrderCustomerName(code){
   if(error||!data?.ok||!data?.order?.customer_name)throw new Error(data?.error||error?.message||"کد پیگیری معتبر نیست.");
   return data.order.customer_name;
 }
-async function loadGallery(){
- const target=el("artworkGrid");target.textContent="در حال بارگذاری آثار…";
- const [{data:works,error},{data:likes},{data:comments}]=await Promise.all([
-  db.from("artworks").select("id,title,description,technique,price,availability,image_url,created_at").eq("published",true).order("created_at",{ascending:false}),
-  db.from("artwork_likes").select("artwork_id"),
-  db.from("artwork_comments").select("id,artwork_id,customer_name,body,admin_reply,created_at").eq("approved",true).eq("rejected",false).order("created_at",{ascending:false})
- ]);
- if(error){target.textContent="بارگذاری گالری انجام نشد. لطفاً بعداً دوباره تلاش کنید.";return;}
- if(!works?.length){target.textContent="هنوز اثری در گالری منتشر نشده است.";return;}
- const counts={};(likes||[]).forEach(x=>counts[x.artwork_id]=(counts[x.artwork_id]||0)+1);target.replaceChildren();
- for(const work of works){
-  const card=node("article","art-card"),img=node("img","art-image"),content=node("div","art-content");
-  img.src=work.image_url;img.alt=work.title;img.loading="lazy";
-  content.append(node("h3","",work.title),node("p","art-technique",work.technique||"سیاه‌قلم"));
-  if(work.description)content.append(node("p","art-description",work.description));
-  content.append(node("div","art-meta","نمونه‌کار انجام‌شده"));
-  const likeForm=node("form","comment-form"),like=node("button","like-button","♡ ثبت لایک · "+(counts[work.id]||0)),likeStatus=node("small","form-status","برای لایک نیازی به ثبت سفارش نیست.");
-  like.type="submit";
-  likeForm.append(like,likeStatus);
-  likeForm.addEventListener("submit",async ev=>{
-   ev.preventDefault();like.disabled=true;likeStatus.textContent="در حال ثبت لایک…";
-   try{
-    const {error}=await db.from("artwork_likes").insert({artwork_id:work.id,client_key:clientKey()});
-    if(error)throw error;counts[work.id]=(counts[work.id]||0)+1;like.textContent="♥ لایک ثبت شد · "+counts[work.id];likeStatus.textContent="لایک نمونه‌کار «"+work.title+"» ثبت شد.";
-   }catch(err){likeStatus.textContent=err.message||"ثبت لایک انجام نشد.";}finally{like.disabled=false;}
-  });content.append(likeForm);
-  content.append(node("h4","comments-title","دیدگاه‌های این اثر"));
-  const own=(comments||[]).filter(c=>c.artwork_id===work.id);
-  if(own.length){const list=node("div","comment-list");for(const c of own){const item=node("div","public-comment");item.append(node("b","",c.customer_name),node("p","",c.body),node("small","",faDate(c.created_at)));if(c.admin_reply)item.append(node("p","admin-reply","پاسخ هنرمند: "+c.admin_reply));list.append(item);}content.append(list);}
-  else content.append(node("p","muted","هنوز دیدگاهی برای این اثر ثبت نشده است."));
-  const form=node("form","comment-form"),code=node("input"),name=node("input"),body=node("textarea"),send=node("button","secondary-button","ارسال دیدگاه"),status=node("small","form-status","");
-  code.placeholder="کد پیگیری سفارش";code.maxLength=18;code.required=true;code.autocomplete="off";
-  name.placeholder="نام از سفارش دریافت می‌شود";name.readOnly=true;
-  body.placeholder="دیدگاه خود را بنویسید…";body.maxLength=1200;body.required=true;body.rows=3;send.type="submit";
-  code.addEventListener("change",async()=>{if(!code.value.trim())return;try{name.value=await resolveOrderCustomerName(code.value);}catch(err){name.value="";status.textContent=err.message;}});
-  form.append(code,name,body,send,status);
-  form.addEventListener("submit",async ev=>{ev.preventDefault();send.disabled=true;status.textContent="در حال بررسی سفارش…";try{const customerName=await resolveOrderCustomerName(code.value);name.value=customerName;const {error}=await db.from("artwork_comments").insert({artwork_id:work.id,order_tracking_code:code.value.trim().toUpperCase(),customer_name:customerName,body:body.value.trim(),approved:false});if(error)throw error;status.textContent="دیدگاه "+customerName+" برای بررسی مدیر ارسال شد.";form.reset();}catch(err){status.textContent=err.message||"ارسال دیدگاه انجام نشد.";}send.disabled=false;});
-  content.append(form);card.append(img,content);target.append(card);
- }
-}
 async function loadCustomerReviews(){
   const target=el("publicReviews");target.textContent="در حال بارگذاری دیدگاه‌ها…";
   const {data,error}=await db.from("customer_reviews").select("id,customer_name,rating,body,admin_reply,created_at").eq("approved",true).eq("rejected",false).order("created_at",{ascending:false});
@@ -1125,7 +1080,7 @@ el("customerReviewForm").addEventListener("submit",async e=>{
   }catch(error){status.textContent=error.message||"ثبت نظر انجام نشد؛ کد پیگیری را بررسی کنید.";}
   button.disabled=false;
 });
-loadGallery();loadCustomerReviews();
+loadCustomerReviews();
 </script>
 
 </body></html>
