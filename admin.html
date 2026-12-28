@@ -851,7 +851,7 @@ async function loadOrders() {
     tr.appendChild(deliveryCell);
     const statusCell = document.createElement("td");
     const statusSelect = document.createElement("select");
-    const orderStatuses = ["ثبت‌شده", "تصمیم گرفته نشده", "در حال آماده‌سازی", "اطلاع‌رسانی می‌شود", "آماده تحویل", "تحویل‌شده"];
+    const orderStatuses = ["ثبت‌شده", "اطلاع‌رسانی می‌شود", "در حال آماده‌سازی", "آماده تحویل", "تحویل‌شده", "تصمیم گرفته نشده"];
     const storedStatus = order.order_status || order.status || "ثبت‌شده";
     const currentStatus = storedStatus === "لغوشده" ? "ثبت‌شده" : storedStatus;
     if (!orderStatuses.includes(currentStatus)) orderStatuses.unshift(currentStatus);
