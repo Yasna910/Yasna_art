@@ -331,15 +331,18 @@ async function loadTrackedOrder(token, quiet = false) {
   const details = $("trackingDetails");
   details.replaceChildren();
 
-  const stages = ["ثبت‌شده", "اطلاع‌رسانی می‌شود", "در حال آماده‌سازی", "آماده تحویل", "تحویل‌شده"];
+  const stages = ["ثبت‌شده", "اطلاع‌رسانی شده", "در حال آماده‌سازی", "آماده تحویل", "تحویل داده شده"];
   const status = String(order.order_status || "ثبت‌شده").trim();
   const statusAliases = {
     "جدید": "ثبت‌شده",
     "تصمیم گرفته نشده": "ثبت‌شده",
-    "اطلاع‌رسانی شد": "اطلاع‌رسانی می‌شود",
-    "اطلاع رسانی می‌شود": "اطلاع‌رسانی می‌شود",
+    "اطلاع‌رسانی می‌شود": "اطلاع‌رسانی شده",
+    "اطلاع‌رسانی شد": "اطلاع‌رسانی شده",
+    "اطلاع رسانی شده": "اطلاع‌رسانی شده",
+    "اطلاع رسانی می‌شود": "اطلاع‌رسانی شده",
     "در حال آماده سازی": "در حال آماده‌سازی",
-    "تحویل شده": "تحویل‌شده"
+    "تحویل‌شده": "تحویل داده شده",
+    "تحویل شده": "تحویل داده شده"
   };
   const normalizedStatus = statusAliases[status] || status;
   const activeStage = Math.max(0, stages.indexOf(normalizedStatus));
