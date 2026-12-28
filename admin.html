@@ -87,8 +87,7 @@ html.manager-only #ordersList table{width:100%;min-width:0}
 html.manager-only .order-card-content{grid-template-columns:minmax(0,1fr)!important;padding:0 10px 12px}
 html.manager-only .order-card-summary{padding:13px 12px;font-size:14px}
 html.manager-only .order-card-field{min-width:0;padding:9px}
-html.manager-only #orderHistoryPanel,html.manager-only #galleryManager{width:100%;max-width:100%;padding:14px 10px}
-html.manager-only #galleryManager .table-wrap{max-width:100%;overflow-x:auto}
+html.manager-only #orderHistoryPanel{width:100%;max-width:100%;padding:14px 10px}
 html.manager-only #admin input,html.manager-only #admin select,html.manager-only #admin textarea{max-width:100%;min-width:0}
 
 /* Force the order dashboard into a narrow, phone-like column, even on desktop. */
@@ -1479,37 +1478,6 @@ async function loadDashboardStats(){
   box.append(other);
   const note=make("p","دکمه‌های + و − یک سفارش واقعی را بین مراحل جابه‌جا می‌کنند؛ آمار پس از ذخیره از پایگاه داده دوباره خوانده می‌شود. موارد در انتظار بررسی فقط پس از تأیید مدیر منتشر می‌شوند.");note.className="dashboard-note";box.append(note);
  }catch(error){box.textContent="محاسبه آمار انجام نشد؛ دسترسی مدیر یا اتصال پایگاه داده را بررسی کن.";}
-}
-async function loadManagerLikes(){
- const box=$("managerLikes");box.textContent="در حال دریافت لایک‌های مشتریان سفارش‌دار…";
- const {data,error}=await db.rpc("get_manager_artwork_like_details");
- if(error){box.textContent="دریافت نام لایک‌کنندگان انجام نشد؛ نشست مدیر را بررسی کنید.";return;}
- if(!data?.length){box.textContent="هنوز لایکی ثبت نشده است.";return;}
- const table=make("table"),thead=make("thead"),head=make("tr");["نمونه‌کار","نام ثبت‌شده در سفارش","زمان ثبت لایک"].forEach(x=>head.append(make("th",x)));thead.append(head);table.append(thead);
- const tbody=make("tbody");data.forEach(item=>{const tr=make("tr");tr.append(make("td",item.artwork_title||("اثر "+item.artwork_id)),make("td",item.customer_name||"نام ثبت نشده"),make("td",item.liked_at?new Date(item.liked_at).toLocaleString("fa-IR"):"—"));tbody.append(tr);});table.append(tbody);box.replaceChildren(table);
-}
-async function loadManagerArtworks(){
- const box=$("managerArtworks");box.textContent="در حال دریافت آثار و واکنش‌های هر نمونه‌کار…";
- const [worksRes,likesRes,commentsRes]=await Promise.all([
-  db.from("artworks").select("*").order("created_at",{ascending:false}),db.rpc("get_manager_artwork_like_details"),
-  db.from("artwork_comments").select("id,artwork_id,customer_name,body,approved,rejected,created_at").order("created_at",{ascending:false})
- ]);
- if(worksRes.error||likesRes.error||commentsRes.error){box.textContent="دریافت آثار یا جزئیات واکنش‌ها ناموفق بود.";return;}
- const works=worksRes.data||[],likes=likesRes.data||[],comments=commentsRes.data||[];
- if(!works.length){box.textContent="هنوز اثری ثبت نشده است.";return;}
- const table=make("table"),head=make("tr");["نمونه‌کار","وضعیت انتشار","لایک‌ها","کامنت‌ها","نوع محتوا","عملیات"].forEach(x=>head.append(make("th",x)));const thead=make("thead");thead.append(head);table.append(thead);const tbody=make("tbody");
- for(const a of works){
-  const ownLikes=likes.filter(x=>x.artwork_id===a.id),ownComments=comments.filter(x=>x.artwork_id===a.id);
-  const tr=make("tr"),title=make("td",a.title),published=make("td",a.published?"منتشرشده":"مخفی"),likeCount=make("td",String(ownLikes.length)),commentCount=make("td",String(ownComments.length)),type=make("td","نمونه‌کار"),ops=make("td");
-  const detail=make("details");detail.append(make("summary","دیدن نام‌ها و جزئیات"),make("p","لایک‌ها"));
-  if(ownLikes.length){for(const x of ownLikes)detail.append(make("p",(x.customer_name||"نام نامشخص")+" · "+(x.liked_at?new Date(x.liked_at).toLocaleString("fa-IR"):"—")));}else detail.append(make("p","هنوز لایکی ثبت نشده است."));
-  detail.append(make("hr"),make("p","کامنت‌ها"));
-  if(ownComments.length){for(const x of ownComments){const row=make("div");row.style.cssText="padding:8px;margin:6px 0;background:#f4f9fc;border-radius:10px";row.append(make("b",x.customer_name||"نام ثبت‌نشده"),make("p",x.body||"—"),make("small",(x.approved&&!x.rejected?"منتشرشده":x.rejected?"ردشده":"در انتظار تأیید")+" · "+(x.created_at?new Date(x.created_at).toLocaleString("fa-IR"):"—")));detail.append(row);}}else detail.append(make("p","هنوز کامنتی ثبت نشده است."));
-  const toggle=make("button",a.published?"مخفی‌کردن":"انتشار");toggle.type="button";toggle.className="secondary";toggle.addEventListener("click",async()=>{toggle.disabled=true;const {error}=await db.from("artworks").update({published:!a.published,updated_at:new Date().toISOString()}).eq("id",a.id);if(!error)loadManagerArtworks();else alert("تغییر وضعیت انجام نشد.");});
-  const del=make("button","حذف");del.type="button";del.style.marginInlineStart="6px";del.addEventListener("click",async()=>{if(!confirm("این اثر از گالری حذف شود؟"))return;const {error}=await db.from("artworks").delete().eq("id",a.id);if(!error)loadManagerArtworks();else alert("حذف اثر انجام نشد.");});
-  ops.append(detail,toggle,del);tr.append(title,published,likeCount,commentCount,type,ops);tbody.append(tr);
- }
- table.append(tbody);box.replaceChildren(table);
 }
 async function moderationTable(tableId,tableName){
  const box=$(tableId);box.textContent="در حال دریافت پیام‌ها…";
