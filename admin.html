@@ -1002,8 +1002,12 @@ async function loadOrders() {
           $("adminMessage").textContent = "حذف انجام نشد: " + detail;
           return;
         }
-        tr.remove();
-        $("adminMessage").textContent = "سفارش " + order.id + " از فهرست سفارشات و عکس مرجع حذف شد؛ تاریخچه قبل و بعد آن محفوظ ماند.";
+        const { data: remainingOrder, error: verifyDeleteError } = await supabase
+          .from("orders").select("id").eq("id", order.id).maybeSingle();
+        if (verifyDeleteError) throw verifyDeleteError;
+        if (remainingOrder) throw new Error("سرور موفقیت حذف را گزارش کرد، اما سفارش هنوز در فهرست پایگاه داده وجود دارد.");
+        await loadOrders();
+        $("adminMessage").textContent = "حذف سفارش " + order.id + " تأیید شد؛ سفارش فعال حذف شد و نسخه پشتیبان آن در تاریخچه باقی ماند.";
       });
       panel.append(warning, pinInput, confirmDelete, cancelDelete);
       clearCell.appendChild(panel);
@@ -1217,7 +1221,7 @@ async function loadOrderHistory(customerFilter = null) {
     if (typeof value === "object") return JSON.stringify(value, null, 2);
     return String(value);
   };
-  const renderSnapshot = (title, snapshot) => {
+  const renderSnapshot = (title, snapshot, snapshotKey) => {
     const section = document.createElement("section");
     section.style.cssText = "background:#f4fafe;border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0";
     const caption = document.createElement("h4");
@@ -1244,6 +1248,41 @@ async function loadOrderHistory(customerFilter = null) {
       });
     }
     section.appendChild(grid);
+
+    const deleteSnapshotButton = document.createElement("button");
+    deleteSnapshotButton.type = "button";
+    deleteSnapshotButton.className = "secondary";
+    deleteSnapshotButton.style.cssText = "margin-top:12px;background:#ffe9e9;color:#a32929;padding:8px 12px;font-size:12px";
+    deleteSnapshotButton.textContent = "حذف فقط اطلاعات «" + title + "» با رمز";
+    deleteSnapshotButton.disabled = !entries.length;
+    if (!entries.length) deleteSnapshotButton.title = "اطلاعاتی در این بخش وجود ندارد.";
+    deleteSnapshotButton.addEventListener("click", async () => {
+      const password = window.prompt("رمز ۵ رقمی حذف این بخش را وارد کنید:");
+      if (password === null) return;
+      if (!/^\\d{5}$/.test(password)) {
+        alert("رمز باید دقیقاً ۵ رقم باشد؛ هیچ اطلاعاتی حذف نشد.");
+        return;
+      }
+      if (!window.confirm("فقط اطلاعات «" + title + "» از این نسخه حذف شود؟ بخش دیگر و سفارش فعال دست‌نخورده می‌مانند.")) return;
+      deleteSnapshotButton.disabled = true;
+      deleteSnapshotButton.textContent = "در حال حذف امن…";
+      try {
+        const { data: deleted, error } = await supabase.rpc("delete_order_history_snapshot", {
+          p_history_id: item.id,
+          p_snapshot: snapshotKey,
+          p_password: password
+        });
+        if (error) throw error;
+        if (deleted !== true) throw new Error("رمز نادرست است، دسترسی مدیر تأیید نشد یا این بخش پیدا نشد.");
+        $("adminMessage").textContent = "بخش «" + title + "» از این نسخه حذف شد.";
+        await loadOrderHistory(customerFilter);
+      } catch (error) {
+        alert("حذف این بخش انجام نشد: " + (error?.message || String(error)));
+        deleteSnapshotButton.disabled = false;
+        deleteSnapshotButton.textContent = "تلاش دوباره برای حذف «" + title + "»";
+      }
+    });
+    section.appendChild(deleteSnapshotButton);
     return section;
   };
 
@@ -1257,8 +1296,8 @@ async function loadOrderHistory(customerFilter = null) {
     const snapshots = document.createElement("div");
     snapshots.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:12px";
     snapshots.append(
-      renderSnapshot("اطلاعات قبل از ذخیره", item.old_data),
-      renderSnapshot("اطلاعات بعد از ذخیره", item.new_data)
+      renderSnapshot("اطلاعات قبل از ذخیره", item.old_data, "old_data"),
+      renderSnapshot("اطلاعات بعد از ذخیره", item.new_data, "new_data")
     );
     const deleteHistoryButton = document.createElement("button");
     deleteHistoryButton.type = "button";
