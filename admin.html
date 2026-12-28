@@ -851,9 +851,10 @@ async function loadOrders() {
     tr.appendChild(deliveryCell);
     const statusCell = document.createElement("td");
     const statusSelect = document.createElement("select");
-    const orderStatuses = ["ثبت‌شده", "اطلاع‌رسانی می‌شود", "در حال آماده‌سازی", "آماده تحویل", "تحویل‌شده", "تصمیم گرفته نشده"];
+    const orderStatuses = ["ثبت‌شده", "اطلاع‌رسانی شده", "در حال آماده‌سازی", "آماده تحویل", "تحویل داده شده", "تصمیم گرفته نشده"];
     const storedStatus = order.order_status || order.status || "ثبت‌شده";
-    const currentStatus = storedStatus === "لغوشده" ? "ثبت‌شده" : storedStatus;
+    const legacyStatusAliases = {"اطلاع‌رسانی می‌شود":"اطلاع‌رسانی شده","اطلاع‌رسانی شد":"اطلاع‌رسانی شده","اطلاع رسانی شده":"اطلاع‌رسانی شده","تحویل‌شده":"تحویل داده شده","تحویل شده":"تحویل داده شده"};
+    const currentStatus = storedStatus === "لغوشده" ? "ثبت‌شده" : (legacyStatusAliases[storedStatus] || storedStatus);
     if (!orderStatuses.includes(currentStatus)) orderStatuses.unshift(currentStatus);
     for (const statusOption of orderStatuses) {
       const option = document.createElement("option");
@@ -1038,15 +1039,15 @@ async function loadOrders() {
         const finalRemaining = finalTotal - finalDeposit;
         const previousStartDate = String(order.start_date || "");
         const previousDeliveryDate = String(order.delivery_date || "");
-        const selectedOrderStatus = deliveredSelect.value === "yes" || statusSelect.value === "تحویل‌شده"
-          ? "تحویل‌شده"
+        const selectedOrderStatus = deliveredSelect.value === "yes" || statusSelect.value === "تحویل داده شده"
+          ? "تحویل داده شده"
           : statusSelect.value;
         const updatePayload = {
           design_details: detailsInput.value.trim(),
           start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value && startTimeInput.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") + " " + startTimeInput.value : "",
           order_status: selectedOrderStatus,
           status: selectedOrderStatus,
-          delivered: selectedOrderStatus === "تحویل‌شده",
+          delivered: selectedOrderStatus === "تحویل داده شده",
           deposit_paid_date: depositYearSelect.value && depositMonthSelect.value && depositDaySelect.value ? depositYearSelect.value + "/" + String(depositMonthSelect.value).padStart(2,"0") + "/" + String(depositDaySelect.value).padStart(2,"0") : "",
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
           payment_status: payment.value,
