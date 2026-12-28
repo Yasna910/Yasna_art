@@ -1038,12 +1038,15 @@ async function loadOrders() {
         const finalRemaining = finalTotal - finalDeposit;
         const previousStartDate = String(order.start_date || "");
         const previousDeliveryDate = String(order.delivery_date || "");
+        const selectedOrderStatus = deliveredSelect.value === "yes" || statusSelect.value === "تحویل‌شده"
+          ? "تحویل‌شده"
+          : statusSelect.value;
         const updatePayload = {
           design_details: detailsInput.value.trim(),
           start_date: startYearSelect.value && startMonthSelect.value && startDaySelect.value && startTimeInput.value ? startYearSelect.value + "/" + String(startMonthSelect.value).padStart(2,"0") + "/" + String(startDaySelect.value).padStart(2,"0") + " " + startTimeInput.value : "",
-          order_status: deliveredSelect.value === "yes" ? "تحویل‌شده" : (statusSelect.value === "تحویل‌شده" ? "آماده تحویل" : statusSelect.value),
-          status: deliveredSelect.value === "yes" ? "تحویل‌شده" : (statusSelect.value === "تحویل‌شده" ? "آماده تحویل" : statusSelect.value),
-          delivered: deliveredSelect.value === "yes",
+          order_status: selectedOrderStatus,
+          status: selectedOrderStatus,
+          delivered: selectedOrderStatus === "تحویل‌شده",
           deposit_paid_date: depositYearSelect.value && depositMonthSelect.value && depositDaySelect.value ? depositYearSelect.value + "/" + String(depositMonthSelect.value).padStart(2,"0") + "/" + String(depositDaySelect.value).padStart(2,"0") : "",
           delivery_date: yearSelect.value && monthSelect.value && daySelect.value && timeInput.value ? yearSelect.value + "/" + String(monthSelect.value).padStart(2,"0") + "/" + String(daySelect.value).padStart(2,"0") + " " + timeInput.value : "",
           payment_status: payment.value,
