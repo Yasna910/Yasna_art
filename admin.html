@@ -1259,7 +1259,7 @@ async function loadOrderHistory(customerFilter = null) {
     deleteSnapshotButton.addEventListener("click", async () => {
       const password = window.prompt("رمز ۵ رقمی حذف این بخش را وارد کنید:");
       if (password === null) return;
-      if (!/^\\d{5}$/.test(password)) {
+      if (!/^\d{5}$/.test(password)) {
         alert("رمز باید دقیقاً ۵ رقم باشد؛ هیچ اطلاعاتی حذف نشد.");
         return;
       }
