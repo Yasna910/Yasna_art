@@ -87,7 +87,8 @@ html.manager-only #ordersList table{width:100%;min-width:0}
 html.manager-only .order-card-content{grid-template-columns:minmax(0,1fr)!important;padding:0 10px 12px}
 html.manager-only .order-card-summary{padding:13px 12px;font-size:14px}
 html.manager-only .order-card-field{min-width:0;padding:9px}
-html.manager-only #orderHistoryPanel{width:100%;max-width:100%;padding:14px 10px}
+html.manager-only #orderHistoryPanel,html.manager-only #galleryManager{width:100%;max-width:100%;padding:14px 10px}
+html.manager-only #galleryManager .table-wrap{max-width:100%;overflow-x:auto}
 html.manager-only #admin input,html.manager-only #admin select,html.manager-only #admin textarea{max-width:100%;min-width:0}
 
 /* Force the order dashboard into a narrow, phone-like column, even on desktop. */
@@ -199,7 +200,7 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
   </form>
   <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
-    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت نمونه‌کارها و پیام‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <h3 style="color:var(--blue);margin:20px 0 8px">📊 داشبورد سفارشات و فعالیت‌ها</h3>
     <p class="dashboard-note">آمار نمونه‌کارهای منتشرشده، لایک‌ها، دیدگاه‌ها و نظرات مشتریان از پایگاه داده خوانده می‌شود و با هر تغییر به‌صورت خودکار به‌روزرسانی خواهد شد. برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن.</p>
     <div class="dashboard-zoom-controls" aria-label="تنظیم اندازه داشبورد"><button type="button" class="secondary" id="dashboardZoomOut" aria-label="کوچک‌تر کردن داشبورد">−</button><button type="button" class="secondary" id="dashboardZoomIn" aria-label="بزرگ‌تر کردن داشبورد">+</button><span id="dashboardZoomLabel">اندازه داشبورد: ۸۵٪</span></div>
@@ -214,10 +215,25 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
       <div id="orderHistoryList" class="table-wrap"></div>
     </section>
 
-    <section class="panel" id="customerReviewManager" style="margin-top:24px">
-      <h2>⭐ مدیریت رضایت مشتریان</h2>
-      <p class="small">فقط نظرهایی که با کد پیگیری معتبرِ سفارش ثبت شده‌اند در این فهرست قرار می‌گیرند. نظرها پس از تأیید مدیر در سایت نمایش داده می‌شوند.</p>
-      <div id="managerReviews" class="table-wrap"></div>
+    <section class="panel hidden" id="galleryManager" style="margin-top:24px">
+      <h2>🖼️ مدیریت نمونه‌کارها</h2>
+      <p class="small">نمونه‌کارهای انجام‌شده را برای نمایش در سایت اضافه یا مخفی کنید؛ این بخش فروش آثار آماده نیست.</p>
+      <form id="artworkForm">
+        <div class="field"><label for="artTitle">نام اثر</label><input id="artTitle" maxlength="120" autocomplete="off"></div>
+        <div class="field"><label for="artTechnique">تکنیک</label><input id="artTechnique" maxlength="100" value="سیاه‌قلم"></div>
+        <div class="field full"><label for="artDescription">توضیح کوتاه</label><textarea id="artDescription" rows="3" maxlength="1200"></textarea></div>
+        <div class="field full"><label for="artImage">تصویر اثر</label><input id="artImage" type="file" accept="image/*"></div>
+        <div class="field full"><label><input id="artPublished" type="checkbox" checked style="width:auto"> انتشار در سایت</label></div>
+        <div class="field full"><button type="submit">افزودن نمونه‌کار</button><span id="artworkStatus" class="small" role="status"></span></div>
+      </form>
+      <h3 style="color:var(--blue);margin-top:26px">آثار ثبت‌شده</h3><div id="managerArtworks" class="table-wrap"></div>
+      <h3 style="color:var(--blue);margin-top:26px">💬 پیام‌ها و رضایت مشتریان</h3>
+      <p class="small">پیام‌های ثبت‌شده را اینجا بررسی کن. فقط با انتخاب «تأیید و انتشار» در سایت نمایش داده می‌شوند؛ با «عدم اجازه انتشار» برای همیشه از نمایش عمومی خارج می‌مانند.</p>
+      <p class="actions"><a href="#managerReviewsHeading">مشاهده پیام‌های رضایت</a><a href="#managerCommentsHeading">مشاهده کامنت‌ها</a></p>
+      <h3 style="color:var(--blue);margin-top:26px">❤️ گزارش لایک‌ها و بازدیدکنندگان ناشناس</h3><div id="managerLikes" class="table-wrap"></div>
+      <p class="small">لایک‌ها بدون نام و مشخصات واقعی ثبت می‌شوند؛ در اینجا تعداد لایک‌ها، اثر مربوط و شناسه ناشناسِ کوتاه‌شده نمایش داده می‌شود.</p>
+      <h3 style="color:var(--blue);margin-top:26px" id="managerReviewsHeading">⭐ پیام‌های رضایت مشتریان</h3><div id="managerReviews" class="table-wrap"></div>
+      <h3 style="color:var(--blue);margin-top:26px" id="managerCommentsHeading">💬 پیام‌های کامنت مشتریان</h3><div id="managerComments" class="table-wrap"></div>
     </section>
   </div>
 </section>
@@ -1380,6 +1396,12 @@ $("adminLogin").addEventListener("submit", async e => {
     loginButton.textContent = "ورود به پنل";
   }
 });
+$("toggleGalleryManager").addEventListener("click", () => {
+  const panel = $("galleryManager");
+  panel.classList.toggle("hidden");
+  $("toggleGalleryManager").textContent = panel.classList.contains("hidden") ? "🖼️ مدیریت نمونه‌کارها و پیام‌ها" : "بستن مدیریت نمونه‌کارها و پیام‌ها";
+  if (!panel.classList.contains("hidden")) panel.scrollIntoView({behavior:"smooth",block:"start"});
+});
 $("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
 $("adminLogout").addEventListener("click", async () => {
   await supabase.auth.signOut();
@@ -1479,6 +1501,37 @@ async function loadDashboardStats(){
   const note=make("p","دکمه‌های + و − یک سفارش واقعی را بین مراحل جابه‌جا می‌کنند؛ آمار پس از ذخیره از پایگاه داده دوباره خوانده می‌شود. موارد در انتظار بررسی فقط پس از تأیید مدیر منتشر می‌شوند.");note.className="dashboard-note";box.append(note);
  }catch(error){box.textContent="محاسبه آمار انجام نشد؛ دسترسی مدیر یا اتصال پایگاه داده را بررسی کن.";}
 }
+async function loadManagerLikes(){
+ const box=$("managerLikes");box.textContent="در حال دریافت لایک‌های مشتریان سفارش‌دار…";
+ const {data,error}=await db.rpc("get_manager_artwork_like_details");
+ if(error){box.textContent="دریافت نام لایک‌کنندگان انجام نشد؛ نشست مدیر را بررسی کنید.";return;}
+ if(!data?.length){box.textContent="هنوز لایکی ثبت نشده است.";return;}
+ const table=make("table"),thead=make("thead"),head=make("tr");["نمونه‌کار","نام ثبت‌شده در سفارش","زمان ثبت لایک"].forEach(x=>head.append(make("th",x)));thead.append(head);table.append(thead);
+ const tbody=make("tbody");data.forEach(item=>{const tr=make("tr");tr.append(make("td",item.artwork_title||("اثر "+item.artwork_id)),make("td",item.customer_name||"نام ثبت نشده"),make("td",item.liked_at?new Date(item.liked_at).toLocaleString("fa-IR"):"—"));tbody.append(tr);});table.append(tbody);box.replaceChildren(table);
+}
+async function loadManagerArtworks(){
+ const box=$("managerArtworks");box.textContent="در حال دریافت آثار و واکنش‌های هر نمونه‌کار…";
+ const [worksRes,likesRes,commentsRes]=await Promise.all([
+  db.from("artworks").select("*").order("created_at",{ascending:false}),db.rpc("get_manager_artwork_like_details"),
+  db.from("artwork_comments").select("id,artwork_id,customer_name,body,approved,rejected,created_at").order("created_at",{ascending:false})
+ ]);
+ if(worksRes.error||likesRes.error||commentsRes.error){box.textContent="دریافت آثار یا جزئیات واکنش‌ها ناموفق بود.";return;}
+ const works=worksRes.data||[],likes=likesRes.data||[],comments=commentsRes.data||[];
+ if(!works.length){box.textContent="هنوز اثری ثبت نشده است.";return;}
+ const table=make("table"),head=make("tr");["نمونه‌کار","وضعیت انتشار","لایک‌ها","کامنت‌ها","نوع محتوا","عملیات"].forEach(x=>head.append(make("th",x)));const thead=make("thead");thead.append(head);table.append(thead);const tbody=make("tbody");
+ for(const a of works){
+  const ownLikes=likes.filter(x=>x.artwork_id===a.id),ownComments=comments.filter(x=>x.artwork_id===a.id);
+  const tr=make("tr"),title=make("td",a.title),published=make("td",a.published?"منتشرشده":"مخفی"),likeCount=make("td",String(ownLikes.length)),commentCount=make("td",String(ownComments.length)),type=make("td","نمونه‌کار"),ops=make("td");
+  const detail=make("details");detail.append(make("summary","دیدن نام‌ها و جزئیات"),make("p","لایک‌ها"));
+  if(ownLikes.length){for(const x of ownLikes)detail.append(make("p",(x.customer_name||"نام نامشخص")+" · "+(x.liked_at?new Date(x.liked_at).toLocaleString("fa-IR"):"—")));}else detail.append(make("p","هنوز لایکی ثبت نشده است."));
+  detail.append(make("hr"),make("p","کامنت‌ها"));
+  if(ownComments.length){for(const x of ownComments){const row=make("div");row.style.cssText="padding:8px;margin:6px 0;background:#f4f9fc;border-radius:10px";row.append(make("b",x.customer_name||"نام ثبت‌نشده"),make("p",x.body||"—"),make("small",(x.approved&&!x.rejected?"منتشرشده":x.rejected?"ردشده":"در انتظار تأیید")+" · "+(x.created_at?new Date(x.created_at).toLocaleString("fa-IR"):"—")));detail.append(row);}}else detail.append(make("p","هنوز کامنتی ثبت نشده است."));
+  const toggle=make("button",a.published?"مخفی‌کردن":"انتشار");toggle.type="button";toggle.className="secondary";toggle.addEventListener("click",async()=>{toggle.disabled=true;const {error}=await db.from("artworks").update({published:!a.published,updated_at:new Date().toISOString()}).eq("id",a.id);if(!error)loadManagerArtworks();else alert("تغییر وضعیت انجام نشد.");});
+  const del=make("button","حذف");del.type="button";del.style.marginInlineStart="6px";del.addEventListener("click",async()=>{if(!confirm("این اثر از گالری حذف شود؟"))return;const {error}=await db.from("artworks").delete().eq("id",a.id);if(!error)loadManagerArtworks();else alert("حذف اثر انجام نشد.");});
+  ops.append(detail,toggle,del);tr.append(title,published,likeCount,commentCount,type,ops);tbody.append(tr);
+ }
+ table.append(tbody);box.replaceChildren(table);
+}
 async function moderationTable(tableId,tableName){
  const box=$(tableId);box.textContent="در حال دریافت پیام‌ها…";
  const {data,error}=await db.from(tableName).select("*").order("created_at",{ascending:false});
@@ -1524,7 +1577,7 @@ async function moderationTable(tableId,tableName){
 }
 async function loadAll(){
  if(!(await isManager()))return;
- await Promise.all([loadDashboardStats(),moderationTable("managerReviews","customer_reviews")]);
+ await Promise.all([loadDashboardStats(),loadManagerLikes(),loadManagerArtworks(),moderationTable("managerReviews","customer_reviews"),moderationTable("managerComments","artwork_comments")]);
  if(!liveManagerChannel){
   const scheduleRefresh=()=>{
    if(managerReloadTimer)clearTimeout(managerReloadTimer);
@@ -1539,6 +1592,34 @@ async function loadAll(){
    .subscribe();
  }
 }
+$("artworkForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,file=$("artImage").files?.[0],button=form.querySelector('button[type="submit"]');
+ const title=$("artTitle").value.trim(),technique=$("artTechnique").value.trim();
+ if(!title){statusText("artworkStatus","لطفاً نام اثر را وارد کنید.");$("artTitle").focus();return;}
+ if(!technique){statusText("artworkStatus","لطفاً تکنیک اثر را وارد کنید.");$("artTechnique").focus();return;}
+ if(!file){statusText("artworkStatus","لطفاً تصویر اثر را انتخاب کنید.");$("artImage").focus();return;}
+ if(!file.type.startsWith("image/")||file.size>8*1024*1024){statusText("artworkStatus","فقط تصویر تا حداکثر ۸ مگابایت مجاز است.");return;}
+ button.disabled=true;button.textContent="در حال افزودن…";statusText("artworkStatus","در حال بررسی دسترسی مدیر…");
+ let uploadedPath=null;
+ try{
+  if(!(await isManager()))throw new Error("نشست مدیر معتبر نیست؛ از پنل خارج شوید و دوباره وارد شوید.");
+  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  uploadedPath=crypto.randomUUID()+"."+ext;
+  statusText("artworkStatus","در حال بارگذاری تصویر… لطفاً صفحه را نبندید.");
+  const {error:uploadError}=await db.storage.from("artwork-images").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const {data:urlData}=db.storage.from("artwork-images").getPublicUrl(uploadedPath);
+  statusText("artworkStatus","تصویر بارگذاری شد؛ در حال ثبت نمونه‌کار…");
+  const {error}=await db.from("artworks").insert({title,description:$("artDescription").value.trim(),technique,image_url:urlData.publicUrl,published:$("artPublished").checked});
+  if(error)throw error;
+  form.reset();$("artTechnique").value="سیاه‌قلم";$("artPublished").checked=true;
+  statusText("artworkStatus","نمونه‌کار با موفقیت اضافه شد.");await loadManagerArtworks();
+ }catch(err){
+  if(uploadedPath)await db.storage.from("artwork-images").remove([uploadedPath]).catch(()=>{});
+  statusText("artworkStatus","افزودن نمونه‌کار انجام نشد: "+(err?.message||"خطای نامشخص"));
+ }finally{button.disabled=false;button.textContent="افزودن نمونه‌کار";}
+});
 $("refreshOrders").addEventListener("click",()=>{loadDashboardStats();loadManagerLikes();});
 db.auth.onAuthStateChange((_event,session)=>{
  if(session?.user?.id===MANAGER&&!ready){ready=true;loadAll();}
