@@ -494,6 +494,10 @@ async function loadOrders() {
         const hasStartDate = Boolean(smsOrder.start_date && String(smsOrder.start_date).trim());
         const hasDeliveryDate = Boolean(smsOrder.delivery_date && String(smsOrder.delivery_date).trim());
         const hasDepositPaidDate = Boolean(smsOrder.deposit_paid_date && String(smsOrder.deposit_paid_date).trim());
+        const createdAtDate = smsOrder.created_at ? new Date(smsOrder.created_at) : null;
+        const createdAtText = createdAtDate && !Number.isNaN(createdAtDate.getTime())
+          ? createdAtDate.toLocaleString("fa-IR")
+          : "در اطلاعات سفارش ثبت نشده";
         const start = hasStartDate ? smsOrder.start_date : "هنوز تعیین نشده؛ مدیر زمان شروع سفارش را اطلاع می‌دهد.";
         const delivery = hasDeliveryDate ? smsOrder.delivery_date : "هنوز تعیین نشده؛ مدیر زمان تحویل را اطلاع می‌دهد.";
         const depositPaidDate = hasDepositPaidDate ? smsOrder.deposit_paid_date : "هنوز ثبت نشده؛ مدیر زمان واریز بیعانه را اطلاع می‌دهد.";
@@ -507,8 +511,11 @@ async function loadOrders() {
           "Yasna_art | جزئیات سفارش",
           "------------------------------",
           "شماره سفارش: " + smsOrder.id,
+          "کد پیگیری: " + (smsOrder.tracking_code || "ثبت نشده"),
+          "تاریخ ثبت سفارش: " + createdAtText,
           "نام مشتری: " + (smsOrder.customer_name || "—"),
           "شماره تماس: " + (smsOrder.phone || "—"),
+          "شهر: " + (smsOrder.city || "ثبت نشده"),
           "آیدی روبیکا: " + (smsOrder.rubika_id || "ثبت نشده"),
           "سایز طراحی: " + size,
           "توضیحات سفارش: " + (smsOrder.design_details || "ندارد"),
@@ -538,6 +545,8 @@ async function loadOrders() {
           "",
           "وضعیت بیعانه: " + (smsOrder.deposit_status || "در انتظار پرداخت"),
           "وضعیت پرداخت: " + (smsOrder.payment_status || "تسویه نشده"),
+          "وضعیت سفارش: " + (smsOrder.order_status || smsOrder.status || "ثبت‌شده"),
+          "وضعیت تحویل: " + (smsOrder.delivered ? "تحویل داده شده" : "هنوز تحویل نشده"),
           "",
           "با سپاس | Yasna_art"
         ].join("\n");
