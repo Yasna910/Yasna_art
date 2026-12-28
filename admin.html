@@ -200,7 +200,7 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
   </form>
   <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
-    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت نمونه‌کارها و پیام‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="setOrderHistoryPassword">🔐 تنظیم/تغییر رمز تاریخچه</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت نمونه‌کارها و پیام‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <h3 style="color:var(--blue);margin:20px 0 8px">📊 داشبورد سفارشات و فعالیت‌ها</h3>
     <p class="dashboard-note">آمار نمونه‌کارهای منتشرشده، لایک‌ها، دیدگاه‌ها و نظرات مشتریان از پایگاه داده خوانده می‌شود و با هر تغییر به‌صورت خودکار به‌روزرسانی خواهد شد. برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن.</p>
     <div class="dashboard-zoom-controls" aria-label="تنظیم اندازه داشبورد"><button type="button" class="secondary" id="dashboardZoomOut" aria-label="کوچک‌تر کردن داشبورد">−</button><button type="button" class="secondary" id="dashboardZoomIn" aria-label="بزرگ‌تر کردن داشبورد">+</button><span id="dashboardZoomLabel">اندازه داشبورد: ۸۵٪</span></div>
@@ -211,7 +211,7 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
     <section id="orderHistoryPanel" class="hidden" style="margin-top:22px">
       <h2 style="font-size:21px;margin-bottom:12px">📚 حافظه و تاریخچه ذخیره‌ها</h2>
       <p class="small">هر بار که برای سفارشی «ذخیره» می‌زنی، نسخه قبلی و اطلاعات جدید همراه تاریخ و ساعت اینجا ثبت می‌شود. سوابق قبلی با ذخیره‌های بعدی پاک نمی‌شوند.</p>
-      <div class="history-zoom-controls" aria-label="تنظیم اندازه نمایش تاریخچه"><button type="button" class="secondary" id="setOrderHistoryPassword">🔐 تنظیم/تغییر رمز تاریخچه</button><button type="button" class="secondary" id="historyZoomOut" aria-label="کوچک‌تر کردن نمایش">−</button><button type="button" class="secondary" id="historyZoomIn" aria-label="بزرگ‌تر کردن نمایش">+</button><span id="historyZoomLabel">اندازه نمایش: ۱۰۰٪</span></div>
+      <div class="history-zoom-controls" aria-label="تنظیم اندازه نمایش تاریخچه"><button type="button" class="secondary" id="historyZoomOut" aria-label="کوچک‌تر کردن نمایش">−</button><button type="button" class="secondary" id="historyZoomIn" aria-label="بزرگ‌تر کردن نمایش">+</button><span id="historyZoomLabel">اندازه نمایش: ۱۰۰٪</span></div>
       <div id="orderHistoryList" class="table-wrap"></div>
     </section>
 
