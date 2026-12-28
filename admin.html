@@ -211,7 +211,7 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
     <section id="orderHistoryPanel" class="hidden" style="margin-top:22px">
       <h2 style="font-size:21px;margin-bottom:12px">📚 حافظه و تاریخچه ذخیره‌ها</h2>
       <p class="small">هر بار که برای سفارشی «ذخیره» می‌زنی، نسخه قبلی و اطلاعات جدید همراه تاریخ و ساعت اینجا ثبت می‌شود. سوابق قبلی با ذخیره‌های بعدی پاک نمی‌شوند.</p>
-      <div class="history-zoom-controls" aria-label="تنظیم اندازه نمایش تاریخچه"><button type="button" class="secondary" id="historyZoomOut" aria-label="کوچک‌تر کردن نمایش">−</button><button type="button" class="secondary" id="historyZoomIn" aria-label="بزرگ‌تر کردن نمایش">+</button><span id="historyZoomLabel">اندازه نمایش: ۱۰۰٪</span></div>
+      <div class="history-zoom-controls" aria-label="تنظیم اندازه نمایش تاریخچه"><button type="button" class="secondary" id="setOrderHistoryPassword">🔐 تنظیم/تغییر رمز تاریخچه</button><button type="button" class="secondary" id="historyZoomOut" aria-label="کوچک‌تر کردن نمایش">−</button><button type="button" class="secondary" id="historyZoomIn" aria-label="بزرگ‌تر کردن نمایش">+</button><span id="historyZoomLabel">اندازه نمایش: ۱۰۰٪</span></div>
       <div id="orderHistoryList" class="table-wrap"></div>
     </section>
 
@@ -955,7 +955,7 @@ async function loadOrders() {
       panel.className = "clear-pin-panel";
       panel.style.cssText = "min-width:170px;display:grid;gap:7px;margin-top:8px";
       const warning = document.createElement("div");
-      warning.textContent = "هشدار: کل سفارش و عکس مرجع آن برای همیشه حذف می‌شود.";
+      warning.textContent = "این سفارش فقط از فهرست سفارشات و همراه عکس مرجع حذف می‌شود؛ نسخه‌های ثبت‌شده در تاریخچه سفارشات باقی می‌مانند.";
       warning.style.cssText = "font-size:11px;color:#a32929;white-space:normal";
       const pinInput = document.createElement("input");
       pinInput.type = "text";
@@ -1003,8 +1003,8 @@ async function loadOrders() {
           $("adminMessage").textContent = "حذف انجام نشد: " + detail;
           return;
         }
-        tr.remove();
-        $("adminMessage").textContent = "سفارش " + order.id + " و عکس مرجع آن با موفقیت حذف شد.";
+        cardRow.remove();
+        $("adminMessage").textContent = "سفارش " + order.id + " از فهرست سفارشات و عکس مرجع حذف شد؛ تاریخچه قبل و بعد آن محفوظ ماند.";
       });
       panel.append(warning, pinInput, confirmDelete, cancelDelete);
       clearCell.appendChild(panel);
@@ -1145,14 +1145,19 @@ async function loadOrders() {
 async function loadOrderHistory(customerFilter = null) {
   const target = $("orderHistoryList");
   target.textContent = "در حال دریافت تاریخچه…";
-  const { data, error } = await supabase.from("order_history")
-    .select("id, order_id, customer_name, tracking_code, changed_at, old_data, new_data")
-    .order("changed_at", { ascending: false }).limit(1000);
-  if (error) {
-    target.textContent = "دریافت تاریخچه ناموفق بود: " + (error.message || error.code || "خطای نامشخص");
-    return;
+  const rows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data: page, error } = await supabase.from("order_history")
+      .select("id, order_id, customer_name, tracking_code, changed_at, old_data, new_data")
+      .order("changed_at", { ascending: false }).order("id", { ascending: false })
+      .range(offset, offset + 999);
+    if (error) {
+      target.textContent = "دریافت تاریخچه ناموفق بود: " + (error.message || error.code || "خطای نامشخص");
+      return;
+    }
+    rows.push(...(page || []));
+    if (!page || page.length < 1000) break;
   }
-  const rows = data || [];
   if (!rows.length) {
     target.textContent = "هنوز سابقه‌ای ثبت نشده است.";
     return;
@@ -1256,7 +1261,36 @@ async function loadOrderHistory(customerFilter = null) {
       renderSnapshot("اطلاعات قبل از ذخیره", item.old_data),
       renderSnapshot("اطلاعات بعد از ذخیره", item.new_data)
     );
-    details.append(summary, snapshots);
+    const deleteHistoryButton = document.createElement("button");
+    deleteHistoryButton.type = "button";
+    deleteHistoryButton.className = "secondary";
+    deleteHistoryButton.style.cssText = "margin-top:12px;background:#ffe9e9;color:#a32929;padding:8px 12px;font-size:12px";
+    deleteHistoryButton.textContent = "حذف این نسخه از تاریخچه با رمز";
+    deleteHistoryButton.addEventListener("click", async () => {
+      const password = window.prompt("رمز ۵ رقمی حذف تاریخچه را وارد کنید:");
+      if (password === null) return;
+      if (!/^\d{5}$/.test(password)) {
+        alert("رمز باید دقیقاً ۵ رقم باشد؛ هیچ اطلاعاتی حذف نشد.");
+        return;
+      }
+      if (!window.confirm("فقط همین نسخه از تاریخچه حذف شود؟ سفارش فعال و نسخه‌های دیگر دست‌نخورده می‌مانند.")) return;
+      deleteHistoryButton.disabled = true;
+      deleteHistoryButton.textContent = "در حال حذف امن…";
+      try {
+        const { data: deleted, error } = await supabase.rpc("delete_order_history_entry", {
+          p_history_id: item.id,
+          p_password: password
+        });
+        if (error) throw error;
+        if (deleted !== true) throw new Error("رمز نادرست است، دسترسی مدیر تأیید نشد یا این نسخه پیدا نشد.");
+        await loadOrderHistory(customerFilter);
+      } catch (error) {
+        alert("حذف تاریخچه انجام نشد: " + (error?.message || String(error)));
+        deleteHistoryButton.disabled = false;
+        deleteHistoryButton.textContent = "حذف این نسخه از تاریخچه با رمز";
+      }
+    });
+    details.append(summary, snapshots, deleteHistoryButton);
     wrapper.appendChild(details);
   });
   target.replaceChildren(wrapper);
@@ -1286,6 +1320,27 @@ function updateOrderHistoryZoom() {
 $("historyZoomOut").addEventListener("click", () => { orderHistoryZoom = Math.max(0.7, Math.round((orderHistoryZoom - 0.1) * 10) / 10); updateOrderHistoryZoom(); });
 $("historyZoomIn").addEventListener("click", () => { orderHistoryZoom = Math.min(1.5, Math.round((orderHistoryZoom + 0.1) * 10) / 10); updateOrderHistoryZoom(); });
 updateOrderHistoryZoom();
+
+$("setOrderHistoryPassword").addEventListener("click", async () => {
+  const password = window.prompt("رمز جدید تاریخچه را وارد کنید (دقیقاً ۵ رقم):");
+  if (password === null) return;
+  if (!/^\d{5}$/.test(password)) {
+    alert("رمز باید دقیقاً ۵ رقم باشد.");
+    return;
+  }
+  const repeated = window.prompt("برای تأیید، رمز جدید را دوباره وارد کنید:");
+  if (repeated === null) return;
+  if (repeated !== password) {
+    alert("دو رمز یکسان نیستند؛ رمز تغییر نکرد.");
+    return;
+  }
+  const { error } = await supabase.rpc("set_order_history_password", { p_password: password });
+  if (error) {
+    alert("تنظیم رمز انجام نشد: " + error.message);
+    return;
+  }
+  alert("رمز تاریخچه با موفقیت تنظیم شد.");
+});
 
 $("toggleOrderHistory").addEventListener("click", async () => {
   const panel = $("orderHistoryPanel");
