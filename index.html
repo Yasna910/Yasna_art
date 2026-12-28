@@ -66,6 +66,21 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 .stars{color:#d39a2d;letter-spacing:3px;margin:7px 0}.rating-stars{display:flex;gap:7px;direction:ltr;align-items:center}.rating-star{border:0;background:transparent;color:#c7cdd1;font-size:32px;line-height:1;cursor:pointer;padding:2px}.rating-star.active{color:#d39a2d}.rating-star:focus-visible{outline:2px solid #477f9b;outline-offset:3px;border-radius:6px}.review-card p{line-height:2}
 @media(max-width:600px){.art-image{height:240px}}
 
+
+
+/* Private order progress timeline */
+.tracking-progress{margin:8px 0 18px;padding:18px 16px;background:#fff;border:1px solid var(--line);border-radius:18px}
+.tracking-progress h3{margin:0 0 16px;color:var(--blue);font-size:19px}
+.tracking-steps{display:grid;gap:0}
+.tracking-step{position:relative;display:flex;align-items:center;gap:12px;min-height:43px;padding:0 0 17px;color:#82949d;font-size:15px}
+.tracking-step:not(:last-child)::after{content:"";position:absolute;right:13px;top:29px;bottom:0;width:3px;background:#dce9ee}
+.tracking-step.done:not(:last-child)::after{background:#78c39b}
+.tracking-step-dot{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;border:2px solid #d6e5eb;border-radius:50%;background:#f7fbfd;color:#82949d;font-size:12px;font-weight:700}
+.tracking-step.done{color:#267b59}
+.tracking-step.done .tracking-step-dot{border-color:#78c39b;background:#e4f6ec;color:#267b59}
+.tracking-step.current{color:var(--blue);font-weight:800}
+.tracking-step.current .tracking-step-dot{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 0 0 4px #367fa21a}
+.tracking-current-status{margin:4px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--blue);font-weight:700}
 </style>
 </head>
 <body>
@@ -315,6 +330,44 @@ async function loadTrackedOrder(token, quiet = false) {
   const order = data.order;
   const details = $("trackingDetails");
   details.replaceChildren();
+
+  const stages = ["ثبت‌شده", "اطلاع‌رسانی می‌شود", "در حال آماده‌سازی", "آماده تحویل", "تحویل‌شده"];
+  const status = String(order.order_status || "ثبت‌شده").trim();
+  const statusAliases = {
+    "جدید": "ثبت‌شده",
+    "تصمیم گرفته نشده": "ثبت‌شده",
+    "اطلاع‌رسانی شد": "اطلاع‌رسانی می‌شود",
+    "اطلاع رسانی می‌شود": "اطلاع‌رسانی می‌شود",
+    "در حال آماده سازی": "در حال آماده‌سازی",
+    "تحویل شده": "تحویل‌شده"
+  };
+  const normalizedStatus = statusAliases[status] || status;
+  const activeStage = Math.max(0, stages.indexOf(normalizedStatus));
+  const progress = document.createElement("section");
+  progress.className = "tracking-progress";
+  const progressTitle = document.createElement("h3");
+  progressTitle.textContent = "مراحل آماده‌سازی سفارش شما";
+  progress.appendChild(progressTitle);
+  const steps = document.createElement("div");
+  steps.className = "tracking-steps";
+  stages.forEach((stage, index) => {
+    const step = document.createElement("div");
+    step.className = "tracking-step" + (index < activeStage ? " done" : index === activeStage ? " current" : "");
+    const dot = document.createElement("span");
+    dot.className = "tracking-step-dot";
+    dot.textContent = index < activeStage ? "✓" : String(index + 1);
+    const label = document.createElement("span");
+    label.textContent = stage;
+    step.append(dot, label);
+    steps.appendChild(step);
+  });
+  progress.appendChild(steps);
+  const currentLabel = document.createElement("p");
+  currentLabel.className = "tracking-current-status";
+  currentLabel.textContent = "وضعیت فعلی سفارش: " + (stages.includes(normalizedStatus) ? normalizedStatus : status);
+  progress.appendChild(currentLabel);
+  details.appendChild(progress);
+
   const rows = [
     ["شماره سفارش", order.order_id],
     ["نام مشتری", order.customer_name],
@@ -346,9 +399,14 @@ async function loadTrackedOrder(token, quiet = false) {
       if (document.visibilityState === "visible" && $("trackingCode").value.trim()) {
         loadTrackedOrder($("trackingCode").value, true);
       }
-    }, 30000);
+    }, 15000);
   }
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && $("trackingCode").value.trim() && !$("trackingDetails").classList.contains("hidden")) {
+    loadTrackedOrder($("trackingCode").value, true);
+  }
+});
 $("trackingForm").addEventListener("submit", async event => {
   event.preventDefault();
   await loadTrackedOrder($("trackingCode").value);
