@@ -948,17 +948,15 @@ async function loadGallery(){
   content.append(node("h3","",work.title),node("p","art-technique",work.technique||"سیاه‌قلم"));
   if(work.description)content.append(node("p","art-description",work.description));
   content.append(node("div","art-meta","نمونه‌کار انجام‌شده"));
-  const likeForm=node("form","comment-form"),likeCode=node("input"),likeName=node("input"),like=node("button","like-button","♡ ثبت لایک · "+(counts[work.id]||0)),likeStatus=node("small","form-status","");
-  likeCode.placeholder="برای لایک، کد پیگیری سفارش را وارد کنید";likeCode.maxLength=18;likeCode.required=true;likeCode.autocomplete="off";
-  likeName.placeholder="نام مشتری پس از بررسی سفارش";likeName.readOnly=true;like.type="submit";
-  likeCode.addEventListener("change",async()=>{if(!likeCode.value.trim())return;try{likeName.value=await resolveOrderCustomerName(likeCode.value);likeStatus.textContent="سفارش تأیید شد.";}catch(err){likeName.value="";likeStatus.textContent=err.message;}});
-  likeForm.append(likeCode,likeName,like,likeStatus);
+  const likeForm=node("form","comment-form"),like=node("button","like-button","♡ ثبت لایک · "+(counts[work.id]||0)),likeStatus=node("small","form-status","برای لایک نیازی به ثبت سفارش نیست.");
+  like.type="submit";
+  likeForm.append(like,likeStatus);
   likeForm.addEventListener("submit",async ev=>{
-   ev.preventDefault();like.disabled=true;likeStatus.textContent="در حال بررسی سفارش…";
-   try{const customerName=await resolveOrderCustomerName(likeCode.value);likeName.value=customerName;
-    const {error}=await db.from("artwork_likes").insert({artwork_id:work.id,client_key:clientKey(),order_tracking_code:likeCode.value.trim().toUpperCase()});
+   ev.preventDefault();like.disabled=true;likeStatus.textContent="در حال ثبت لایک…";
+   try{
+    const {error}=await db.from("artwork_likes").insert({artwork_id:work.id,client_key:clientKey()});
     if(error)throw error;counts[work.id]=(counts[work.id]||0)+1;like.textContent="♥ لایک ثبت شد · "+counts[work.id];likeStatus.textContent="لایک نمونه‌کار «"+work.title+"» ثبت شد.";
-   }catch(err){likeStatus.textContent=err.message||"ثبت لایک انجام نشد.";}like.disabled=false;
+   }catch(err){likeStatus.textContent=err.message||"ثبت لایک انجام نشد.";}finally{like.disabled=false;}
   });content.append(likeForm);
   content.append(node("h4","comments-title","دیدگاه‌های این اثر"));
   const own=(comments||[]).filter(c=>c.artwork_id===work.id);
