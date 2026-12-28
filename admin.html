@@ -711,7 +711,6 @@ async function loadOrders() {
       totalCell.textContent = safeTotal.toLocaleString("fa-IR") + " تومان";
     }
     totalInput.addEventListener("input", refreshDepositPreview);
-    addCell(tr, order.design_details || "—");
     tr.appendChild(priceCell);
     tr.appendChild(depositAmountCell);
     tr.appendChild(remainingAmountCell);
