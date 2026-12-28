@@ -941,87 +941,59 @@ async function loadOrders() {
     } else photoCell.textContent = "بدون عکس";
     tr.appendChild(photoCell);
     const clearCell = document.createElement("td");
-    const clearButton = document.createElement("button");
-    clearButton.type = "button";
-    clearButton.textContent = "حذف کامل سفارش و اطلاعات";
-    clearButton.className = "secondary";
-    clearButton.style.cssText = "padding:7px 10px;font-size:12px;white-space:nowrap;background:#ffe9e9;color:#a32929";
-    clearButton.addEventListener("click", () => {
-      if (clearCell.querySelector(".clear-pin-panel")) return;
-      clearButton.disabled = true;
-      clearButton.textContent = "تأیید حذف فعال شد";
-      const panel = document.createElement("div");
-      panel.className = "clear-pin-panel";
-      panel.style.cssText = "min-width:170px;display:grid;gap:7px;margin-top:8px";
-      const warning = document.createElement("div");
-      warning.textContent = "این سفارش فقط از فهرست سفارشات و همراه عکس مرجع حذف می‌شود؛ نسخه‌های ثبت‌شده در تاریخچه سفارشات باقی می‌مانند.";
-      warning.style.cssText = "font-size:11px;color:#a32929;white-space:normal";
-      const pinInput = document.createElement("input");
-      pinInput.type = "text";
-      pinInput.inputMode = "text";
-      pinInput.autocapitalize = "off";
-      pinInput.spellcheck = false;
-      pinInput.style.webkitTextSecurity = "disc";
-      pinInput.maxLength = 64;
-      pinInput.placeholder = "رمز حذف را وارد کنید";
-      pinInput.autocomplete = "off";
-      pinInput.style.cssText = "width:100%;min-width:0;padding:9px;font-size:14px;box-sizing:border-box";
-      const confirmDelete = document.createElement("button");
-      confirmDelete.type = "button";
-      confirmDelete.textContent = "حذف قطعی سفارش";
-      confirmDelete.style.cssText = "padding:8px;background:#ffe9e9;color:#a32929;font-size:12px";
-      const cancelDelete = document.createElement("button");
-      cancelDelete.type = "button";
-      cancelDelete.textContent = "انصراف";
-      cancelDelete.className = "secondary";
-      cancelDelete.style.cssText = "padding:7px;font-size:12px";
-      cancelDelete.addEventListener("click", () => {
-        panel.remove();
-        clearButton.disabled = false;
-        clearButton.textContent = "حذف کامل سفارش و اطلاعات";
-      });
-      confirmDelete.addEventListener("click", async () => {
-        const pin = pinInput.value.trim();
-        if (!pin || pin.length > 64) {
-          $("adminMessage").textContent = "لطفاً رمز حذف را وارد کنید؛ چیزی حذف نشد.";
-          pinInput.focus();
-          return;
-        }
-        confirmDelete.disabled = true;
-        cancelDelete.disabled = true;
-        confirmDelete.textContent = "در حال حذف امن…";
-        $("adminMessage").textContent = "درخواست حذف امن سفارش " + order.id + " در حال ارسال است…";
+    const clearPanel = document.createElement("div");
+    clearPanel.className = "clear-pin-panel";
+    clearPanel.style.cssText = "min-width:170px;display:grid;gap:7px";
+    const warning = document.createElement("div");
+    warning.textContent = "برای حذف سفارش فعال، رمز ۵ رقمی را وارد کنید. نسخه پشتیبان در تاریخچه باقی می‌ماند.";
+    warning.style.cssText = "font-size:11px;color:#a32929;white-space:normal";
+    const pinInput = document.createElement("input");
+    pinInput.type = "password";
+    pinInput.inputMode = "numeric";
+    pinInput.autocomplete = "off";
+    pinInput.maxLength = 5;
+    pinInput.pattern = "[0-9]{5}";
+    pinInput.placeholder = "رمز حذف";
+    pinInput.setAttribute("aria-label", "رمز پنج رقمی حذف سفارش");
+    pinInput.style.cssText = "width:100%;min-width:0;padding:9px;font-size:14px;box-sizing:border-box";
+    pinInput.addEventListener("input", () => { pinInput.value = pinInput.value.replace(/[^0-9]/g, "").slice(0, 5); });
+    const confirmDelete = document.createElement("button");
+    confirmDelete.type = "button";
+    confirmDelete.textContent = "حذف اطلاعات مشتری";
+    confirmDelete.style.cssText = "padding:8px;background:#ffe9e9;color:#a32929;font-size:12px";
+    confirmDelete.addEventListener("click", async () => {
+      const pin = pinInput.value.trim();
+      if (!/^\\d{5}$/.test(pin)) {
+        $("adminMessage").textContent = "رمز حذف باید دقیقاً ۵ رقم باشد.";
+        pinInput.focus();
+        return;
+      }
+      if (!confirm("آیا از حذف سفارش فعال و اطلاعات مشتری آن مطمئن هستید؟ نسخه پشتیبان در تاریخچه باقی می‌ماند.")) return;
+      confirmDelete.disabled = true;
+      confirmDelete.textContent = "در حال حذف امن…";
+      $("adminMessage").textContent = "درخواست حذف امن سفارش " + order.id + " در حال ارسال است…";
+      try {
         const { data: clearResult, error: clearError } = await supabase.functions.invoke("clear-customer-info", {
           body: { order_id: order.id, pin }
         });
         if (clearError || !clearResult?.ok) {
-          confirmDelete.disabled = false;
-          cancelDelete.disabled = false;
-          confirmDelete.textContent = "تلاش دوباره برای حذف";
-          const detail = clearResult?.error || clearError?.message || "ارتباط با سرویس حذف برقرار نشد.";
-          $("adminMessage").textContent = "حذف انجام نشد: " + detail;
-          return;
+          throw new Error(clearResult?.error || clearError?.message || "ارتباط با سرویس حذف برقرار نشد.");
         }
         const { data: remainingOrder, error: verifyDeleteError } = await supabase
           .from("orders").select("id").eq("id", order.id).maybeSingle();
         if (verifyDeleteError || remainingOrder) {
-          confirmDelete.disabled = false;
-          cancelDelete.disabled = false;
-          confirmDelete.textContent = "بررسی دوباره حذف";
-          $("adminMessage").textContent = verifyDeleteError
-            ? "سفارش حذف شده اعلام شد، اما بررسی نهایی پایگاه داده ناموفق بود: " + verifyDeleteError.message
-            : "حذف تأیید نشد؛ سفارش هنوز در فهرست پایگاه داده وجود دارد. چیزی از صفحه پنهان نشد.";
-          return;
+          throw new Error(verifyDeleteError?.message || "حذف تأیید نشد؛ سفارش هنوز در پایگاه داده وجود دارد.");
         }
         await loadOrders();
-        $("adminMessage").textContent = "حذف سفارش " + order.id + " تأیید شد؛ سفارش فعال حذف شد و نسخه پشتیبان آن در تاریخچه باقی ماند.";
-      });
-      panel.append(warning, pinInput, confirmDelete, cancelDelete);
-      clearCell.appendChild(panel);
-      pinInput.focus();
-      $("adminMessage").textContent = "رمز حذف (حروف انگلیسی) را در کادر همان سفارش وارد و «حذف قطعی سفارش» را بزن.";
+        $("adminMessage").textContent = "حذف سفارش " + order.id + " تأیید شد؛ نسخه پشتیبان در تاریخچه باقی ماند.";
+      } catch (error) {
+        confirmDelete.disabled = false;
+        confirmDelete.textContent = "تلاش دوباره برای حذف";
+        $("adminMessage").textContent = "حذف انجام نشد: " + (error?.message || String(error));
+      }
     });
-    clearCell.appendChild(clearButton);
+    clearPanel.append(warning, pinInput, confirmDelete);
+    clearCell.appendChild(clearPanel);
     tr.appendChild(clearCell);
     const saveCell = document.createElement("td");
     const save = document.createElement("button"); save.type = "button"; save.textContent = "ذخیره"; save.style.padding = "8px 12px";
