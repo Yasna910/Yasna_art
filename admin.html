@@ -1004,8 +1004,15 @@ async function loadOrders() {
         }
         const { data: remainingOrder, error: verifyDeleteError } = await supabase
           .from("orders").select("id").eq("id", order.id).maybeSingle();
-        if (verifyDeleteError) throw verifyDeleteError;
-        if (remainingOrder) throw new Error("سرور موفقیت حذف را گزارش کرد، اما سفارش هنوز در فهرست پایگاه داده وجود دارد.");
+        if (verifyDeleteError || remainingOrder) {
+          confirmDelete.disabled = false;
+          cancelDelete.disabled = false;
+          confirmDelete.textContent = "بررسی دوباره حذف";
+          $("adminMessage").textContent = verifyDeleteError
+            ? "سفارش حذف شده اعلام شد، اما بررسی نهایی پایگاه داده ناموفق بود: " + verifyDeleteError.message
+            : "حذف تأیید نشد؛ سفارش هنوز در فهرست پایگاه داده وجود دارد. چیزی از صفحه پنهان نشد.";
+          return;
+        }
         await loadOrders();
         $("adminMessage").textContent = "حذف سفارش " + order.id + " تأیید شد؛ سفارش فعال حذف شد و نسخه پشتیبان آن در تاریخچه باقی ماند.";
       });
