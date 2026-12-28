@@ -200,7 +200,7 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
   </form>
   <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
-    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="setOrderHistoryPassword">🔐 تنظیم/تغییر رمز تاریخچه</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت نمونه‌کارها و پیام‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="toggleGalleryManager">🖼️ مدیریت نمونه‌کارها و پیام‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <h3 style="color:var(--blue);margin:20px 0 8px">📊 داشبورد سفارشات و فعالیت‌ها</h3>
     <p class="dashboard-note">آمار نمونه‌کارهای منتشرشده، لایک‌ها، دیدگاه‌ها و نظرات مشتریان از پایگاه داده خوانده می‌شود و با هر تغییر به‌صورت خودکار به‌روزرسانی خواهد شد. برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن.</p>
     <div class="dashboard-zoom-controls" aria-label="تنظیم اندازه داشبورد"><button type="button" class="secondary" id="dashboardZoomOut" aria-label="کوچک‌تر کردن داشبورد">−</button><button type="button" class="secondary" id="dashboardZoomIn" aria-label="بزرگ‌تر کردن داشبورد">+</button><span id="dashboardZoomLabel">اندازه داشبورد: ۸۵٪</span></div>
@@ -1002,7 +1002,7 @@ async function loadOrders() {
           $("adminMessage").textContent = "حذف انجام نشد: " + detail;
           return;
         }
-        cardRow.remove();
+        tr.remove();
         $("adminMessage").textContent = "سفارش " + order.id + " از فهرست سفارشات و عکس مرجع حذف شد؛ تاریخچه قبل و بعد آن محفوظ ماند.";
       });
       panel.append(warning, pinInput, confirmDelete, cancelDelete);
@@ -1264,7 +1264,7 @@ async function loadOrderHistory(customerFilter = null) {
     deleteHistoryButton.type = "button";
     deleteHistoryButton.className = "secondary";
     deleteHistoryButton.style.cssText = "margin-top:12px;background:#ffe9e9;color:#a32929;padding:8px 12px;font-size:12px";
-    deleteHistoryButton.textContent = "حذف این نسخه از تاریخچه با رمز";
+    deleteHistoryButton.textContent = "حذف اطلاعات این نسخه از تاریخچه با رمز";
     deleteHistoryButton.addEventListener("click", async () => {
       const password = window.prompt("رمز ۵ رقمی حذف تاریخچه را وارد کنید:");
       if (password === null) return;
@@ -1320,36 +1320,10 @@ $("historyZoomOut").addEventListener("click", () => { orderHistoryZoom = Math.ma
 $("historyZoomIn").addEventListener("click", () => { orderHistoryZoom = Math.min(1.5, Math.round((orderHistoryZoom + 0.1) * 10) / 10); updateOrderHistoryZoom(); });
 updateOrderHistoryZoom();
 
-$("setOrderHistoryPassword").addEventListener("click", async () => {
-  const password = window.prompt("رمز جدید تاریخچه را وارد کنید (دقیقاً ۵ رقم):");
-  if (password === null) return;
-  if (!/^\d{5}$/.test(password)) {
-    alert("رمز باید دقیقاً ۵ رقم باشد.");
-    return;
-  }
-  const repeated = window.prompt("برای تأیید، رمز جدید را دوباره وارد کنید:");
-  if (repeated === null) return;
-  if (repeated !== password) {
-    alert("دو رمز یکسان نیستند؛ رمز تغییر نکرد.");
-    return;
-  }
-  const { error } = await supabase.rpc("set_order_history_password", { p_password: password });
-  if (error) {
-    alert("تنظیم رمز انجام نشد: " + error.message);
-    return;
-  }
-  alert("رمز تاریخچه با موفقیت تنظیم شد.");
-});
-
 $("toggleOrderHistory").addEventListener("click", async () => {
   const panel = $("orderHistoryPanel");
   const opening = panel.classList.contains("hidden");
   if (opening) {
-    const password = window.prompt("برای مشاهده تاریخچه سفارشات، رمز جداگانه را وارد کن:");
-    if (password === null) return;
-    const { data, error } = await supabase.rpc("verify_order_history_password", { p_password: password });
-    if (error) { alert("بررسی رمز انجام نشد: " + error.message); return; }
-    if (data !== true) { alert("رمز اشتباه است یا هنوز برای تاریخچه رمزی تنظیم نشده است. از گزینه «تنظیم/تغییر رمز تاریخچه» استفاده کن."); return; }
     await loadOrderHistory();
   }
   panel.classList.toggle("hidden", !opening);
