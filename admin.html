@@ -963,7 +963,7 @@ async function loadOrders() {
     confirmDelete.style.cssText = "padding:8px;background:#ffe9e9;color:#a32929;font-size:12px";
     confirmDelete.addEventListener("click", async () => {
       const pin = pinInput.value.trim();
-      if (!/^\\d{5}$/.test(pin)) {
+      if (!/^\d{5}$/.test(pin)) {
         $("adminMessage").textContent = "رمز حذف باید دقیقاً ۵ رقم باشد.";
         pinInput.focus();
         return;
