@@ -1265,7 +1265,7 @@ async function loadOrderHistory(customerFilter = null) {
         const password = window.prompt("رمز ۵ رقمی حذف کل تاریخچه «" + name + "» را وارد کنید:");
         if (password === null) return;
         const normalizedPassword = normalizeDigits(password).trim();
-        if (!/^\\d{5}$/.test(normalizedPassword)) {
+        if (!/^\d{5}$/.test(normalizedPassword)) {
           alert("رمز باید دقیقاً ۵ رقم باشد؛ هیچ اطلاعاتی حذف نشد.");
           return;
         }
