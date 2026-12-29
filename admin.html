@@ -1416,7 +1416,7 @@ async function loadOrderHistory(customerFilter = null) {
     deleteHistoryButton.addEventListener("click", async () => {
       const password = window.prompt("رمز ۵ رقمی حذف تاریخچه را وارد کنید:");
       if (password === null) return;
-      const normalizedPassword = String(password)
+      const normalizedPassword = String(password).trim()
         .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
         .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
       if (!/^\d{5}$/.test(normalizedPassword)) {
