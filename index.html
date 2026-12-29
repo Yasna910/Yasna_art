@@ -419,7 +419,11 @@ function downloadOrderInvoiceImage(order, trackingCode) {
     ["مبلغ کل", money(order.total_price)],
     ["بیعانه", money(order.deposit)],
     ["مانده", money(order.remaining)],
+    ["تاریخ واریز بیعانه", order.deposit_paid_date || "هنوز ثبت نشده"],
+    ["تاریخ شروع سفارش", order.start_date || "هنوز تعیین نشده"],
+    ["تاریخ تحویل", order.delivery_date || "هنوز تعیین نشده"],
     ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
+    ["تسویه کامل", order.total_paid_status || "خیر"],
     ["وضعیت سفارش", order.order_status || "ثبت‌شده"],
     ["زمان آماده‌سازی معمول", "حدود ۸ روز کاری"]
   ];
