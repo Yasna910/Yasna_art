@@ -100,6 +100,17 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 .tracking-invoice-actions button{background:linear-gradient(110deg,#367fa2,#559bb8);color:#fff;border:0;border-radius:15px;padding:12px 20px;box-shadow:0 4px 12px #367fa233}
 @media(max-width:600px){.tracking-invoice{padding:17px}.tracking-invoice-row{font-size:14px}}
 
+.tracking-certificate{position:relative;overflow:hidden;margin:22px 0 5px;padding:30px 22px;text-align:center;background:linear-gradient(145deg,#fff 0%,#f3fbff 60%,#e6f6fd 100%);border:3px double #8bbfd4;border-radius:26px;box-shadow:0 9px 26px #6e9db01c}
+.tracking-certificate:before,.tracking-certificate:after{content:"✧  ✦  ✧";position:absolute;color:#9bc9dc;letter-spacing:7px;font-size:17px}
+.tracking-certificate:before{top:12px;right:17px}.tracking-certificate:after{bottom:12px;left:17px}
+.tracking-certificate-seal{display:grid;place-items:center;width:58px;height:58px;margin:8px auto 12px;border:2px solid #8bbfd4;border-radius:50%;color:#367fa2;font-size:30px}
+.tracking-certificate-brand{margin:0;color:#367fa2;font-size:18px;font-weight:800}
+.tracking-certificate h3{margin:8px 0 14px;color:#367fa2;font-size:clamp(24px,5vw,32px)}
+.tracking-certificate-intro{max-width:620px;margin:0 auto;color:#557b8c;line-height:2}
+.tracking-certificate-customer{margin:20px 0;color:#263f4c;font-size:22px;font-weight:800}
+.tracking-certificate-meta{display:grid;gap:8px;margin:20px auto;padding:14px;background:#eaf7fd;border:1px solid #d5eaf3;border-radius:15px;text-align:right;max-width:560px;color:#477e98}
+.tracking-certificate-status{margin:18px auto;padding:12px;border-radius:14px;background:#e4f6ec;color:#267b59;font-weight:800;max-width:560px}
+.tracking-certificate-thanks{margin:18px 0 4px;color:#477e98;font-weight:700}
 .order-guide{margin:14px 0 18px;padding:17px 18px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #25475a0a;line-height:2}
 .order-guide h3{margin:0 0 8px;color:var(--blue)}
 .order-guide ol{margin:8px 0;padding-right:22px}
@@ -570,7 +581,42 @@ async function loadTrackedOrder(token, quiet = false) {
   progress.appendChild(currentLabel);
   details.appendChild(progress);
 
-  const invoice = document.createElement("section");
+  if (normalizedStatus === "تحویل داده شده") {
+    const certificate = document.createElement("section");
+    certificate.className = "tracking-certificate";
+    const seal = document.createElement("div");
+    seal.className = "tracking-certificate-seal";
+    seal.textContent = "✦";
+    const brand = document.createElement("p");
+    brand.className = "tracking-certificate-brand";
+    brand.textContent = "Yasna_art";
+    const heading = document.createElement("h3");
+    heading.textContent = "گواهی پایان سفارش";
+    const intro = document.createElement("p");
+    intro.className = "tracking-certificate-intro";
+    intro.textContent = "بدین‌وسیله گواهی می‌شود سفارش طراحی ثبت‌شده با مشخصات زیر با موفقیت تکمیل و تحویل داده شده است.";
+    const customer = document.createElement("p");
+    customer.className = "tracking-certificate-customer";
+    customer.textContent = order.customer_name || "مشتری گرامی";
+    const meta = document.createElement("div");
+    meta.className = "tracking-certificate-meta";
+    const orderNumber = document.createElement("span");
+    orderNumber.textContent = "شماره سفارش: " + String(order.order_id ?? "—");
+    const size = document.createElement("span");
+    size.textContent = "سایز طراحی: " + String(order.size || "—");
+    const delivery = document.createElement("span");
+    delivery.textContent = "تاریخ تحویل: " + String(order.delivery_date || "ثبت نشده");
+    meta.append(orderNumber, size, delivery);
+    const status = document.createElement("div");
+    status.className = "tracking-certificate-status";
+    status.textContent = "✓ سفارش با موفقیت تحویل داده شد";
+    const thanks = document.createElement("p");
+    thanks.className = "tracking-certificate-thanks";
+    thanks.textContent = "از اعتماد شما به Yasna_art سپاسگزاریم.";
+    certificate.append(seal, brand, heading, intro, customer, meta, status, thanks);
+    details.appendChild(certificate);
+  } else {
+    const invoice = document.createElement("section");
   invoice.className = "tracking-invoice";
   const invoiceHead = document.createElement("div");
   invoiceHead.className = "tracking-invoice-head";
@@ -657,6 +703,7 @@ async function loadTrackedOrder(token, quiet = false) {
   invoiceActions.appendChild(downloadInvoiceButton);
   invoice.appendChild(invoiceActions);
   details.appendChild(invoice);
+  }
 
   $("trackingMessage").textContent = "اطلاعات سفارش شما (فقط قابل مشاهده)؛ تغییرات ذخیره‌شده مدیر به‌صورت خودکار در همین صفحه به‌روزرسانی می‌شود.";
   details.classList.remove("hidden");
