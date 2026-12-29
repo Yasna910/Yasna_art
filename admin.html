@@ -1377,7 +1377,7 @@ async function loadOrderHistory(customerFilter = null) {
         const { data: deleted, error } = await supabase.rpc("delete_order_history_snapshot", {
           p_history_id: item.id,
           p_snapshot: snapshotKey,
-          p_password: password
+          p_password: normalizedPassword
         });
         if (error) throw error;
         if (deleted !== true) throw new Error("رمز نادرست است، دسترسی مدیر تأیید نشد یا این بخش پیدا نشد.");
@@ -1416,7 +1416,10 @@ async function loadOrderHistory(customerFilter = null) {
     deleteHistoryButton.addEventListener("click", async () => {
       const password = window.prompt("رمز ۵ رقمی حذف تاریخچه را وارد کنید:");
       if (password === null) return;
-      if (!/^\d{5}$/.test(password)) {
+      const normalizedPassword = String(password)
+        .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+        .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+      if (!/^\d{5}$/.test(normalizedPassword)) {
         alert("رمز باید دقیقاً ۵ رقم باشد؛ هیچ اطلاعاتی حذف نشد.");
         return;
       }
