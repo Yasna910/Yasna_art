@@ -1248,13 +1248,49 @@ async function loadOrderHistory(customerFilter = null) {
     const list = document.createElement("div");
     list.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px";
     names.forEach(name => {
+      const item = document.createElement("div");
+      item.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px";
       const button = document.createElement("button");
       button.type = "button";
       button.className = "secondary";
-      button.style.cssText = "width:100%;text-align:right;padding:14px 16px";
+      button.style.cssText = "width:100%;text-align:right;padding:10px 12px;min-width:0";
       button.textContent = name;
       button.addEventListener("click", () => loadOrderHistory(name));
-      list.appendChild(button);
+      const deleteCustomer = document.createElement("button");
+      deleteCustomer.type = "button";
+      deleteCustomer.textContent = "حذف کل تاریخچه";
+      deleteCustomer.style.cssText = "background:#ffe9e9;color:#a32929;padding:8px 10px;font-size:12px;white-space:nowrap";
+      deleteCustomer.setAttribute("aria-label", "حذف تمام تاریخچه سفارش‌های " + name);
+      deleteCustomer.addEventListener("click", async () => {
+        const password = window.prompt("رمز ۵ رقمی حذف کل تاریخچه «" + name + "» را وارد کنید:");
+        if (password === null) return;
+        const normalizedPassword = normalizeDigits(password).trim();
+        if (!/^\\d{5}$/.test(normalizedPassword)) {
+          alert("رمز باید دقیقاً ۵ رقم باشد؛ هیچ اطلاعاتی حذف نشد.");
+          return;
+        }
+        if (!window.confirm("هشدار: تمام نسخه‌های قبل و بعدِ ذخیره‌شده برای «" + name + "» برای همیشه حذف می‌شوند. سفارش فعال حذف نمی‌شود. ادامه می‌دهید؟")) return;
+        deleteCustomer.disabled = true;
+        deleteCustomer.textContent = "در حال حذف…";
+        try {
+          const { data: deletedCount, error } = await supabase.rpc("delete_customer_order_history", {
+            p_customer_name: name,
+            p_password: normalizedPassword
+          });
+          if (error) throw error;
+          if (!Number.isInteger(Number(deletedCount)) || Number(deletedCount) < 1) {
+            throw new Error("رمز نادرست است، دسترسی مدیر تأیید نشد، یا تاریخچه‌ای برای این نام باقی نمانده است.");
+          }
+          $("adminMessage").textContent = Number(deletedCount).toLocaleString("fa-IR") + " نسخه از تاریخچه «" + name + "» حذف شد. سفارش فعال دست‌نخورده ماند.";
+          await loadOrderHistory();
+        } catch (error) {
+          alert("حذف کل تاریخچه انجام نشد: " + (error?.message || String(error)));
+          deleteCustomer.disabled = false;
+          deleteCustomer.textContent = "حذف کل تاریخچه";
+        }
+      });
+      item.append(button, deleteCustomer);
+      list.appendChild(item);
     });
     wrapper.appendChild(list);
     target.replaceChildren(wrapper);
