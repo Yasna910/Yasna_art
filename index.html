@@ -83,19 +83,22 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 .tracking-current-status{margin:4px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--blue);font-weight:700}
 
 
-.tracking-invoice{margin:18px 0 4px;padding:20px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 18px #6e9db012}
-.tracking-invoice-head{text-align:center;padding-bottom:14px;border-bottom:2px dashed var(--line)}
-.tracking-invoice-head h3{margin:0;color:var(--blue);font-size:25px}
-.tracking-invoice-head p{margin:5px 0 0;color:#718894;font-size:13px}
-.tracking-invoice-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;color:#557b8c;font-size:13px}
+.tracking-invoice{position:relative;overflow:hidden;margin:22px 0 5px;padding:22px;background:linear-gradient(145deg,#fff 0%,#f4fbff 58%,#e8f7ff 100%);border:2px solid #cfe8f3;border-radius:26px;box-shadow:0 9px 26px #6e9db01c}
+.tracking-invoice:before,.tracking-invoice:after{content:"✦  ✧  ✦";position:absolute;color:#9bc9dc;letter-spacing:7px;font-size:17px;pointer-events:none}
+.tracking-invoice:before{top:12px;right:17px}.tracking-invoice:after{bottom:12px;left:17px}
+.tracking-invoice-head{text-align:center;padding:13px 8px 17px;border-bottom:2px dashed #c5e1ed}
+.tracking-invoice-head h3{margin:0;color:#367fa2;font-size:29px;font-weight:900;letter-spacing:.5px}
+.tracking-invoice-head p{margin:6px 0 0;color:#718894;font-size:14px}
+.tracking-invoice-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0;color:#477e98;font-size:13px;background:#eaf7fd;border:1px solid #d5eaf3;border-radius:14px;padding:11px 13px}
 .tracking-invoice-rows{display:grid;gap:0}
-.tracking-invoice-row{display:flex;justify-content:space-between;gap:14px;padding:10px 2px;border-bottom:1px solid #e8f1f5;line-height:1.8}
+.tracking-invoice-row{display:flex;justify-content:space-between;gap:14px;padding:11px 4px;border-bottom:1px solid #e0eff5;line-height:1.9}
 .tracking-invoice-row span:first-child{color:#64808d}
-.tracking-invoice-row b{text-align:left;overflow-wrap:anywhere}
-.tracking-invoice-total{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding:14px;background:#eff9fd;border-radius:13px;color:var(--blue);font-size:17px;font-weight:800}
-.tracking-invoice-foot{margin:13px 0 0;text-align:center;color:#718894;font-size:12px;line-height:1.9}
-.tracking-invoice-actions{display:flex;justify-content:center;margin-top:15px}
-@media(max-width:600px){.tracking-invoice{padding:16px}.tracking-invoice-row{font-size:14px}}
+.tracking-invoice-row b{text-align:left;overflow-wrap:anywhere;color:#263f4c}
+.tracking-invoice-total{display:flex;justify-content:space-between;gap:12px;margin-top:16px;padding:16px;background:linear-gradient(110deg,#e1f4fc,#f1faff);border:1px solid #cfe8f3;border-radius:17px;color:#367fa2;font-size:18px;font-weight:900}
+.tracking-invoice-foot{margin:15px 0 0;text-align:center;color:#557b8c;font-size:13px;line-height:2;background:#fff;border:1px dashed #b9dce9;border-radius:15px;padding:12px}
+.tracking-invoice-actions{display:flex;justify-content:center;margin-top:17px}
+.tracking-invoice-actions button{background:linear-gradient(110deg,#367fa2,#559bb8);color:#fff;border:0;border-radius:15px;padding:12px 20px;box-shadow:0 4px 12px #367fa233}
+@media(max-width:600px){.tracking-invoice{padding:17px}.tracking-invoice-row{font-size:14px}}
 
 .order-guide{margin:14px 0 18px;padding:17px 18px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #25475a0a;line-height:2}
 .order-guide h3{margin:0 0 8px;color:var(--blue)}
@@ -366,16 +369,20 @@ $("orderForm").addEventListener("submit", async event => {
 function downloadOrderInvoiceImage(order, trackingCode) {
   const canvas = document.createElement("canvas");
   canvas.width = 1000;
-  canvas.height = 1900;
+  canvas.height = 1750;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("امکان ساخت تصویر فاکتور در این مرورگر وجود ندارد.");
-  ctx.fillStyle = "#f1f9fd";
+  const pageGradient = ctx.createLinearGradient(0, 0, 1000, 1750);
+  pageGradient.addColorStop(0, "#eaf8ff");
+  pageGradient.addColorStop(0.55, "#ffffff");
+  pageGradient.addColorStop(1, "#e2f4fc");
+  ctx.fillStyle = pageGradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#ffffff";
-  ctx.strokeStyle = "#d5eaf3";
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#b9dce9";
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(55, 45, 890, 1450, 30);
+  ctx.roundRect(55, 45, 890, 1650, 34);
   ctx.fill();
   ctx.stroke();
   ctx.direction = "rtl";
@@ -386,6 +393,9 @@ function downloadOrderInvoiceImage(order, trackingCode) {
   ctx.fillStyle = "#607987";
   ctx.font = "28px Tahoma, sans-serif";
   ctx.fillText("فاکتور سفارش طراحی سیاه‌قلم", 500, 190);
+  ctx.fillStyle = "#9bc9dc";
+  ctx.font = "26px Tahoma, sans-serif";
+  ctx.fillText("✦  ✧  ✦  ✧  ✦", 500, 225);
   ctx.strokeStyle = "#d5eaf3";
   ctx.setLineDash([10, 9]);
   ctx.beginPath();
@@ -411,8 +421,6 @@ function downloadOrderInvoiceImage(order, trackingCode) {
     ["مانده", money(order.remaining)],
     ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
     ["وضعیت سفارش", order.order_status || "ثبت‌شده"],
-    ["تاریخ شروع سفارش", order.start_date || "—"],
-    ["تاریخ تحویل", order.delivery_date || "هنوز تعیین نشده"],
     ["زمان آماده‌سازی معمول", "حدود ۸ روز کاری"]
   ];
   let y = 475;
@@ -447,12 +455,16 @@ function downloadOrderInvoiceImage(order, trackingCode) {
     ctx.stroke();
   }
   ctx.textAlign = "center";
+  ctx.fillStyle = "#477e98";
+  ctx.font = "bold 24px Tahoma, sans-serif";
+  ctx.fillText("مدیر، تاریخ واریز بیعانه، شروع سفارش و تحویل را", 500, Math.min(y + 65, 1550));
+  ctx.fillText("از طریق روبیکا به شما اطلاع می‌دهد.", 500, Math.min(y + 105, 1590));
+  ctx.fillStyle = "#9bc9dc";
+  ctx.font = "25px Tahoma, sans-serif";
+  ctx.fillText("✦  ✧  ✦", 500, 1640);
   ctx.fillStyle = "#367fa2";
   ctx.font = "bold 27px Tahoma, sans-serif";
-  ctx.fillText("از اعتماد شما سپاسگزاریم", 500, 1800);
-  ctx.fillStyle = "#718894";
-  ctx.font = "21px Tahoma, sans-serif";
-  ctx.fillText("Yasna_art | طراحی چهره و پرتره به سبک سیاه‌قلم", 500, 1845);
+  ctx.fillText("از اعتماد شما سپاسگزاریم", 500, 1685);
 
   canvas.toBlob(blob => {
     if (!blob) {
@@ -534,31 +546,6 @@ async function loadTrackedOrder(token, quiet = false) {
   progress.appendChild(currentLabel);
   details.appendChild(progress);
 
-  const rows = [
-    ["شماره سفارش", order.order_id],
-    ["نام مشتری", order.customer_name],
-    ["سایز طراحی", order.size],
-    ["توضیحات سفارش", order.design_details || "ثبت نشده"],
-    ["مبلغ کل", money(order.total_price)],
-    ["بیعانه", money(order.deposit)],
-    ["مانده", money(order.remaining)],
-    ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
-    ["تاریخ ثبت", order.order_date || "—"],
-    ["تاریخ شروع سفارش", order.start_date || "—"],
-    ["تاریخ و ساعت تحویل", order.delivery_date || "هنوز توسط مدیر تعیین نشده"],
-    ["وضعیت سفارش", order.order_status || "ثبت‌شده"]
-  ];
-  for (const [label, value] of rows) {
-    const line = document.createElement("p");
-    line.style.margin = "5px 0";
-    const strong = document.createElement("b");
-    strong.textContent = label + ": ";
-    const span = document.createElement("span");
-    span.textContent = String(value ?? "—");
-    line.append(strong, span);
-    details.appendChild(line);
-  }
-
   const invoice = document.createElement("section");
   invoice.className = "tracking-invoice";
   const invoiceHead = document.createElement("div");
@@ -589,8 +576,6 @@ async function loadTrackedOrder(token, quiet = false) {
     ["مانده", money(order.remaining)],
     ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
     ["زمان آماده‌سازی معمول", "حدود ۸ روز کاری"],
-    ["تاریخ شروع سفارش", order.start_date || "—"],
-    ["تاریخ تحویل", order.delivery_date || "هنوز توسط مدیر تعیین نشده"],
     ["وضعیت سفارش", order.order_status || "ثبت‌شده"]
   ];
   const invoiceRowsContainer = document.createElement("div");
@@ -618,7 +603,7 @@ async function loadTrackedOrder(token, quiet = false) {
 
   const invoiceFoot = document.createElement("p");
   invoiceFoot.className = "tracking-invoice-foot";
-  invoiceFoot.textContent = "این فاکتور بر اساس اطلاعات ثبت‌شده همین سفارش صادر شده است.";
+  invoiceFoot.textContent = "مدیر، تاریخ واریز بیعانه، تاریخ شروع سفارش و تاریخ تحویل را از طریق روبیکا به شما اطلاع می‌دهد.";
   invoice.appendChild(invoiceFoot);
 
   const invoiceActions = document.createElement("div");
