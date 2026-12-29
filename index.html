@@ -82,6 +82,21 @@ footer{text-align:center;color:#64889a;padding:12px 20px 35px}
 .tracking-step.current .tracking-step-dot{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 0 0 4px #367fa21a}
 .tracking-current-status{margin:4px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--blue);font-weight:700}
 
+
+.tracking-invoice{margin:18px 0 4px;padding:20px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 18px #6e9db012}
+.tracking-invoice-head{text-align:center;padding-bottom:14px;border-bottom:2px dashed var(--line)}
+.tracking-invoice-head h3{margin:0;color:var(--blue);font-size:25px}
+.tracking-invoice-head p{margin:5px 0 0;color:#718894;font-size:13px}
+.tracking-invoice-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;color:#557b8c;font-size:13px}
+.tracking-invoice-rows{display:grid;gap:0}
+.tracking-invoice-row{display:flex;justify-content:space-between;gap:14px;padding:10px 2px;border-bottom:1px solid #e8f1f5;line-height:1.8}
+.tracking-invoice-row span:first-child{color:#64808d}
+.tracking-invoice-row b{text-align:left;overflow-wrap:anywhere}
+.tracking-invoice-total{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding:14px;background:#eff9fd;border-radius:13px;color:var(--blue);font-size:17px;font-weight:800}
+.tracking-invoice-foot{margin:13px 0 0;text-align:center;color:#718894;font-size:12px;line-height:1.9}
+.tracking-invoice-actions{display:flex;justify-content:center;margin-top:15px}
+@media(max-width:600px){.tracking-invoice{padding:16px}.tracking-invoice-row{font-size:14px}}
+
 .order-guide{margin:14px 0 18px;padding:17px 18px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #25475a0a;line-height:2}
 .order-guide h3{margin:0 0 8px;color:var(--blue)}
 .order-guide ol{margin:8px 0;padding-right:22px}
@@ -347,6 +362,114 @@ $("orderForm").addEventListener("submit", async event => {
   }
 });
 
+
+function downloadOrderInvoiceImage(order, trackingCode) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1000;
+  canvas.height = 1900;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("امکان ساخت تصویر فاکتور در این مرورگر وجود ندارد.");
+  ctx.fillStyle = "#f1f9fd";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#d5eaf3";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(55, 45, 890, 1450, 30);
+  ctx.fill();
+  ctx.stroke();
+  ctx.direction = "rtl";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#367fa2";
+  ctx.font = "bold 54px Tahoma, sans-serif";
+  ctx.fillText("Yasna_art", 500, 135);
+  ctx.fillStyle = "#607987";
+  ctx.font = "28px Tahoma, sans-serif";
+  ctx.fillText("فاکتور سفارش طراحی سیاه‌قلم", 500, 190);
+  ctx.strokeStyle = "#d5eaf3";
+  ctx.setLineDash([10, 9]);
+  ctx.beginPath();
+  ctx.moveTo(105, 230);
+  ctx.lineTo(895, 230);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const dateText = order.order_date || new Date().toLocaleDateString("fa-IR");
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#367fa2";
+  ctx.font = "bold 27px Tahoma, sans-serif";
+  ctx.fillText("شماره سفارش: " + String(order.order_id ?? "—"), 875, 295);
+  ctx.fillText("کد پیگیری: " + String(trackingCode || "—"), 875, 345);
+  ctx.fillText("تاریخ ثبت: " + String(dateText), 875, 395);
+
+  const entries = [
+    ["نام مشتری", order.customer_name || "—"],
+    ["سایز طراحی", order.size || "—"],
+    ["توضیحات سفارش", order.design_details || "ثبت نشده"],
+    ["مبلغ کل", money(order.total_price)],
+    ["بیعانه", money(order.deposit)],
+    ["مانده", money(order.remaining)],
+    ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
+    ["وضعیت سفارش", order.order_status || "ثبت‌شده"],
+    ["تاریخ شروع سفارش", order.start_date || "—"],
+    ["تاریخ تحویل", order.delivery_date || "هنوز تعیین نشده"],
+    ["زمان آماده‌سازی معمول", "حدود ۸ روز کاری"]
+  ];
+  let y = 475;
+  const maxWidth = 790;
+  function wrapCanvasText(value, x, startY, lineHeight) {
+    const words = String(value ?? "—").split(/\s+/);
+    let line = "";
+    let currentY = startY;
+    for (const word of words) {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        ctx.fillText(line, x, currentY);
+        line = word;
+        currentY += lineHeight;
+      } else line = test;
+    }
+    if (line) ctx.fillText(line, x, currentY);
+    return currentY + lineHeight;
+  }
+  for (const [label, value] of entries) {
+    ctx.fillStyle = "#64808d";
+    ctx.font = "bold 24px Tahoma, sans-serif";
+    ctx.fillText(label, 875, y);
+    ctx.fillStyle = "#263f4c";
+    ctx.font = "25px Tahoma, sans-serif";
+    y = wrapCanvasText(value, 875, y + 37, 36) + 15;
+    ctx.strokeStyle = "#e8f1f5";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(125, y - 7);
+    ctx.lineTo(875, y - 7);
+    ctx.stroke();
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#367fa2";
+  ctx.font = "bold 27px Tahoma, sans-serif";
+  ctx.fillText("از اعتماد شما سپاسگزاریم", 500, 1800);
+  ctx.fillStyle = "#718894";
+  ctx.font = "21px Tahoma, sans-serif";
+  ctx.fillText("Yasna_art | طراحی چهره و پرتره به سبک سیاه‌قلم", 500, 1845);
+
+  canvas.toBlob(blob => {
+    if (!blob) {
+      alert("ساخت تصویر فاکتور انجام نشد. لطفاً دوباره تلاش کنید.");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Yasna_art-invoice-" + String(trackingCode || order.order_id || "order") + ".png";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, "image/png");
+}
+
 let trackingRefreshTimer = null;
 async function loadTrackedOrder(token, quiet = false) {
   const cleanCode = String(token || "").trim().toUpperCase().replace(/\s/g, "");
@@ -435,6 +558,82 @@ async function loadTrackedOrder(token, quiet = false) {
     line.append(strong, span);
     details.appendChild(line);
   }
+
+  const invoice = document.createElement("section");
+  invoice.className = "tracking-invoice";
+  const invoiceHead = document.createElement("div");
+  invoiceHead.className = "tracking-invoice-head";
+  const invoiceTitle = document.createElement("h3");
+  invoiceTitle.textContent = "Yasna_art";
+  const invoiceSubtitle = document.createElement("p");
+  invoiceSubtitle.textContent = "فاکتور سفارش طراحی سیاه‌قلم";
+  invoiceHead.append(invoiceTitle, invoiceSubtitle);
+  invoice.appendChild(invoiceHead);
+
+  const invoiceMeta = document.createElement("div");
+  invoiceMeta.className = "tracking-invoice-meta";
+  const invoiceNumber = document.createElement("span");
+  invoiceNumber.textContent = "شماره سفارش: " + String(order.order_id ?? "—");
+  const invoiceCode = document.createElement("span");
+  invoiceCode.dir = "ltr";
+  invoiceCode.textContent = "کد پیگیری: " + cleanCode;
+  invoiceMeta.append(invoiceNumber, invoiceCode);
+  invoice.appendChild(invoiceMeta);
+
+  const invoiceRows = [
+    ["نام مشتری", order.customer_name || "—"],
+    ["تاریخ ثبت", order.order_date || "—"],
+    ["سایز طراحی", order.size || "—"],
+    ["توضیحات سفارش", order.design_details || "ثبت نشده"],
+    ["بیعانه", money(order.deposit)],
+    ["مانده", money(order.remaining)],
+    ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
+    ["زمان آماده‌سازی معمول", "حدود ۸ روز کاری"],
+    ["تاریخ شروع سفارش", order.start_date || "—"],
+    ["تاریخ تحویل", order.delivery_date || "هنوز توسط مدیر تعیین نشده"],
+    ["وضعیت سفارش", order.order_status || "ثبت‌شده"]
+  ];
+  const invoiceRowsContainer = document.createElement("div");
+  invoiceRowsContainer.className = "tracking-invoice-rows";
+  for (const [label, value] of invoiceRows) {
+    const row = document.createElement("div");
+    row.className = "tracking-invoice-row";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const val = document.createElement("b");
+    val.textContent = String(value ?? "—");
+    row.append(name, val);
+    invoiceRowsContainer.appendChild(row);
+  }
+  invoice.appendChild(invoiceRowsContainer);
+
+  const invoiceTotal = document.createElement("div");
+  invoiceTotal.className = "tracking-invoice-total";
+  const totalLabel = document.createElement("span");
+  totalLabel.textContent = "مبلغ نهایی";
+  const totalValue = document.createElement("b");
+  totalValue.textContent = money(order.total_price);
+  invoiceTotal.append(totalLabel, totalValue);
+  invoice.appendChild(invoiceTotal);
+
+  const invoiceFoot = document.createElement("p");
+  invoiceFoot.className = "tracking-invoice-foot";
+  invoiceFoot.textContent = "این فاکتور بر اساس اطلاعات ثبت‌شده همین سفارش صادر شده است.";
+  invoice.appendChild(invoiceFoot);
+
+  const invoiceActions = document.createElement("div");
+  invoiceActions.className = "tracking-invoice-actions";
+  const downloadInvoiceButton = document.createElement("button");
+  downloadInvoiceButton.type = "button";
+  downloadInvoiceButton.textContent = "⬇ دانلود فاکتور به‌صورت تصویر";
+  downloadInvoiceButton.addEventListener("click", () => {
+    try { downloadOrderInvoiceImage(order, cleanCode); }
+    catch (error) { alert(error.message || "دانلود فاکتور انجام نشد."); }
+  });
+  invoiceActions.appendChild(downloadInvoiceButton);
+  invoice.appendChild(invoiceActions);
+  details.appendChild(invoice);
+
   $("trackingMessage").textContent = "اطلاعات سفارش شما (فقط قابل مشاهده)؛ تغییرات ذخیره‌شده مدیر به‌صورت خودکار در همین صفحه به‌روزرسانی می‌شود.";
   details.classList.remove("hidden");
   if (!trackingRefreshTimer) {
