@@ -875,7 +875,7 @@ async function loadOrders() {
         deliveredSelect.value = nextDelivered ? "yes" : "no";
         $("adminMessage").textContent = "وضعیت سفارش ذخیره شد؛ نوار پیگیری مشتری با همین مرحله نمایش داده می‌شود.";
       } catch (error) {
-        statusSelect.value = currentStatus;
+        statusSelect.value = order.order_status || currentStatus;
         $("adminMessage").textContent = "به‌روزرسانی وضعیت ناموفق بود: " + (error?.message || String(error));
       } finally {
         statusSelect.disabled = false;
