@@ -419,6 +419,8 @@ function downloadOrderInvoiceImage(order, trackingCode) {
     ["مبلغ کل", money(order.total_price)],
     ["بیعانه", money(order.deposit)],
     ["مانده", money(order.remaining)],
+    ["وضعیت بیعانه", order.deposit_status || "بیعانه پرداخت نشده"],
+    ["وضعیت بیعانه", order.deposit_status || "بیعانه پرداخت نشده"],
     ["تاریخ واریز بیعانه", order.deposit_paid_date || "هنوز ثبت نشده"],
     ["تاریخ شروع سفارش", order.start_date || "هنوز تعیین نشده"],
     ["تاریخ تحویل", order.delivery_date || "هنوز تعیین نشده"],
