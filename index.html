@@ -366,7 +366,7 @@ $("orderForm").addEventListener("submit", async event => {
 function downloadOrderInvoiceImage(order, trackingCode) {
   const canvas = document.createElement("canvas");
   canvas.width = 1000;
-  canvas.height = 1540;
+  canvas.height = 1900;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("امکان ساخت تصویر فاکتور در این مرورگر وجود ندارد.");
   ctx.fillStyle = "#f1f9fd";
@@ -449,10 +449,10 @@ function downloadOrderInvoiceImage(order, trackingCode) {
   ctx.textAlign = "center";
   ctx.fillStyle = "#367fa2";
   ctx.font = "bold 27px Tahoma, sans-serif";
-  ctx.fillText("از اعتماد شما سپاسگزاریم", 500, 1420);
+  ctx.fillText("از اعتماد شما سپاسگزاریم", 500, 1800);
   ctx.fillStyle = "#718894";
   ctx.font = "21px Tahoma, sans-serif";
-  ctx.fillText("Yasna_art | طراحی چهره و پرتره به سبک سیاه‌قلم", 500, 1460);
+  ctx.fillText("Yasna_art | طراحی چهره و پرتره به سبک سیاه‌قلم", 500, 1845);
 
   canvas.toBlob(blob => {
     if (!blob) {
