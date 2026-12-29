@@ -421,8 +421,6 @@ function downloadOrderInvoiceImage(order, trackingCode) {
     ["مانده", money(order.remaining)],
     ["وضعیت پرداخت", order.payment_status || order.deposit_status || "در انتظار بررسی"],
     ["وضعیت سفارش", order.order_status || "ثبت‌شده"],
-    ["تاریخ شروع سفارش", order.start_date || "—"],
-    ["تاریخ تحویل", order.delivery_date || "هنوز تعیین نشده"],
     ["زمان آماده‌سازی معمول", "حدود ۸ روز کاری"]
   ];
   let y = 475;
