@@ -461,8 +461,17 @@ function downloadOrderInvoiceImage(order, trackingCode) {
   ctx.textAlign = "center";
   ctx.fillStyle = "#477e98";
   ctx.font = "bold 24px Tahoma, sans-serif";
-  ctx.fillText("مدیر، تاریخ واریز بیعانه، شروع سفارش و تحویل را", 500, Math.min(y + 65, 1550));
-  ctx.fillText("از طریق روبیکا به شما اطلاع می‌دهد.", 500, Math.min(y + 105, 1590));
+  const pngStatus = String(order.order_status || order.status || "ثبت‌شده").trim();
+  const pngStatusAliases = {"اطلاع‌رسانی می‌شود":"اطلاع‌رسانی شده","اطلاع‌رسانی شد":"اطلاع‌رسانی شده","اطلاع رسانی شده":"اطلاع‌رسانی شده","اطلاع رسانی می‌شود":"اطلاع‌رسانی شده","در حال آماده سازی":"در حال آماده‌سازی","تحویل‌شده":"تحویل داده شده","تحویل شده":"تحویل داده شده"};
+  const normalizedPngStatus = pngStatusAliases[pngStatus] || pngStatus;
+  const pngStage = ["ثبت‌شده", "اطلاع‌رسانی شده", "در حال آماده‌سازی", "آماده تحویل", "تحویل داده شده"].indexOf(normalizedPngStatus);
+  if (pngStage >= 1) {
+    ctx.fillText("برای هماهنگی و پیگیری سفارش با مدیر", 500, Math.min(y + 65, 1550));
+    ctx.fillText("در ارتباط باشید: @Yasna_art405", 500, Math.min(y + 105, 1590));
+  } else {
+    ctx.fillText("مدیر، تاریخ واریز بیعانه، شروع سفارش و تحویل را", 500, Math.min(y + 65, 1550));
+    ctx.fillText("از طریق روبیکا به شما اطلاع می‌دهد.", 500, Math.min(y + 105, 1590));
+  }
   ctx.fillStyle = "#9bc9dc";
   ctx.font = "25px Tahoma, sans-serif";
   ctx.fillText("✦  ✧  ✦", 500, 1640);
@@ -607,7 +616,21 @@ async function loadTrackedOrder(token, quiet = false) {
 
   const invoiceFoot = document.createElement("p");
   invoiceFoot.className = "tracking-invoice-foot";
-  invoiceFoot.textContent = "مدیر، تاریخ واریز بیعانه، تاریخ شروع سفارش و تاریخ تحویل را از طریق روبیکا به شما اطلاع می‌دهد.";
+  const invoiceStatusAliases = {
+    "اطلاع‌رسانی می‌شود": "اطلاع‌رسانی شده",
+    "اطلاع‌رسانی شد": "اطلاع‌رسانی شده",
+    "اطلاع رسانی شده": "اطلاع‌رسانی شده",
+    "اطلاع رسانی می‌شود": "اطلاع‌رسانی شده",
+    "در حال آماده سازی": "در حال آماده‌سازی",
+    "تحویل‌شده": "تحویل داده شده",
+    "تحویل شده": "تحویل داده شده"
+  };
+  const invoiceStatus = String(order.order_status || order.status || "ثبت‌شده").trim();
+  const normalizedInvoiceStatus = invoiceStatusAliases[invoiceStatus] || invoiceStatus;
+  const notificationIndex = ["ثبت‌شده", "اطلاع‌رسانی شده", "در حال آماده‌سازی", "آماده تحویل", "تحویل داده شده"].indexOf(normalizedInvoiceStatus);
+  invoiceFoot.textContent = notificationIndex >= 1
+    ? "برای هماهنگی و پیگیری سفارش با مدیر در ارتباط باشید: @Yasna_art405"
+    : "مدیر، تاریخ واریز بیعانه، تاریخ شروع سفارش و تاریخ تحویل را از طریق روبیکا به شما اطلاع می‌دهد.";
   invoice.appendChild(invoiceFoot);
 
   const invoiceActions = document.createElement("div");
