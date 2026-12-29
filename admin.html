@@ -1153,6 +1153,68 @@ async function loadOrders() {
   $("adminMessage").textContent = (data || []).length + " سفارش دریافت شد.";
 }
 
+function createHistoryInvoice(snapshot, historyItem) {
+  const data = snapshot || {};
+  const card = document.createElement("section");
+  card.style.cssText = "margin:12px 0;padding:18px;border:2px solid #cfe8f3;border-radius:20px;background:linear-gradient(145deg,#fff,#eef9ff);box-shadow:0 6px 18px #6e9db01c";
+  const title = document.createElement("h3");
+  title.textContent = "✦ Yasna_art | فاکتور سفارش ✦";
+  title.style.cssText = "text-align:center;color:#367fa2;margin:4px 0 12px";
+  const meta = document.createElement("p");
+  meta.style.cssText = "text-align:center;color:#64808d;font-size:12px";
+  meta.textContent = "شماره سفارش: " + String(data.id || historyItem.order_id || "—") + " | کد پیگیری: " + String(data.tracking_code || historyItem.tracking_code || "—");
+  card.append(title, meta);
+  const fields = [
+    ["نام مشتری",data.customer_name],["تاریخ ثبت",data.order_date || data.created_at],
+    ["سایز طراحی",data.size || data.order_type],["توضیحات سفارش",data.design_details],
+    ["مبلغ کل",data.total_price == null ? "—" : Number(data.total_price).toLocaleString("fa-IR")+" تومان"],
+    ["بیعانه",data.deposit == null ? "—" : Number(data.deposit).toLocaleString("fa-IR")+" تومان"],
+    ["مانده",data.remaining == null ? "—" : Number(data.remaining).toLocaleString("fa-IR")+" تومان"],
+    ["تاریخ واریز بیعانه",data.deposit_paid_date],["تاریخ شروع سفارش",data.start_date],
+    ["تاریخ تحویل",data.delivery_date],["وضعیت پرداخت",data.payment_status || data.deposit_status],
+    ["وضعیت سفارش",data.order_status || data.status],["تسویه کامل",data.total_paid_status]
+  ];
+  const grid = document.createElement("div");
+  grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px";
+  fields.forEach(([label,value]) => {
+    const cell=document.createElement("div");
+    cell.style.cssText="background:#fff;border:1px solid #e0eff5;border-radius:10px;padding:9px;overflow-wrap:anywhere";
+    const name=document.createElement("b"); name.style.cssText="display:block;color:#64808d;font-size:12px;margin-bottom:4px"; name.textContent=label;
+    const val=document.createElement("span"); val.style.cssText="color:#263f4c;font-size:13px"; val.textContent=value == null || value === "" ? "—" : String(value);
+    cell.append(name,val); grid.appendChild(cell);
+  });
+  card.appendChild(grid);
+  const note=document.createElement("p");
+  note.style.cssText="text-align:center;color:#557b8c;font-size:12px;line-height:1.9;margin:14px 0 0";
+  note.textContent="این فاکتور از اطلاعات همین نسخه ذخیره‌شده در تاریخچه ساخته شده است.";
+  card.appendChild(note);
+  const download=document.createElement("button");
+  download.type="button"; download.className="secondary"; download.style.cssText="margin-top:12px;padding:9px 14px";
+  download.textContent="⬇ دانلود تصویر فاکتور این نسخه";
+  download.addEventListener("click",()=>{
+    const canvas=document.createElement("canvas"); canvas.width=1000; canvas.height=1700;
+    const ctx=canvas.getContext("2d"); if(!ctx){alert("ساخت تصویر ممکن نشد.");return;}
+    const bg=ctx.createLinearGradient(0,0,1000,1700); bg.addColorStop(0,"#eaf8ff");bg.addColorStop(1,"#fff");
+    ctx.fillStyle=bg;ctx.fillRect(0,0,1000,1700);ctx.fillStyle="#fff";ctx.strokeStyle="#b9dce9";ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(45,40,910,1620,30);ctx.fill();ctx.stroke();
+    ctx.direction="rtl";ctx.textAlign="center";ctx.fillStyle="#367fa2";ctx.font="bold 48px Tahoma";ctx.fillText("Yasna_art",500,115);
+    ctx.fillStyle="#64808d";ctx.font="25px Tahoma";ctx.fillText("فاکتور سفارش | نسخه تاریخچه",500,165);
+    ctx.textAlign="right";let y=245;
+    fields.forEach(([label,value])=>{
+      ctx.fillStyle="#64808d";ctx.font="bold 24px Tahoma";ctx.fillText(label,875,y);
+      ctx.fillStyle="#263f4c";ctx.font="23px Tahoma";
+      const text=String(value == null || value === "" ? "—" : value);
+      const max=690;let line="",lines=[];
+      for(const word of text.split(/\\s+/)){const test=line?line+" "+word:word;if(ctx.measureText(test).width>max&&line){lines.push(line);line=word;}else line=test;}
+      if(line)lines.push(line);
+      lines.slice(0,2).forEach((ln,n)=>ctx.fillText(ln,875,y+34+n*31));
+      y+=Math.max(65,lines.slice(0,2).length*31+40);
+    });
+    ctx.textAlign="center";ctx.fillStyle="#367fa2";ctx.font="bold 26px Tahoma";ctx.fillText("از اعتماد شما سپاسگزاریم",500,1620);
+    canvas.toBlob(blob=>{if(!blob){alert("ساخت تصویر فاکتور ناموفق بود.");return;}const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="Yasna_art-invoice-history-"+String(historyItem.order_id||data.id||"order")+".png";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},"image/png");
+  });
+  card.appendChild(download);
+  return card;
+}
 async function loadOrderHistory(customerFilter = null) {
   const target = $("orderHistoryList");
   target.textContent = "در حال دریافت تاریخچه…";
@@ -1307,6 +1369,8 @@ async function loadOrderHistory(customerFilter = null) {
       renderSnapshot("اطلاعات قبل از ذخیره", item.old_data, "old_data"),
       renderSnapshot("اطلاعات بعد از ذخیره", item.new_data, "new_data")
     );
+    const invoiceHistory = createHistoryInvoice(item.new_data || item.old_data || {}, item);
+    details.appendChild(invoiceHistory);
     const deleteHistoryButton = document.createElement("button");
     deleteHistoryButton.type = "button";
     deleteHistoryButton.className = "secondary";
