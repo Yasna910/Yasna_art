@@ -849,6 +849,38 @@ async function loadOrders() {
     statusSelect.style.cssText = "min-width:145px;padding:8px 10px;border:1px solid #cfe5ef;border-radius:10px;background:#f7fcff;font:inherit";
     statusCell.appendChild(statusSelect);
     tr.appendChild(statusCell);
+    statusSelect.addEventListener("change", async () => {
+      const nextStatus = statusSelect.value;
+      const nextDelivered = nextStatus === "تحویل داده شده";
+      statusSelect.disabled = true;
+      $("adminMessage").textContent = "در حال به‌روزرسانی نوار پیگیری سفارش " + order.id + "…";
+      try {
+        const { data: statusUpdate, error: statusUpdateError } = await supabase
+          .from("orders")
+          .update({
+            order_status: nextStatus,
+            status: nextStatus,
+            delivered: nextDelivered
+          })
+          .eq("id", order.id)
+          .select("id")
+          .maybeSingle();
+        if (statusUpdateError) throw statusUpdateError;
+        if (!statusUpdate) throw new Error("ذخیره وضعیت انجام نشد؛ دسترسی مدیر را بررسی کنید.");
+        order.order_status = nextStatus;
+        order.status = nextStatus;
+        order.delivered = nextDelivered;
+        tr.dataset.orderStatus = nextStatus;
+        tr.dataset.delivered = String(nextDelivered);
+        deliveredSelect.value = nextDelivered ? "yes" : "no";
+        $("adminMessage").textContent = "وضعیت سفارش ذخیره شد؛ نوار پیگیری مشتری با همین مرحله نمایش داده می‌شود.";
+      } catch (error) {
+        statusSelect.value = order.order_status || currentStatus;
+        $("adminMessage").textContent = "به‌روزرسانی وضعیت ناموفق بود: " + (error?.message || String(error));
+      } finally {
+        statusSelect.disabled = false;
+      }
+    });
     const deliveredCell = document.createElement("td");
     const deliveredSelect = document.createElement("select");
     deliveredSelect.setAttribute("aria-label","تحویل داده شده؟");

@@ -638,6 +638,17 @@ $("trackingForm").addEventListener("submit", async event => {
   event.preventDefault();
   await loadTrackedOrder($("trackingCode").value);
 });
+let trackingAutoRefreshTimer = null;
+if (!trackingAutoRefreshTimer) {
+  trackingAutoRefreshTimer = setInterval(() => {
+    const trackingCode = $("trackingCode").value.trim();
+    const detailsVisible = !$("trackingDetails").classList.contains("hidden");
+    if (document.visibilityState === "visible" && trackingCode && detailsVisible) {
+      loadTrackedOrder(trackingCode);
+    }
+  }, 15000);
+}
+
 const initialTrackingToken = new URLSearchParams(window.location.search).get("track");
 if (initialTrackingToken) {
   $("tracking").classList.remove("hidden");
