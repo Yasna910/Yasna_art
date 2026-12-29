@@ -198,7 +198,7 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
   </form>
   <div id="adminMessage" class="small" role="status" aria-live="polite" style="margin:12px 0;padding:10px;background:#eff9fd;border-radius:12px;min-height:24px"></div>
   <div id="adminDashboard" class="hidden">
-    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="setHistoryPassword">تنظیم رمز حذف تاریخچه</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
+    <div class="actions"><button type="button" class="secondary" id="refreshOrders">به‌روزرسانی سفارش‌ها</button><button type="button" class="secondary" id="toggleOrderHistory">📚 تاریخچه سفارش‌ها</button><button type="button" class="secondary" id="adminLogout">خروج</button></div>
     <h3 style="color:var(--blue);margin:20px 0 8px">📊 داشبورد سفارشات و فعالیت‌ها</h3>
     <p class="dashboard-note">آمار نمونه‌کارهای منتشرشده، لایک‌ها، دیدگاه‌ها و نظرات مشتریان از پایگاه داده خوانده می‌شود و با هر تغییر به‌صورت خودکار به‌روزرسانی خواهد شد. برای دیدن سفارش‌های هر وضعیت، روی کارت مربوطه بزن.</p>
     <div class="dashboard-zoom-controls" aria-label="تنظیم اندازه داشبورد"><button type="button" class="secondary" id="dashboardZoomOut" aria-label="کوچک‌تر کردن داشبورد">−</button><button type="button" class="secondary" id="dashboardZoomIn" aria-label="بزرگ‌تر کردن داشبورد">+</button><span id="dashboardZoomLabel">اندازه داشبورد: ۸۵٪</span></div>
@@ -1520,24 +1520,6 @@ $("adminLogin").addEventListener("submit", async e => {
   }
 });
 $("refreshOrders").addEventListener("click", async () => { const button = $("refreshOrders"); button.disabled = true; button.textContent = "در حال به‌روزرسانی…"; try { await loadOrders(); } finally { button.disabled = false; button.textContent = "به‌روزرسانی سفارش‌ها"; } });
-$("setHistoryPassword").addEventListener("click", async () => {
-  const entered = window.prompt("رمز جدید حذف تاریخچه را وارد کنید (دقیقاً ۵ رقم):");
-  if (entered === null) return;
-  const normalized = String(entered).trim()
-    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
-  if (!/^\\d{5}$/.test(normalized)) { alert("رمز باید دقیقاً ۵ رقم باشد."); return; }
-  if (!window.confirm("رمز حذف تاریخچه تغییر کند؟")) return;
-  const button = $("setHistoryPassword"); button.disabled = true;
-  try {
-    const { error } = await supabase.rpc("set_order_history_password", { p_password: normalized });
-    if (error) throw error;
-    $("adminMessage").textContent = "رمز حذف تاریخچه با موفقیت به‌روزرسانی شد.";
-    alert("رمز حذف تاریخچه تنظیم شد.");
-  } catch (error) {
-    alert("تنظیم رمز انجام نشد: " + (error?.message || String(error)));
-  } finally { button.disabled = false; }
-});
 $("adminLogout").addEventListener("click", async () => {
   await supabase.auth.signOut();
   $("adminDashboard").classList.add("hidden");
