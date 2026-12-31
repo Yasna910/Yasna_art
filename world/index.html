@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#c9eaff">
-<title>Yasna World | دنیای آبی ایده‌ها</title>
+<title>Yasna World | دنیای آبی پروانه‌ها</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 :root{--ink:#244466;--muted:#67829d;--blue:#4c9bdc;--deep:#347fc5;--sky:#dff3ff;--line:#cce7f8;--white:#fff}
@@ -15,7 +15,7 @@ header{position:sticky;top:0;z-index:5;background:#f4fbffe8;backdrop-filter:blur
 
 /* Fine decorative finish */
 :root{--ink:#203f60;--muted:#68849e}
-body{background:radial-gradient(ellipse at 8% 18%,#ffffff9c 0 2px,transparent 3px),radial-gradient(ellipse at 92% 38%,#ffffffa8 0 3px,transparent 4px),linear-gradient(180deg,#c8eaff 0%,#e8f7ff 42%,#fff 76%,#eaf7ff 100%);background-size:190px 190px,240px 240px,auto}
+body{background:radial-gradient(ellipse at 8% 18%,#ffffffb8 0 2px,transparent 3px),radial-gradient(ellipse at 92% 38%,#ffffffc8 0 3px,transparent 4px),linear-gradient(180deg,#bfe5ff 0%,#dff2ff 42%,#fafdff 76%,#dff1ff 100%);background-size:190px 190px,240px 240px,auto}
 header{box-shadow:0 8px 28px #397eaa0b}
 .logo{border:1px solid #ffffffa8;box-shadow:0 8px 20px #4c9bdc55,inset 0 1px 5px #ffffff80}
 .brand{letter-spacing:.1px}
@@ -30,7 +30,16 @@ header{box-shadow:0 8px 28px #397eaa0b}
 .scene:before{content:"✧  ·  ✦  ·  ✧";position:absolute;top:4px;left:8%;color:#fff;font-size:23px;letter-spacing:13px;opacity:.85}
 .scene:after{content:"✿";position:absolute;right:4%;bottom:22px;color:#fff;font-size:25px;opacity:.8;transform:rotate(-18deg)}
 .flower{border:1px solid #ffffffa8;box-shadow:inset -18px -20px 45px #4b9ed633,0 30px 60px #4b9ed633,0 0 0 12px #ffffff25}
-.butterfly{will-change:transform;user-select:none}
+.butterfly{font-size:0!important;width:66px;height:58px;display:block;position:absolute;filter:drop-shadow(0 8px 8px #397eaa35);will-change:transform;user-select:none}
+.butterfly:before{content:"";position:absolute;inset:2px 3px 4px;background:
+ radial-gradient(ellipse 48% 43% at 27% 28%,#fff 0 72%,#d9f1ff 100%),
+ radial-gradient(ellipse 48% 43% at 73% 28%,#fff 0 72%,#d9f1ff 100%),
+ radial-gradient(ellipse 42% 34% at 30% 76%,#f8fdff 0 72%,#cdeaff 100%),
+ radial-gradient(ellipse 42% 34% at 70% 76%,#f8fdff 0 72%,#cdeaff 100%);
+ background-size:50% 52%,50% 52%,48% 46%,48% 46%;background-position:left top,right top,left bottom,right bottom;background-repeat:no-repeat;
+}
+.butterfly:after{content:"";position:absolute;left:48%;top:20%;width:4px;height:62%;border-radius:8px;background:#fff;box-shadow:0 -7px 0 -1px #fff;transform:rotate(5deg)}
+.b1{width:78px;height:68px}.b2{width:58px;height:52px}.b3{width:43px;height:39px}.b4{width:52px;height:46px}
 .section{position:relative}
 .heading h2{color:#25496b}
 .heading:after{content:"";display:block;width:54px;height:4px;border-radius:9px;margin:13px auto 0;background:linear-gradient(90deg,#8bd2f5,#398bce)}
@@ -101,7 +110,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #277fbd;outline-offset:3p
 <body>
 <header><div class="wrap nav"><a class="brand" href="#"><span class="logo">🦋</span><span>Yasna <span style="color:#348ac8">World</span></span></a><nav class="links"><a href="#features">امکانات</a><a href="#rewards">جایزه‌ها</a><a href="#how">راهنما</a></nav><button class="btn primary" onclick="info()">ورود / عضویت</button></div></header>
 <main>
-<section class="wrap hero"><div><span class="pill">🦋 دنیایی به رنگ آسمون، پر از ایده</span><h1>بال بزن و وارد<br><span>دنیای یسنا</span> شو!</h1><p>اینجا قراره با هم آشنا بشیم، حرف بزنیم، ایده‌هامون رو به اشتراک بذاریم و با فعالیت‌های قشنگ، امتیاز و نشان بگیریم.</p><div class="heroBtns"><button class="btn primary" onclick="info()">شروع ماجراجویی ✨</button><a class="btn light" href="#features">دیدن امکانات</a></div></div><div class="scene"><div class="cloud c1"></div><div class="cloud c2"></div><div class="flower">🌸</div><span class="butterfly b1">🦋</span><span class="butterfly b2">🦋</span><span class="butterfly b3">🦋</span><span class="butterfly b4">🦋</span></div></section>
+<section class="wrap hero"><div><span class="pill">🦋 دنیایی آبی، آرام و پر از پروانه</span><h1>به دنیای<br><span>Yasna World</span><br>خوش اومدی!</h1><p>اینجا قراره با هم آشنا بشیم، حرف بزنیم، ایده‌هامون رو به اشتراک بذاریم و با فعالیت‌های قشنگ، امتیاز و نشان بگیریم.</p><div class="heroBtns"><button class="btn primary" onclick="info()">شروع ماجراجویی ✨</button><a class="btn light" href="#features">دیدن امکانات</a></div></div><div class="scene"><div class="cloud c1"></div><div class="cloud c2"></div><div class="flower" style="background:radial-gradient(circle at 30% 25%,#fff 0 4%,#f8fdff 5% 30%,#cceaff 62%,#8bc9f0 100%)">🦋</div><span class="butterfly b1">🦋</span><span class="butterfly b2">🦋</span><span class="butterfly b3">🦋</span><span class="butterfly b4">🦋</span></div></section>
 <section class="section" id="features"><div class="wrap"><div class="heading"><span class="eyebrow">امکانات مهم</span><h2>همه‌چیز برای یک تجربه جذاب</h2><p>ابزارهایی که دنیای اعضا رو زنده‌تر و کاربردی‌تر می‌کنن.</p></div><div class="grid">
 <article class="card"><div class="ico">👤</div><h3>پروفایل شخصی</h3><p>حساب مخصوص خودت، عکس و معرفی کوتاه و تنظیمات پروفایل.</p></article>
 <article class="card"><div class="ico">📝</div><h3>مطالب و پست‌ها</h3><p>ایده‌ها، نوشته‌ها و موضوعات جالب رو با بقیه به اشتراک بذار.</p></article>
