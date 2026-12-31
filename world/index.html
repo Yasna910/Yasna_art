@@ -65,6 +65,37 @@ a:focus-visible,button:focus-visible{outline:3px solid #277fbd;outline-offset:3p
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
 
+
+.appDialog{width:min(560px,100%);max-height:88vh;overflow:auto}
+.appIntro{margin-top:5px}
+.notice{display:none;margin:12px 0;padding:11px 13px;border-radius:13px;background:#edf8ff;color:#315d7e;font-size:13px;line-height:1.8}
+.notice.show{display:block}
+.appForm{display:grid;gap:11px;margin:17px 0;padding:17px;border:1px solid #d5ecfa;border-radius:18px;background:#f8fcff}
+.appForm h4{margin:0 0 2px;color:#285579}
+.appForm label{display:grid;gap:6px;color:#53718b;font-size:13px;font-weight:700}
+.appForm input,.appForm textarea{width:100%;border:1px solid #c9e3f4;border-radius:11px;padding:11px 12px;background:#fff;color:#244466;font:14px Vazirmatn,sans-serif;outline:none}
+.appForm input:focus,.appForm textarea:focus{border-color:#4c9bdc;box-shadow:0 0 0 3px #4c9bdc20}
+.appForm textarea{resize:vertical;line-height:1.8}
+.appForm .btn{width:100%}
+.formSwitch{font-size:13px;color:#67829d;text-align:center;margin:10px}
+.textBtn{border:0;background:transparent;color:#247fbd;font:700 13px Vazirmatn;cursor:pointer}
+.memberHead{display:flex;align-items:center;gap:10px;padding:13px;background:#edf8ff;border-radius:16px}
+.memberHead>div{display:grid;gap:2px;flex:1}
+.memberHead small{font-size:11px;color:#6b849c}
+.memberAvatar{font-size:29px}
+.memberHead .btn{padding:8px 12px;font-size:12px}
+.safetyHint{font-size:11px;color:#8a7181;line-height:1.8}
+.feedHead{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 8px}
+.feedHead h4{margin:0}
+.postFeed{display:grid;gap:10px}
+.postItem{padding:15px;border:1px solid #d5ecfa;border-radius:16px;background:white}
+.postItem h5{margin:0 0 6px;font-size:15px}
+.postItem p{margin:0;color:#59758e;font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.postMeta{display:flex;justify-content:space-between;gap:8px;margin-top:10px;color:#8298aa;font-size:11px}
+.postActions{display:flex;gap:8px;margin-top:10px}
+.postActions button{border:1px solid #d2eafa;background:#f4fbff;border-radius:10px;padding:6px 10px;color:#397eae;font:12px Vazirmatn;cursor:pointer}
+.emptyFeed{padding:18px;text-align:center;color:#718aa0;background:#f7fcff;border-radius:14px;font-size:13px}
+
 </style></head>
 <body>
 <header><div class="wrap nav"><a class="brand" href="#"><span class="logo">🦋</span><span>Yasna <span style="color:#348ac8">World</span></span></a><nav class="links"><a href="#features">امکانات</a><a href="#rewards">جایزه‌ها</a><a href="#how">راهنما</a></nav><button class="btn primary" onclick="info()">ورود / عضویت</button></div></header>
@@ -81,6 +112,43 @@ a:focus-visible,button:focus-visible{outline:3px solid #277fbd;outline-offset:3p
 <section class="section" id="rewards"><div class="wrap"><div class="prize"><div><span class="eyebrow">بخش ویژه</span><h2>🎁 جایزه‌ها و نشان‌های افتخار</h2><p>با مشارکت مثبت، کمک به دیگران و شرکت در چالش‌های خلاقانه امتیاز جمع کن؛ نشان‌های ویژه بگیر و جایزه‌های دوره‌ای و نشان‌های ویژه رو با امتیازهایی که به دست میاری دریافت کن. قوانین و نوع جایزه‌ها قبل از فعال‌سازی اعلام می‌شن.</p></div><div class="gift">🎀🏆</div></div></div></section>
 <section class="section" id="how"><div class="wrap"><div class="heading"><span class="eyebrow">شروع آسون</span><h2>از اینجا شروع کن</h2></div><div class="steps"><article class="step"><b>قدم اول</b><h3>ساخت حساب کاربری</h3><p>عضویت و ساخت پروفایل شخصی.</p></article><article class="step"><b>قدم دوم</b><h3>پیدا کردن جمع خودت</h3><p>مطالب رو ببین، گفت‌وگو کن و ایده‌هات رو بنویس.</p></article><article class="step"><b>قدم سوم</b><h3>امتیاز و نشان بگیر</h3><p>با فعالیت سازنده در برنامه‌ها و چالش‌ها شرکت کن.</p></article></div></div></section>
 </main><footer><div class="wrap foot"><span>© Yasna World</span><span>با کلی ایده و پروانه 🦋</span></div></footer>
-<div class="modal" id="modal" onclick="if(event.target===this)hide()"><div class="dialog"><button class="close" onclick="hide()">بستن</button><h3>به‌زودی باز می‌شیم! 🦋</h3><p>ظاهر صفحه اصلی به‌روزرسانی شد. ورود، ثبت‌نام، چت و سیستم جایزه‌ها هنوز باید به امکانات واقعی سایت وصل و فعال بشن.</p><button class="btn primary" style="width:100%" onclick="hide()">باشه</button></div></div>
-<script>function info(){document.getElementById('modal').classList.add('show')}function hide(){document.getElementById('modal').classList.remove('show')}</script>
+<div class="modal" id="modal" onclick="if(event.target===this)hide()"><div class="dialog appDialog" id="authDialog"><button class="close" onclick="hide()">بستن</button><h3>ورود به دنیای یسنا 🦋</h3><p class="appIntro">برای امنیت اعضا، با نام نمایشی عضو شو و اطلاعات شخصی‌ات را در پروفایل یا پست‌ها ننویس.</p>
+<div id="authNotice" class="notice" role="status" aria-live="polite"></div>
+<div id="authForms">
+<form id="signupForm" class="appForm"><h4>ساخت حساب</h4><label>نام نمایشی<input id="signupName" maxlength="60" required placeholder="مثلاً پروانه آبی"></label><label>ایمیل<input id="signupEmail" type="email" required autocomplete="email" placeholder="ایمیل"></label><label>گذرواژه<input id="signupPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="حداقل ۸ نویسه"></label><button class="btn primary" type="submit">ثبت‌نام</button></form>
+<div class="formSwitch">قبلاً حساب داری؟ <button type="button" class="textBtn" id="showSignin">ورود</button></div>
+<form id="signinForm" class="appForm" hidden><h4>ورود به حساب</h4><label>ایمیل<input id="signinEmail" type="email" required autocomplete="email"></label><label>گذرواژه<input id="signinPassword" type="password" required autocomplete="current-password"></label><button class="btn primary" type="submit">ورود</button><div class="formSwitch">حساب نداری؟ <button type="button" class="textBtn" id="showSignup">ساخت حساب</button></div></form>
+</div>
+<section id="memberPanel" hidden><div class="memberHead"><span class="memberAvatar">🦋</span><div><b id="memberWelcome">خوش اومدی!</b><small>پروفایل و انجمن اعضا</small></div><button class="btn light" id="signoutBtn" type="button">خروج</button></div>
+<form id="profileForm" class="appForm"><h4>پروفایل من</h4><label>نام نمایشی<input id="profileName" maxlength="60" required></label><label>معرفی کوتاه (بدون اطلاعات تماس)<textarea id="profileBio" maxlength="300" rows="2" placeholder="چند کلمه درباره علاقه‌مندی‌هات"></textarea></label><button class="btn light" type="submit">ذخیره پروفایل</button></form>
+<form id="postForm" class="appForm"><h4>نوشتن پست تازه ✨</h4><label>عنوان<input id="postTitle" maxlength="120" required placeholder="عنوان پست"></label><label>متن<textarea id="postBody" maxlength="5000" rows="4" required placeholder="ایده‌ات رو با احترام به اشتراک بذار..."></textarea></label><button class="btn primary" type="submit">انتشار پست</button><small class="safetyHint">لطفاً شماره تماس، نشانی، مدرسه، رمز یا اطلاعات خصوصی را منتشر نکن.</small></form>
+<div class="feedHead"><h4>تازه‌های انجمن</h4><button type="button" class="textBtn" id="refreshPosts">به‌روزرسانی</button></div><div id="postFeed" class="postFeed"></div>
+</section></div></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL='https://jdwfobpgxsigefgujezy.supabase.co';
+const SUPABASE_KEY='sb_publishable_ddE6JPHKZK5_Od3Z88D0dw_e68qHsxy';
+const db=createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let currentUser=null;
+function notice(message,isError=false){const n=$('authNotice');n.textContent=message;n.style.background=isError?'#fff0f2':'#edf8ff';n.style.color=isError?'#9b4050':'#315d7e';n.classList.add('show')}
+function clearNotice(){$('authNotice').classList.remove('show')}
+function info(){$('modal').classList.add('show');clearNotice();syncSession()}
+function hide(){$('modal').classList.remove('show')}
+window.info=info;window.hide=hide;
+$('showSignin').addEventListener('click',()=>{$('signupForm').hidden=true;$('signinForm').hidden=false;clearNotice()});
+$('showSignup').addEventListener('click',()=>{$('signinForm').hidden=true;$('signupForm').hidden=false;clearNotice()});
+$('signupForm').addEventListener('submit',async e=>{e.preventDefault();clearNotice();const name=$('signupName').value.trim();const email=$('signupEmail').value.trim();const password=$('signupPassword').value;if(name.length<2)return notice('نام نمایشی باید دست‌کم ۲ نویسه باشد.',true);const b=e.submitter;b.disabled=true;b.textContent='در حال ثبت‌نام…';try{const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name}}});if(error)throw error;if(data.session){notice('حساب ساخته شد؛ پروفایلت آماده است.');await syncSession()}else{notice('درخواست ثبت‌نام ثبت شد. اگر تأیید ایمیل فعال باشد، ایمیلت را بررسی کن و سپس وارد شو.')}}catch(err){notice(err.message||'ثبت‌نام انجام نشد.',true)}finally{b.disabled=false;b.textContent='ثبت‌نام'}});
+$('signinForm').addEventListener('submit',async e=>{e.preventDefault();clearNotice();const b=e.submitter;b.disabled=true;b.textContent='در حال ورود…';try{const {error}=await db.auth.signInWithPassword({email:$('signinEmail').value.trim(),password:$('signinPassword').value});if(error)throw error;await syncSession()}catch(err){notice(err.message||'ورود انجام نشد.',true)}finally{b.disabled=false;b.textContent='ورود'}});
+async function syncSession(){const {data:{session}}=await db.auth.getSession();currentUser=session?.user||null;$('authForms').hidden=!!currentUser;$('memberPanel').hidden=!currentUser;if(currentUser){await ensureProfile();await loadProfile();await loadPosts()}}
+async function ensureProfile(){const {data,error}=await db.from('member_profiles').select('id').eq('id',currentUser.id).maybeSingle();if(error)throw error;if(!data){const display=(currentUser.user_metadata?.display_name||'عضو تازه').slice(0,60);const {error:insertError}=await db.from('member_profiles').insert({id:currentUser.id,display_name:display,bio:''});if(insertError)throw insertError}}
+async function loadProfile(){const {data,error}=await db.from('member_profiles').select('display_name,bio').eq('id',currentUser.id).single();if(error)throw error;$('profileName').value=data.display_name||'';$('profileBio').value=data.bio||'';$('memberWelcome').textContent='سلام، '+(data.display_name||'عضو عزیز')+'!'}
+$('profileForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const {error}=await db.from('member_profiles').update({display_name:$('profileName').value.trim(),bio:$('profileBio').value.trim(),updated_at:new Date().toISOString()}).eq('id',currentUser.id);if(error)throw error;notice('پروفایلت ذخیره شد.');await loadProfile()}catch(err){notice(err.message,true)}finally{b.disabled=false}});
+$('postForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const {error}=await db.from('community_posts').insert({author_id:currentUser.id,title:$('postTitle').value.trim(),body:$('postBody').value.trim()});if(error)throw error;$('postForm').reset();notice('پستت منتشر شد.');await loadPosts()}catch(err){notice(err.message||'انتشار پست انجام نشد.',true)}finally{b.disabled=false}});
+async function loadPosts(){const feed=$('postFeed');feed.innerHTML='<div class="emptyFeed">در حال بارگذاری…</div>';try{const {data:posts,error}=await db.from('community_posts').select('id,author_id,title,body,created_at').order('created_at',{ascending:false}).limit(40);if(error)throw error;if(!posts?.length){feed.innerHTML='<div class="emptyFeed">هنوز پستی نیست؛ اولین پست انجمن رو بنویس! 🦋</div>';return}const ids=[...new Set(posts.map(p=>p.author_id))];const [{data:profiles,error:pe},{data:reactions,error:re}]=await Promise.all([db.from('member_profiles').select('id,display_name').in('id',ids),db.from('post_reactions').select('post_id,user_id,reaction').in('post_id',posts.map(p=>p.id))]);if(pe)throw pe;if(re)throw re;const names=Object.fromEntries((profiles||[]).map(p=>[p.id,p.display_name]));feed.replaceChildren();for(const post of posts){const card=document.createElement('article');card.className='postItem';const h=document.createElement('h5');h.textContent=post.title;const body=document.createElement('p');body.textContent=post.body;const meta=document.createElement('div');meta.className='postMeta';const author=document.createElement('span');author.textContent=names[post.author_id]||'عضو';const date=document.createElement('time');date.textContent=new Date(post.created_at).toLocaleDateString('fa-IR');meta.append(author,date);const actions=document.createElement('div');actions.className='postActions';for(const kind of ['like','star']){const count=(reactions||[]).filter(x=>x.post_id===post.id&&x.reaction===kind).length;const mine=(reactions||[]).some(x=>x.post_id===post.id&&x.user_id===currentUser.id&&x.reaction===kind);const btn=document.createElement('button');btn.type='button';btn.textContent=(kind==='like'?'💙 پسندیدم':'⭐ ستاره')+' · '+count+(mine?' ✓':'');btn.addEventListener('click',()=>toggleReaction(post.id,kind));actions.append(btn)}card.append(h,body,meta,actions);feed.append(card)}}catch(err){feed.innerHTML='';const p=document.createElement('div');p.className='emptyFeed';p.textContent='بارگذاری پست‌ها انجام نشد: '+(err.message||'خطای ارتباط');feed.append(p)}}
+async function toggleReaction(postId,kind){try{const {data:existing,error:readError}=await db.from('post_reactions').select('post_id').eq('post_id',postId).eq('user_id',currentUser.id).eq('reaction',kind).maybeSingle();if(readError)throw readError;const result=existing?await db.from('post_reactions').delete().eq('post_id',postId).eq('user_id',currentUser.id):await db.from('post_reactions').insert({post_id:postId,user_id:currentUser.id,reaction:kind});if(result.error)throw result.error;await loadPosts()}catch(err){notice(err.message||'ثبت واکنش انجام نشد.',true)}}
+$('refreshPosts').addEventListener('click',loadPosts);
+$('signoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error)notice(error.message,true);else{currentUser=null;$('memberPanel').hidden=true;$('authForms').hidden=false;notice('از حساب خارج شدی.')}});
+db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;queueMicrotask(()=>syncSession().catch(err=>notice(err.message||'خطا در بارگذاری حساب',true)))});
+</script>
 </body></html>
