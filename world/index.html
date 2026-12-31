@@ -12,6 +12,59 @@ header{position:sticky;top:0;z-index:5;background:#f4fbffe8;backdrop-filter:blur
 .hero{min-height:565px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:25px;padding:58px 0 42px}.pill{display:inline-flex;align-items:center;gap:8px;background:#ffffffa8;border:1px solid #fff;padding:8px 15px;border-radius:30px;color:#3985bd;font-size:13px;font-weight:800}.hero h1{font-size:clamp(36px,5vw,60px);line-height:1.45;margin:17px 0 12px;letter-spacing:-1.5px}.hero h1 span{color:#2786c8}.hero p{font-size:16px;line-height:2.2;color:#577894;max-width:560px;margin:0 0 25px}.heroBtns{display:flex;gap:12px;flex-wrap:wrap}.scene{height:420px;position:relative;display:grid;place-items:center}.cloud{position:absolute;background:#fff;border-radius:60px;filter:drop-shadow(0 15px 20px #6aaed522);opacity:.9}.cloud:before,.cloud:after{content:"";position:absolute;background:inherit;border-radius:50%}.c1{width:190px;height:55px;top:45px;right:5px}.c1:before{width:80px;height:80px;top:-40px;right:28px}.c1:after{width:60px;height:60px;top:-25px;right:90px}.c2{width:150px;height:42px;bottom:58px;left:2px}.c2:before{width:60px;height:60px;top:-30px;left:24px}.c2:after{width:48px;height:48px;top:-18px;left:78px}.flower{width:265px;height:265px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 4%,#e9faff 5% 25%,#b4e2fa 58%,#83c8ed 100%);box-shadow:inset -18px -20px 45px #4b9ed633,0 30px 60px #4b9ed633;display:grid;place-items:center;font-size:100px;position:relative}.butterfly{position:absolute;filter:drop-shadow(0 7px 7px #3d86b433);animation:float 4s ease-in-out infinite}.b1{font-size:65px;top:70px;left:8%;transform:rotate(-18deg)}.b2{font-size:48px;bottom:45px;right:4%;animation-delay:1s}.b3{font-size:35px;top:20px;right:30%;animation-delay:2s}.b4{font-size:42px;bottom:10px;left:30%;animation-delay:1.5s}@keyframes float{0%,100%{translate:0 0;rotate:-5deg}50%{translate:0 -17px;rotate:8deg}}
 .section{padding:55px 0}.heading{text-align:center;margin-bottom:28px}.eyebrow{color:#398bc9;font-size:13px;font-weight:900}.heading h2{font-size:29px;margin:7px 0}.heading p{font-size:14px;color:var(--muted);margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}.card{background:#ffffffd9;border:1px solid #cce7f8;border-radius:24px;padding:24px;box-shadow:0 12px 35px #4d9acb12;transition:.2s}.card:hover{transform:translateY(-4px);box-shadow:0 18px 40px #4d9acb20}.ico{width:51px;height:51px;border-radius:18px;background:#e4f5ff;display:grid;place-items:center;font-size:25px;margin-bottom:14px}.card h3{margin:0 0 7px;font-size:17px}.card p{margin:0;color:#6b849c;font-size:13px;line-height:2}.prize{background:linear-gradient(125deg,#d9f1ff,#f5fcff);border:1px solid #bde2f7;border-radius:30px;padding:32px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;box-shadow:0 15px 45px #4c9bdc14}.prize h2{margin:0 0 8px;font-size:25px}.prize p{margin:0;color:var(--muted);font-size:14px;line-height:2}.gift{font-size:78px;filter:drop-shadow(0 10px 12px #5a9ac733)}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{background:#fff;border:1px solid var(--line);border-radius:21px;padding:20px}.step b{color:#398bc9;font-size:12px}.step h3{font-size:16px;margin:7px 0}.step p{font-size:13px;line-height:2;color:var(--muted);margin:0}footer{border-top:1px solid #cce7f8;padding:24px 0;color:#68839a;font-size:12px}.foot{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.modal{position:fixed;inset:0;background:#1a456477;z-index:9;display:none;place-items:center;padding:18px}.modal.show{display:grid}.dialog{width:min(420px,100%);background:#fff;border-radius:24px;padding:25px;box-shadow:0 25px 70px #1c4d7540}.dialog h3{margin:0 0 8px}.dialog p{font-size:14px;line-height:2;color:var(--muted)}.close{float:left;border:0;border-radius:10px;background:#eaf6ff;padding:7px 11px;font:inherit;cursor:pointer}
 @media(max-width:760px){.links{display:none}.hero{grid-template-columns:1fr;padding-top:42px}.scene{height:330px}.flower{width:220px;height:220px;font-size:80px}.grid,.steps{grid-template-columns:1fr}.prize{grid-template-columns:1fr}.gift{display:none}.nav{height:68px}.hero h1{font-size:39px}}
+
+/* Fine decorative finish */
+:root{--ink:#203f60;--muted:#68849e}
+body{background:radial-gradient(ellipse at 8% 18%,#ffffff9c 0 2px,transparent 3px),radial-gradient(ellipse at 92% 38%,#ffffffa8 0 3px,transparent 4px),linear-gradient(180deg,#c8eaff 0%,#e8f7ff 42%,#fff 76%,#eaf7ff 100%);background-size:190px 190px,240px 240px,auto}
+header{box-shadow:0 8px 28px #397eaa0b}
+.logo{border:1px solid #ffffffa8;box-shadow:0 8px 20px #4c9bdc55,inset 0 1px 5px #ffffff80}
+.brand{letter-spacing:.1px}
+.btn{position:relative;overflow:hidden;box-shadow:0 7px 18px #3e8ec51a}
+.btn:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#ffffff50 48%,transparent 70%);transform:translateX(-120%);transition:transform .65s}
+.btn:hover:after{transform:translateX(120%)}
+.hero{position:relative}
+.hero:before{content:"";position:absolute;z-index:-1;width:340px;height:340px;right:-130px;top:15px;border-radius:50%;background:#ffffff36;filter:blur(2px)}
+.pill{box-shadow:0 5px 18px #4c9bdc12;backdrop-filter:blur(8px)}
+.hero h1{text-shadow:0 3px 0 #ffffff35}
+.hero p{max-width:530px}
+.scene:before{content:"✧  ·  ✦  ·  ✧";position:absolute;top:4px;left:8%;color:#fff;font-size:23px;letter-spacing:13px;opacity:.85}
+.scene:after{content:"✿";position:absolute;right:4%;bottom:22px;color:#fff;font-size:25px;opacity:.8;transform:rotate(-18deg)}
+.flower{border:1px solid #ffffffa8;box-shadow:inset -18px -20px 45px #4b9ed633,0 30px 60px #4b9ed633,0 0 0 12px #ffffff25}
+.butterfly{will-change:transform;user-select:none}
+.section{position:relative}
+.heading h2{color:#25496b}
+.heading:after{content:"";display:block;width:54px;height:4px;border-radius:9px;margin:13px auto 0;background:linear-gradient(90deg,#8bd2f5,#398bce)}
+.card{position:relative;overflow:hidden;backdrop-filter:blur(10px)}
+.card:before{content:"";position:absolute;top:0;right:22px;left:22px;height:3px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,#bceaff,#58a9dc,#d7f2ff);opacity:.8}
+.card:nth-child(2n) .ico{background:linear-gradient(145deg,#e9f8ff,#d6efff)}
+.card:nth-child(3n) .ico{background:linear-gradient(145deg,#fff1f7,#e6f5ff)}
+.card:hover .ico{transform:translateY(-2px) rotate(-4deg);transition:.25s}
+.prize{position:relative;overflow:hidden;background:linear-gradient(125deg,#d9f1ff,#f7fcff 65%,#e8f7ff);box-shadow:0 18px 48px #4c9bdc18}
+.prize:after{content:"✧  ✦  ✧";position:absolute;left:20px;bottom:10px;color:#83c9ed;font-size:24px;letter-spacing:8px;opacity:.55}
+.gift{position:relative;z-index:1}
+.step{position:relative;box-shadow:0 10px 28px #4c9bdc0c;transition:.2s}
+.step:hover{transform:translateY(-3px);box-shadow:0 16px 35px #4c9bdc17}
+.step b{display:inline-block;background:#e8f6ff;padding:4px 10px;border-radius:20px}
+footer{background:#ffffff55}
+a:focus-visible,button:focus-visible{outline:3px solid #277fbd;outline-offset:3px}
+::selection{background:#a9def8;color:#183d5d}
+@media(max-width:760px){
+ .wrap{width:min(100% - 30px,560px)}
+ .hero{gap:4px;padding:35px 0 25px;min-height:auto}
+ .hero h1{font-size:clamp(35px,9vw,45px);line-height:1.5;letter-spacing:-.8px}
+ .hero p{font-size:15px;line-height:2.15}
+ .scene{height:310px;margin-top:8px}
+ .flower{width:205px;height:205px;font-size:76px}
+ .b1{left:2%;font-size:55px}.b2{right:1%;font-size:40px}
+ .section{padding:42px 0}
+ .heading h2{font-size:24px}
+ .card{padding:21px;border-radius:21px}
+ .prize{padding:25px 22px}
+ .prize h2{font-size:22px;line-height:1.7}
+ .prize p{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
+
 </style></head>
 <body>
 <header><div class="wrap nav"><a class="brand" href="#"><span class="logo">🦋</span><span>Yasna <span style="color:#348ac8">World</span></span></a><nav class="links"><a href="#features">امکانات</a><a href="#rewards">جایزه‌ها</a><a href="#how">راهنما</a></nav><button class="btn primary" onclick="info()">ورود / عضویت</button></div></header>
@@ -25,7 +78,7 @@ header{position:sticky;top:0;z-index:5;background:#f4fbffe8;backdrop-filter:blur
 <article class="card"><div class="ico">🔎</div><h3>جست‌وجو و کشف</h3><p>پیدا کردن مطالب و بخش‌های موردعلاقه در سایت.</p></article>
 <article class="card"><div class="ico">🛡️</div><h3>امنیت و مدیریت</h3><p>حساب‌های محافظت‌شده، قوانین روشن و ابزارهای گزارش و مدیریت.</p></article>
 </div></div></section>
-<section class="section" id="rewards"><div class="wrap"><div class="prize"><div><span class="eyebrow">بخش ویژه</span><h2>🎁 جایزه‌ها و نشان‌های افتخار</h2><p>با مشارکت مثبت، کمک به دیگران و شرکت در چالش‌های خلاقانه امتیاز جمع کن؛ نشان‌های ویژه بگیر و در قرعه‌کشی‌ها و جایزه‌های دوره‌ای شرکت کن. قوانین و نوع جایزه‌ها قبل از فعال‌سازی اعلام می‌شن.</p></div><div class="gift">🎀🏆</div></div></div></section>
+<section class="section" id="rewards"><div class="wrap"><div class="prize"><div><span class="eyebrow">بخش ویژه</span><h2>🎁 جایزه‌ها و نشان‌های افتخار</h2><p>با مشارکت مثبت، کمک به دیگران و شرکت در چالش‌های خلاقانه امتیاز جمع کن؛ نشان‌های ویژه بگیر و جایزه‌های دوره‌ای و نشان‌های ویژه رو با امتیازهایی که به دست میاری دریافت کن. قوانین و نوع جایزه‌ها قبل از فعال‌سازی اعلام می‌شن.</p></div><div class="gift">🎀🏆</div></div></div></section>
 <section class="section" id="how"><div class="wrap"><div class="heading"><span class="eyebrow">شروع آسون</span><h2>از اینجا شروع کن</h2></div><div class="steps"><article class="step"><b>قدم اول</b><h3>ساخت حساب کاربری</h3><p>عضویت و ساخت پروفایل شخصی.</p></article><article class="step"><b>قدم دوم</b><h3>پیدا کردن جمع خودت</h3><p>مطالب رو ببین، گفت‌وگو کن و ایده‌هات رو بنویس.</p></article><article class="step"><b>قدم سوم</b><h3>امتیاز و نشان بگیر</h3><p>با فعالیت سازنده در برنامه‌ها و چالش‌ها شرکت کن.</p></article></div></div></section>
 </main><footer><div class="wrap foot"><span>© Yasna World</span><span>با کلی ایده و پروانه 🦋</span></div></footer>
 <div class="modal" id="modal" onclick="if(event.target===this)hide()"><div class="dialog"><button class="close" onclick="hide()">بستن</button><h3>به‌زودی باز می‌شیم! 🦋</h3><p>ظاهر صفحه اصلی به‌روزرسانی شد. ورود، ثبت‌نام، چت و سیستم جایزه‌ها هنوز باید به امکانات واقعی سایت وصل و فعال بشن.</p><button class="btn primary" style="width:100%" onclick="hide()">باشه</button></div></div>
