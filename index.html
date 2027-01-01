@@ -1358,6 +1358,24 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 const db = createClient("https://doxnrvpanvraqovrzell.supabase.co","sb_publishable_JFk8pH0t6Pmrl5JuH0GqVw_sY1HWN7X");
 const el = id => document.getElementById(id);
 const faDate = value => new Date(value).toLocaleDateString("fa-IR");
+
+// Count each anonymous browser profile once; no personal details are collected.
+async function countUniqueSiteVisitor(){
+  try{
+    const storageKey="yasna_art_visitor_id";
+    let visitorId=localStorage.getItem(storageKey);
+    if(!visitorId){
+      if(!globalThis.crypto?.randomUUID)return;
+      visitorId=crypto.randomUUID();
+      localStorage.setItem(storageKey,visitorId);
+    }
+    const {error}=await db.from("site_visitors").insert({visitor_id:visitorId});
+    if(error&&error.code!=="23505")console.warn("Yasna_art visitor counter:",error.message);
+  }catch(error){
+    console.warn("Yasna_art visitor counter unavailable:",error?.message||error);
+  }
+}
+void countUniqueSiteVisitor();
 function clientKey(){
   let key=localStorage.getItem("yasna_art_like_key");
   if(!key){key=crypto.randomUUID();localStorage.setItem("yasna_art_like_key",key);}
