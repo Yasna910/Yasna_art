@@ -204,6 +204,12 @@ html.manager-only #ordersList table{min-width:0!important;width:100%!important}
     <div class="dashboard-zoom-controls" aria-label="تنظیم اندازه داشبورد"><button type="button" class="secondary" id="dashboardZoomOut" aria-label="کوچک‌تر کردن داشبورد">−</button><button type="button" class="secondary" id="dashboardZoomIn" aria-label="بزرگ‌تر کردن داشبورد">+</button><span id="dashboardZoomLabel">اندازه داشبورد: ۸۵٪</span></div>
     <div id="dashboardViewport">
       <div id="dashboardStats" class="stats-grid" aria-live="polite"></div>
+      <section class="panel" style="margin:16px 0;padding:16px">
+        <h3 style="color:var(--blue);margin:0 0 8px">👀 جزئیات بازدیدکنندگان</h3>
+        <p class="dashboard-note">نوع دستگاه، مدل قابل‌تشخیص، سیستم‌عامل، مرورگر و زمان اولین بازدید نمایش داده می‌شود. آدرس IP یا نام و حساب روبیکا جمع‌آوری نمی‌شود. بازدید مدیر از همین مرورگر ثبت نمی‌شود.</p>
+        <div class="actions"><button type="button" class="secondary" id="refreshVisitors">به‌روزرسانی بازدیدکنندگان</button></div>
+        <div id="visitorDetails" class="table-wrap" style="margin-top:12px"></div>
+      </section>
       <div id="ordersList" class="table-wrap" style="margin-top:14px"></div>
     </div>
     <section id="orderHistoryPanel" class="hidden" style="margin-top:22px">
@@ -1615,6 +1621,30 @@ async function loadDashboardStats(){
   const note=make("p","دکمه‌های + و − یک سفارش واقعی را بین مراحل جابه‌جا می‌کنند. بازدیدکنندگان با شناسه ناشناس مرورگر شمرده می‌شوند؛ پاک‌کردن داده‌های مرورگر یا استفاده از دستگاه دیگر ممکن است باعث شمارش دوباره یک نفر شود. موارد در انتظار بررسی فقط پس از تأیید مدیر منتشر می‌شوند.");note.className="dashboard-note";box.append(note);
  }catch(error){box.textContent="محاسبه آمار انجام نشد؛ دسترسی مدیر یا اتصال پایگاه داده را بررسی کن.";}
 }
+async function loadVisitorDetails(){
+ const box=$("visitorDetails");box.textContent="در حال دریافت اطلاعات بازدیدکنندگان…";
+ try{
+  const ownVisitorId=localStorage.getItem("yasna_art_visitor_id");
+  if(ownVisitorId){
+   const {error:removeError}=await db.from("site_visitors").delete().eq("visitor_id",ownVisitorId);
+   if(removeError)throw removeError;
+   localStorage.removeItem("yasna_art_visitor_id");
+  }
+  const {data,error}=await db.from("site_visitors").select("visitor_id,first_seen_at,device_type,device_model,operating_system,browser").order("first_seen_at",{ascending:false});
+  if(error)throw error;
+  if(!data?.length){box.textContent="هنوز بازدیدکننده‌ای ثبت نشده است.";return;}
+  const table=make("table"),thead=make("thead"),head=make("tr");
+  ["نوع دستگاه","مدل گوشی/دستگاه","سیستم‌عامل","مرورگر","زمان اولین بازدید"].forEach(label=>head.append(make("th",label)));
+  thead.append(head);table.append(thead);const tbody=make("tbody");
+  for(const visitor of data){
+   const tr=make("tr");
+   [visitor.device_type||"نامشخص",visitor.device_model||"قابل تشخیص نیست",visitor.operating_system||"نامشخص",visitor.browser||"نامشخص",visitor.first_seen_at?new Date(visitor.first_seen_at).toLocaleString("fa-IR"):"نامشخص"].forEach(value=>tr.append(make("td",value)));
+   tbody.append(tr);
+  }
+  table.append(tbody);box.replaceChildren(table);
+ }catch(error){box.textContent="دریافت جزئیات بازدیدکنندگان انجام نشد: "+(error?.message||String(error));}
+}
+$("refreshVisitors").addEventListener("click",loadVisitorDetails);
 async function moderationTable(tableId,tableName){
  const box=$(tableId);box.textContent="در حال دریافت پیام‌ها…";
  const {data,error}=await db.from(tableName).select("*").order("created_at",{ascending:false});
@@ -1660,7 +1690,7 @@ async function moderationTable(tableId,tableName){
 }
 async function loadAll(){
  if(!(await isManager()))return;
- await Promise.all([loadDashboardStats(),moderationTable("managerReviews","customer_reviews")]);
+ await Promise.all([loadDashboardStats(),loadVisitorDetails(),moderationTable("managerReviews","customer_reviews")]);
  if(!liveManagerChannel){
   const scheduleRefresh=()=>{
    if(managerReloadTimer)clearTimeout(managerReloadTimer);
