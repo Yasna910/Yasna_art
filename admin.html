@@ -1570,9 +1570,10 @@ async function loadDashboardStats(){
    ["تحویل‌شده",()=>db.from("orders").select("id",{count:"exact",head:true}).eq("delivered",true),["تحویل‌شده"],"delivered"]
   ];
   const values=await Promise.all(statuses.map(async item=>({label:item[0],value:await exactCount(item[1]()),filters:item[2],kind:item[3]})));
-  const [reviews,pendingReviews]=await Promise.all([
+  const [reviews,pendingReviews,visitors]=await Promise.all([
    exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true})),
-   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}).eq("approved",false).eq("rejected",false))
+   exactCount(db.from("customer_reviews").select("id",{count:"exact",head:true}).eq("approved",false).eq("rejected",false)),
+   exactCount(db.from("site_visitors").select("visitor_id",{count:"exact",head:true}))
   ]);
   box.replaceChildren();
   const table=make("table"),thead=make("thead"),head=make("tr");
@@ -1609,9 +1610,9 @@ async function loadDashboardStats(){
   }
   table.append(tbody);box.append(table);
   const other=make("div");other.className="stats-grid";other.style.marginTop="14px";
-  [["کل نظرات رضایت مشتری",reviews],["رضایت‌های در انتظار بررسی",pendingReviews]].forEach(([label,value])=>{const card=make("div");card.className="stat-card";card.append(make("span",label),make("b",Number(value).toLocaleString("fa-IR")));other.append(card);});
+  [["کل نظرات رضایت مشتری",reviews],["رضایت‌های در انتظار بررسی",pendingReviews],["بازدیدکنندگان یکتای سایت",visitors]].forEach(([label,value])=>{const card=make("div");card.className="stat-card";card.append(make("span",label),make("b",Number(value).toLocaleString("fa-IR")));other.append(card);});
   box.append(other);
-  const note=make("p","دکمه‌های + و − یک سفارش واقعی را بین مراحل جابه‌جا می‌کنند؛ آمار پس از ذخیره از پایگاه داده دوباره خوانده می‌شود. موارد در انتظار بررسی فقط پس از تأیید مدیر منتشر می‌شوند.");note.className="dashboard-note";box.append(note);
+  const note=make("p","دکمه‌های + و − یک سفارش واقعی را بین مراحل جابه‌جا می‌کنند. بازدیدکنندگان با شناسه ناشناس مرورگر شمرده می‌شوند؛ پاک‌کردن داده‌های مرورگر یا استفاده از دستگاه دیگر ممکن است باعث شمارش دوباره یک نفر شود. موارد در انتظار بررسی فقط پس از تأیید مدیر منتشر می‌شوند.");note.className="dashboard-note";box.append(note);
  }catch(error){box.textContent="محاسبه آمار انجام نشد؛ دسترسی مدیر یا اتصال پایگاه داده را بررسی کن.";}
 }
 async function moderationTable(tableId,tableName){
@@ -1668,6 +1669,7 @@ async function loadAll(){
   liveManagerChannel=db.channel("yasna-manager-live-stats")
    .on("postgres_changes",{event:"*",schema:"public",table:"orders"},scheduleRefresh)
    .on("postgres_changes",{event:"*",schema:"public",table:"customer_reviews"},scheduleRefresh)
+   .on("postgres_changes",{event:"*",schema:"public",table:"site_visitors"},scheduleRefresh)
    .subscribe();
  }
 }
